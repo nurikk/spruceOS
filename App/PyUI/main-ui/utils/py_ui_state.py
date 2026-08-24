@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 
 from utils.logger import PyUiLogger
 
@@ -30,12 +31,45 @@ class PyUiState:
 
     @classmethod
     def _write_to_file(cls, filepath):
+        # Atomic write: dump to a same-directory temp file, fsync, then swap in
+        # (mirrors roms_list_manager.save_to_file), so a kill mid-dump cannot
+        # leave a zero-byte state file.
+        tempname = None
         try:
-            os.makedirs(os.path.dirname(filepath), exist_ok=True)
-            with open(filepath, 'w') as f:
-                json.dump(cls._data, f, indent=4)
+            dirpath = os.path.dirname(filepath) or "."
+            mode = os.stat(filepath).st_mode & 0o7777 if os.path.exists(filepath) else None
+            os.makedirs(dirpath, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                'w',
+                dir=dirpath,
+                prefix=os.path.basename(filepath) + ".",
+                suffix=".tmp",
+                delete=False
+            ) as tmp:
+                tempname = tmp.name
+                if mode is not None:
+                    os.chmod(tempname, mode)
+                json.dump(cls._data, tmp, indent=4)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            os.replace(tempname, filepath)
+            tempname = None
+            try:
+                dir_fd = os.open(dirpath, os.O_DIRECTORY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
+            except OSError:
+                pass
         except Exception as e:
             PyUiLogger.get_logger().error(f"Failed to write state to {filepath}: {e}")
+        finally:
+            if tempname is not None:
+                try:
+                    os.remove(tempname)
+                except OSError:
+                    pass
 
     @classmethod
     def _read_from_file(cls, filepath):

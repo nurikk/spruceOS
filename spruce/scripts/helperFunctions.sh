@@ -854,8 +854,7 @@ display_text_with_percentage_bar(){
 # BaseOS it will not load, for want of libpcre.so.1 and then libuuid.so.1.
 #
 # curl is present and working on every platform we ship, so it is the transport
-# here, with busybox-safe wget kept as a fallback. -k preserves the
-# --no-check-certificate behaviour these downloads have always had.
+# here, with busybox-safe wget kept as a fallback and certificate verification enabled.
 download_url_to_file() {
     # $1 = remote url, $2 = destination path
     if command -v curl >/dev/null 2>&1; then
@@ -863,7 +862,7 @@ download_url_to_file() {
         # what wget did and what every caller here assumes. curl's own message
         # goes to the log rather than to stderr, where it would paint over the
         # UI the calling app is drawing.
-        curl_error="$(curl -sSLk -f --connect-timeout 15 -o "$2" "$1" 2>&1)"
+        curl_error="$(curl -sSL -f --connect-timeout 15 -o "$2" "$1" 2>&1)"
         curl_result=$?
         [ "$curl_result" -ne 0 ] && log_message "download_url_to_file: curl failed for $1 - $curl_error"
         return "$curl_result"
@@ -878,7 +877,7 @@ get_remote_filesize_bytes() {
         # Headers only, following redirects. A GitHub release asset 302s to a
         # storage host, so several Content-Length lines come back and the last
         # one belongs to the asset itself.
-        curl -sILk --connect-timeout 15 "$url" 2>/dev/null | grep -i 'Content-Length' | tail -n1 | awk '{print $2}' | tr -d '\r\n'
+        curl -sIL --connect-timeout 15 "$url" 2>/dev/null | grep -i 'Content-Length' | tail -n1 | awk '{print $2}' | tr -d '\r\n'
     else
         wget -S --spider -q -O /dev/null "$url" 2>&1 | grep -i 'Content-Length' | tail -n1 | awk '{print $2}' | tr -d '\r\n'
     fi

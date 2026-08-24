@@ -22,7 +22,7 @@
 * CPU performance profiles pre-configured for optimized battery life and performance.
 * Native Pico-8 support with Splore.
 * Built-in boxart scraper app using libretro API.
-* OTA updates over Wi-Fi on device.
+* Manual updates from official release archives.
 * Game Nursery for downloading free ports, demakes, and homebrew for a variety of systems, directly to your device.
 * Theme Garden for browsing and downloading an ever-growing (currently over 80!) selection of community-made themes
 
@@ -46,7 +46,7 @@
   - Now V1.1 has a boxart scraper!
 
 ## UPDATING TO THE LATEST RELEASE
-To update:
+OTA is disabled in this fork because release metadata is not signed. Download a release archive from GitHub and update manually. Brick Pro firmware updates are also disabled until an official TG4040 artifact has a pinned SHA-256; use TrimUI's official manual firmware update process.
 
 See our updating spruce [Wiki page for more info](https://github.com/spruceUI/spruceOS/wiki/01.-Installation-Instructions)
 

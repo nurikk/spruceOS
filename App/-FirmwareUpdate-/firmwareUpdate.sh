@@ -15,6 +15,12 @@ FW_DIR="/mnt/SDCARD/spruce/FIRMWARE_UPDATE"
 # get the free space on the SD card in MiB
 FREE_SPACE="$(df -m /mnt/SDCARD | awk '{print $4}' | tail -n 1)"
 
+if [ "$PLATFORM" = "BrickPro" ]; then
+    log_and_display_message "Brick Pro firmware updates are disabled in this fork. Use TrimUI's official manual update."
+    sleep 5
+    exit 1
+fi
+
 NEEDS_UPDATE=true
 case "$PLATFORM" in
 	"A30"|"Flip"|"Brick"|"BrickPro"|"SmartPro"|"SmartProS")
@@ -134,7 +140,7 @@ else
 	log_and_display_message "Please wait while we fetch the update from GitHub."
 	check_for_connection
 
-	target_size="$(curl -k -I -L "$FW_URL" 2>/dev/null | grep -i "Content-Length" | tail -n1 | cut -d' ' -f 2 | tr -d '\r\n')"
+	target_size="$(curl -I -L "$FW_URL" 2>/dev/null | grep -i "Content-Length" | tail -n1 | cut -d' ' -f 2 | tr -d '\r\n')"
 
 	if ! download_and_display_progress "$FW_URL" "$FW_DIR/$FW_FILE.7z" "$FW_FILE.7z" "$target_size"; then
 		exit 1

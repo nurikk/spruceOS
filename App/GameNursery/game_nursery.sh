@@ -201,8 +201,9 @@ while true; do
             break
         else
             log_message "$content"
-            # Execute the content of the file as a command
-            eval "$content"
+            if ! "$(get_python_path)" /mnt/SDCARD/App/GameNursery/run_selection.py "$content"; then
+                log_message "Game Nursery: refusing to run unrecognized selection"
+            fi
             # Remove the file after running
             rm -f "$RESULT_FILE"
             display_option_list "$CONFIG_DIR/nursery_config"

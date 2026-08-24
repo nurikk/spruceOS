@@ -24,11 +24,13 @@ class KeyWatcher:
         self.event_path = event_path
         self.held_keys = {}  # Maps keycode -> last seen time
         self.repeat_interval = 0.2  # seconds
+        self.fd = None
         try:
             self.fd = os.open(self.event_path, os.O_RDONLY | os.O_NONBLOCK)
         except OSError as e:
-            PyUiLogger.get_logger().warning(f"Unable to open {self.event_path}: {e}")
-            return (None, None)
+            logger = PyUiLogger.get_logger()
+            if logger:
+                logger.warning(f"Unable to open {self.event_path}: {e}")
 
     def read_keyboard_input(self, timeout=1.0):
         """
@@ -37,8 +39,9 @@ class KeyWatcher:
         Returns:
             tuple: (keycode, is_down)
         """
+        if self.fd is None:
+            return (None, None)
         now = time.time()
-
 
         try:
             rlist, _, _ = select.select([self.fd], [], [], timeout)
@@ -50,21 +53,29 @@ class KeyWatcher:
                         if value == KEY_PRESS:
                             self.held_keys[code] = now
                             return (code, True)
-                        elif value == KEY_REPEAT:
+                        if value == KEY_REPEAT:
                             self.held_keys[code] = now
                             return (code, True)
-                        elif value == KEY_RELEASE:
+                        if value == KEY_RELEASE:
                             self.held_keys.pop(code, None)
                             return (code, False)
-        except Exception as e:
-            PyUiLogger.get_logger().warning(f"Could not read input: {e}")
+        except (OSError, ValueError) as e:
+            logger = PyUiLogger.get_logger()
+            if logger:
+                logger.warning(f"Could not read input: {e}")
+            try:
+                os.close(self.fd)
+            except OSError:
+                pass
+            self.fd = None
+            self.held_keys.clear()
+            return (None, None)
 
-        # Simulate repeat for held keys
         for code, last_time in list(self.held_keys.items()):
             if now - last_time >= self.repeat_interval:
                 self.held_keys[code] = now
                 return (code, True)
-    
+
         return (None, None)
         
     def poll_keyboard(self):

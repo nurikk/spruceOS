@@ -194,7 +194,9 @@ stop_problematic_scripts() {
     sleep 0.5
 
     # kill lid watchdog so that closing the lid doesn't interrupt the save/shutdown procedure
-    pgrep -f "lid_watchdog_v2.sh" | xargs -r kill
+    for pid in $(pgrep -f "lid_watchdog_v2.sh" 2>/dev/null); do
+        kill "$pid" 2>/dev/null
+    done
 
     # kill enforceSmartCPU first so no CPU setting is changed during shutdown
     killall -q -15 enforceSmartCPU.sh
