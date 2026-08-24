@@ -233,7 +233,6 @@ class MiyooTrimCommon():
     def disable_wifi(device):
         Device.get_device().system_config.reload_config()
         Device.get_device().system_config.set_wifi(0)
-        Device.get_device().system_config.save_config()
         ProcessRunner.run(["ifconfig","wlan0","down"])
         Device.get_device().stop_wifi_services()
         Device.get_device().stop_network_services()
@@ -244,7 +243,6 @@ class MiyooTrimCommon():
     def enable_wifi(device):
         Device.get_device().system_config.reload_config()
         Device.get_device().system_config.set_wifi(1)
-        Device.get_device().system_config.save_config()
         ProcessRunner.run(["ifconfig","wlan0","up"])
         Device.get_device().start_wifi_services(foreground_call=True)
         Device.get_device().start_network_services()

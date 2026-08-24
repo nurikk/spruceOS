@@ -115,7 +115,6 @@ else
 fi
 
 developer_mode_task &
-update_checker &
 # update_notification
 
 # Initialize CPU settings
