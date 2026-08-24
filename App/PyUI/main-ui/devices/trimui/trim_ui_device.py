@@ -71,33 +71,46 @@ class TrimUIDevice(DeviceCommon):
         
     def _set_lumination_to_config(self):
         val = self.map_backlight_from_10_to_full_255(self.system_config.backlight)
+        fd = None
         try:
-            DISP_LCD_SET_BRIGHTNESS = 0x102 
             fd = os.open("/dev/disp", os.O_RDWR)
-            if fd > 0:
-                # Create a ctypes array equivalent to: unsigned long param[4] = {0, val, 0, 0};
-                param = (ctypes.c_ulong * 4)(0, val, 0, 0)
-                # Perform ioctl with pointer to param
-                fcntl.ioctl(fd, DISP_LCD_SET_BRIGHTNESS, param)
+            param = (ctypes.c_ulong * 4)(0, val, 0, 0)
+            fcntl.ioctl(fd, 0x102, param)
+        except OSError as e:
+            logger = PyUiLogger.get_logger()
+            if logger:
+                logger.error(f"Error setting brightness: {e}")
+        finally:
+            if fd is not None:
                 os.close(fd)
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"Error setting brightness: {e}")
 
     def _set_contrast_to_config(self):
-        with open("/sys/devices/virtual/disp/disp/attr/enhance_contrast", "w") as f:
-            f.write(str(self.system_config.contrast * 5))
+        try:
+            with open("/sys/devices/virtual/disp/disp/attr/enhance_contrast", "w") as f:
+                f.write(str(self.system_config.contrast * 5))
+        except OSError:
+            pass
 
     def _set_saturation_to_config(self):
-        with open("/sys/devices/virtual/disp/disp/attr/enhance_saturation", "w") as f:
-            f.write(str(self.system_config.saturation * 5))
+        try:
+            with open("/sys/devices/virtual/disp/disp/attr/enhance_saturation", "w") as f:
+                f.write(str(self.system_config.saturation * 5))
+        except OSError:
+            pass
 
     def _set_brightness_to_config(self):
-        with open("/sys/devices/virtual/disp/disp/attr/enhance_bright", "w") as f:
-            f.write(str(self.system_config.brightness * 5))
+        try:
+            with open("/sys/devices/virtual/disp/disp/attr/enhance_bright", "w") as f:
+                f.write(str(self.system_config.brightness * 5))
+        except OSError:
+            pass
 
     def _set_hue_to_config(self):
-        with open("/sys/devices/virtual/disp/disp/attr/color_temperature", "w") as f:
-            f.write(str((self.system_config.hue * 5) - 50))
+        try:
+            with open("/sys/devices/virtual/disp/disp/attr/color_temperature", "w") as f:
+                f.write(str((self.system_config.hue * 5) - 50))
+        except OSError:
+            pass
 
     def get_volume(self):
         return self.system_config.get_volume()
@@ -207,20 +220,20 @@ class TrimUIDevice(DeviceCommon):
 
     @throttle.limit_refresh(5)
     def get_charge_status(self):
-        #Probably need to find the power and not just usb
-        with open("/sys/class/power_supply/axp2202-usb/online", "r") as f:
-            ac_online = int(f.read().strip())
-            
-        if(ac_online):
-           return ChargeStatus.CHARGING
-        else:
+        try:
+            with open("/sys/class/power_supply/axp2202-usb/online", "r") as f:
+                ac_online = int(f.read().strip())
+        except (OSError, ValueError):
             return ChargeStatus.DISCONNECTED
-    
+        return ChargeStatus.CHARGING if ac_online else ChargeStatus.DISCONNECTED
+
     @throttle.limit_refresh(15)
     def get_battery_percent(self):
-        with open("/sys/class/power_supply/axp2202-battery/capacity", "r") as f:
-            return int(f.read().strip()) 
-        return 0
+        try:
+            with open("/sys/class/power_supply/axp2202-battery/capacity", "r") as f:
+                return int(f.read().strip())
+        except (OSError, ValueError):
+            return 0
         
     def get_app_finder(self):
         return MiyooAppFinder()

@@ -2,8 +2,11 @@
 
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
 
-encoded_name="$1"
-theme_name=$(echo "$encoded_name" | sed 's/%20/ /g' | sed "s/%27/'/g")
+[ "$#" -eq 1 ] || exit 1
+theme_name="$1"
+case "$theme_name" in
+    *"/"*|*".."*|"") exit 1 ;;
+esac
 
 # Normalize for release asset filename (spaces->underscores, remove apostrophes/exclamation marks)
 normalized_name=$(echo "$theme_name" | sed "s/ /_/g; s/'//g; s/!//g")
@@ -38,10 +41,12 @@ else
 fi
 
 # initialize temporary theme directory
-
-mkdir "$TMP_DIR" 2>/dev/null
-cd "$TMP_DIR"
-rm -rf "$TMP_DIR"/* 2>/dev/null
+umask 077
+if [ -L "$TMP_DIR" ] || [ -L "$ARCHIVE_DIR" ] || [ -L "$ARCHIVE_DIR/preMenu" ] || ! mkdir -p "$TMP_DIR" "$ARCHIVE_DIR/preMenu" || ! cd "$TMP_DIR"; then
+    log_and_display_message "Unable to prepare theme download directory."
+    exit 1
+fi
+rm -rf -- ./*
 
 # attempt to download the theme
 
@@ -53,5 +58,5 @@ else
 	sleep 2
 fi
 
-mkdir -p "$ARCHIVE_DIR/preMenu"
+[ -d "$ARCHIVE_DIR/preMenu" ] && [ ! -L "$ARCHIVE_DIR/preMenu" ] || exit 1
 mv "$temp_path" "$final_path"

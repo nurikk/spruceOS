@@ -3,6 +3,12 @@
 
 set_event_arg_for_idlemon
 
+kill_matching() {
+  for pid in $(pgrep -f "$1" 2>/dev/null); do
+    kill -9 "$pid" 2>/dev/null
+  done
+}
+
 # Function to start idlemon based on idle_type and timeout_value
 start_idlemon_poweroff() {
   local idle_type="$1"
@@ -14,7 +20,7 @@ start_idlemon_poweroff() {
     in_menu)
       case "$timeout_value" in
         Off)
-          pgrep -f 'idlemon.*MainUI.*poweroffAction.sh' | xargs -r kill -9
+          kill_matching 'idlemon.*MainUI.*poweroffAction.sh'
           return 0
           ;;
         2m)
@@ -34,7 +40,7 @@ start_idlemon_poweroff() {
           ;;
       esac
       # Kill all processes with 'idlemon' and 'MainUI' in the name
-      pgrep -f 'idlemon.*MainUI.*poweroffAction.sh' | xargs -r kill -9
+      kill_matching 'idlemon.*MainUI.*poweroffAction.sh'
 
       # Start idlemon for in_menu with MainUI
       idlemon -p "MainUI" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_poweroffAction.sh" -i $EVENT_ARG > /dev/null &
@@ -43,7 +49,7 @@ start_idlemon_poweroff() {
     in_game)
       case "$timeout_value" in
         Off)
-          pgrep -f 'idlemon.*ra32.*poweroffAction.sh' | xargs -r kill -9
+          kill_matching 'idlemon.*ra32.*poweroffAction.sh'
           return 0
           ;;
         2m)
@@ -67,7 +73,7 @@ start_idlemon_poweroff() {
           ;;
       esac
       # Kill existing in_game poweroff idlemon
-	    pgrep -f 'idlemon.*ra32.*poweroffAction.sh' | xargs -r kill -9
+	    kill_matching 'idlemon.*ra32.*poweroffAction.sh'
 	    # Start idlemon for in_game with multiple processes
       idlemon -p "ra32,ra64,retroarch,drastic,PPSSPP" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_poweroffAction.sh" -i $EVENT_ARG > /dev/null &
       ;;
@@ -91,7 +97,7 @@ start_idlemon_charging() {
       case "$timeout_value" in
         Off)
           echo "$timeout_value"
-          pgrep -f 'idlemon.*MainUI.*chargingAction.sh' | xargs -r kill -9
+          kill_matching 'idlemon.*MainUI.*chargingAction.sh'
           return 0
           ;;
         10s)
@@ -112,7 +118,7 @@ start_idlemon_charging() {
       esac
       
       # Kill all processes with 'idlemon' and 'MainUI' in the name
-      pgrep -f 'idlemon.*MainUI.*chargingAction.sh' | xargs -r kill -9
+      kill_matching 'idlemon.*MainUI.*chargingAction.sh'
 
       # Start idlemon for in_menu with MainUI
       idlemon -p "MainUI" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_chargingAction.sh" -i $EVENT_ARG > /dev/null &
@@ -121,7 +127,7 @@ start_idlemon_charging() {
     in_game)
       case "$timeout_value" in
         Off)
-          pgrep -f 'idlemon.*ra32.*chargingAction.sh' | xargs -r kill -9
+          kill_matching 'idlemon.*ra32.*chargingAction.sh'
           return 0
           ;;
         30s)
@@ -146,7 +152,7 @@ start_idlemon_charging() {
       esac
 
       # Kill existing in_game charging idlemon
-      pgrep -f 'idlemon.*ra32.*chargingAction.sh' | xargs -r kill -9
+      kill_matching 'idlemon.*ra32.*chargingAction.sh'
       # Start idlemon for in_game with multiple processes
       idlemon -p "ra32,ra64,retroarch,drastic,PPSSPP" -t "$idle_time" -c "$idle_count" -s "/mnt/SDCARD/spruce/scripts/idlemon_chargingAction.sh" -i $EVENT_ARG > /dev/null &
       ;;

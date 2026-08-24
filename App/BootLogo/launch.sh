@@ -7,25 +7,8 @@ IMG_DIR="$APP_DIR/Imgs"
 INSTALL="/mnt/SDCARD/App/BootLogo/install_logo.sh"
 
 construct_config() {
-    cd "$IMG_DIR" || return 1
-    echo "{" > "$APP_DIR/bootlogo.json"
-
-    for logo in /mnt/SDCARD/App/BootLogo/Imgs/* ; do
-        file_ext=""
-        case "$logo" in
-            *"Yes, flash"*) continue ;; # ignore confirmation images
-            *".bmp") file_ext=".bmp" ;;
-            *".png") file_ext=".png" ;;
-            *)       continue        ;; # ignore non-bmp/png files
-        esac
-        logo_name="$(basename "$logo" "$file_ext")" 
-        cp -f "$logo" "$IMG_DIR/Yes, flash ${logo_name}${file_ext}"
-        echo "\"$logo_name/Yes, flash $logo_name\": \"cp -f '$logo' '$APP_DIR/bootlogo${file_ext}'\"," >> "$APP_DIR/bootlogo.json"
-    done
-
-    sed '$ s/,$//' "$APP_DIR/bootlogo.json" > "$APP_DIR/bootlogo.json.tmp" && mv "$APP_DIR/bootlogo.json.tmp" "$APP_DIR/bootlogo.json"      # strip away final trailing comma
-    echo "}" >> "$APP_DIR/bootlogo.json"
-    return 0
+    [ -d "$IMG_DIR" ] && [ ! -L "$IMG_DIR" ] || return 1
+    "$(get_python_path)" /mnt/SDCARD/App/BootLogo/make_menu.py "$IMG_DIR" "$APP_DIR/bootlogo.json"
 }
 
 ##### MAIN EXECUTION #####
@@ -55,8 +38,22 @@ while true; do
             break
         else
             log_message "$content"
-            # Execute the content of the file as a command
-            eval "$content"
+            case "$content" in
+                *"/"*|*".."*|"")
+                    log_message "BootLogo: refusing to process unrecognized selection" ;;
+                *.png|*.bmp|*.PNG|*.BMP)
+                    candidate="$IMG_DIR/$content"
+                    image_dir="$(readlink -f "$IMG_DIR")"
+                    image_path="$(readlink -f "$candidate")"
+                    if [ ! -L "$IMG_DIR" ] && [ -f "$candidate" ] && [ ! -L "$candidate" ] && [ "${image_path#"$image_dir"/}" != "$image_path" ]; then
+                        cp -f "$candidate" "$APP_DIR/bootlogo.${content##*.}"
+                    else
+                        log_message "BootLogo: image not found: $content"
+                    fi
+                    ;;
+                *)
+                    log_message "BootLogo: refusing to process unrecognized selection" ;;
+            esac
             rm -f "$RESULT_FILE"
             "$INSTALL"
             break

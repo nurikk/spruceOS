@@ -143,7 +143,11 @@ while true; do
 
             hard_shutdown $CAPACITY
 
-            [ "$PERCENT" = "Off" ] && break
+            if [ "$PERCENT" = "Off" ]; then
+                flag_remove "low_battery"
+                [ "$LED_PATH" != "not applicable" ] && echo 0 >"${LED_PATH}/brightness"
+                break
+            fi
             case $PERCENT in
             '' | *[!0-9]*) PERCENT=4 ;;
             esac

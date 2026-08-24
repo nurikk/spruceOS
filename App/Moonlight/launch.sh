@@ -17,12 +17,11 @@ chmod +x ./love
 chmod +x ./moonlight/moonlight
 ./love gui
 
-cd "$MOONDIR"
-COMMAND=$(cat command.txt)
+cd "$MOONDIR" || exit 1
 
 export GAMEDIR
 /mnt/SDCARD/spruce/bin64/gptokeyb "moonlight" &
-eval "./moonlight $COMMAND"
+"$(get_python_path)" "$APPDIR/run_command.py" "$MOONDIR/moonlight" "$MOONDIR/command.txt"
 kill -9 $(pidof gptokeyb) 2>/dev/null
 
 rm -f command.txt
