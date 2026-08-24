@@ -15,7 +15,7 @@ def get_caller_info(skip=2):
 class ProcessRunner:
     @classmethod
     def run(cls, args, check = False, timeout=None, print=False):
-        caller = get_caller_info()
+        caller = get_caller_info() if print else None
         if(print):
             PyUiLogger.get_logger().debug(f"{caller} Executing {args}")
         result = subprocess.run(args, capture_output=True, text=True, check=check, timeout=timeout)

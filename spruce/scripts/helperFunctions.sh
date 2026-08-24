@@ -194,7 +194,7 @@ finish_unpacking() {
         start_pyui_message_writer
         log_and_display_message "Finishing up unpacking archives.........."
         while [ -f "$FLAGS_DIR/$flag.lock" ]; do
-            : # null operation (no sleep needed)
+            sleep 0.05
         done
         flag_remove "silentUnpacker"
         stop_pyui_message_writer

@@ -548,8 +548,8 @@ class CarouselView(View):
             animation_frames = math.floor(10 // Device.get_device().animation_divisor()) - self.animated_count
             if Device.get_device().get_system_config().animations_enabled() and animation_frames > 1:
                 render_mode = self.get_img_render_mode()
-                #frame_duration = 1 / 60.0  # 60 FPS
-                #last_frame_time = 0
+                frame_duration = 1 / 60.0
+                frame_start = time.monotonic()
 
                 diff = (self.selected - self.prev_selected) % (len(self.options) + 1)
                 rotate_left = diff > (len(self.options) + 1) // 2
@@ -634,6 +634,10 @@ class CarouselView(View):
                                             letter=letter)
 
                     Display.present()
+                    remaining = frame_duration - (time.monotonic() - frame_start)
+                    if remaining > 0:
+                        time.sleep(remaining)
+                    frame_start = time.monotonic()
             
             self.animated_count += 1
         else:
@@ -644,8 +648,8 @@ class CarouselView(View):
             animation_frames = math.floor(10 // Device.get_device().animation_divisor()) - self.animated_count
             if Device.get_device().get_system_config().animations_enabled() and animation_frames > 1:
                 render_mode = self.get_img_render_mode()
-                #frame_duration = 1 / 60.0  # 60 FPS
-                #last_frame_time = 0
+                frame_duration = 1 / 60.0
+                frame_start = time.monotonic()
 
                 diff = (self.selected - self.prev_selected) % (len(self.options) + 1)
                 rotate_up = diff > (len(self.options) + 1) // 2
@@ -730,6 +734,10 @@ class CarouselView(View):
                                             letter=letter)
 
                     Display.present()
+                    remaining = frame_duration - (time.monotonic() - frame_start)
+                    if remaining > 0:
+                        time.sleep(remaining)
+                    frame_start = time.monotonic()
             
             self.animated_count += 1
         else:

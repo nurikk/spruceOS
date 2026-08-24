@@ -1,3 +1,4 @@
+from collections import OrderedDict
 from dataclasses import dataclass
 import os
 import time
@@ -28,16 +29,26 @@ class CachedImageTexture:
         self.height = height
 
 class ImageTextureCache:
-    def __init__(self):
-        self.cache = {} 
+    def __init__(self, limit=128):
+        self.cache = OrderedDict()
+        self.limit = limit
 
     def get_texture(self, texture_id) -> CachedImageTexture:
-        return self.cache.get(texture_id)
+        entry = self.cache.get(texture_id)
+        if entry:
+            self.cache.move_to_end(texture_id)
+        return entry
 
     def add_texture(self, texture_id, surface, texture):
+        previous = self.cache.pop(texture_id, None)
+        if previous and previous.texture is not texture:
+            sdl2.SDL_DestroyTexture(previous.texture)
         self.cache[texture_id] = CachedImageTexture(texture, surface.contents.w, surface.contents.h)
+        if len(self.cache) > self.limit:
+            _, evicted = self.cache.popitem(last=False)
+            sdl2.SDL_DestroyTexture(evicted.texture)
         return True
-    
+
     def clear_cache(self):
         for entry in self.cache.values():
             sdl2.SDL_DestroyTexture(entry.texture)
@@ -60,16 +71,28 @@ class CachedTextTexture:
         self.height = height
 
 class TextTextureCache:
-    def __init__(self):
-        self.cache = {} 
+    def __init__(self, limit=512):
+        self.cache = OrderedDict()
+        self.limit = limit
 
     def get_texture(self, texture_id, font, color) -> CachedTextTexture:
-        return self.cache.get(TextTextureKey(texture_id, font, color))
+        key = TextTextureKey(texture_id, font, color)
+        entry = self.cache.get(key)
+        if entry:
+            self.cache.move_to_end(key)
+        return entry
 
     def add_texture(self, texture_id, font, color, surface, texture):
-        self.cache[TextTextureKey(texture_id, font, color)] = CachedTextTexture(texture, surface.contents.w, surface.contents.h)
+        key = TextTextureKey(texture_id, font, color)
+        previous = self.cache.pop(key, None)
+        if previous and previous.texture is not texture:
+            sdl2.SDL_DestroyTexture(previous.texture)
+        self.cache[key] = CachedTextTexture(texture, surface.contents.w, surface.contents.h)
+        if len(self.cache) > self.limit:
+            _, evicted = self.cache.popitem(last=False)
+            sdl2.SDL_DestroyTexture(evicted.texture)
         return True
-    
+
     def clear_cache(self):
         for entry in self.cache.values():
             sdl2.SDL_DestroyTexture(entry.texture)
@@ -93,6 +116,8 @@ class Display:
 
     _image_texture_cache = ImageTextureCache()
     _text_texture_cache = TextTextureCache()
+    _image_dimensions_cache = OrderedDict()
+    _image_dimensions_cache_limit = 128
     _screensaver_active = False
     _screensaver_lowered_cpu = False
     _screensaver_saved_lumination = None
@@ -268,7 +293,7 @@ class Display:
         cls.deinit_fonts()
         cls._unload_bg_texture()
         cls._text_texture_cache.clear_cache()
-        cls._image_texture_cache.clear_cache()
+        cls.clear_image_cache()
         cls.bg = None
 
         sdl2.SDL_Quit()
@@ -295,7 +320,7 @@ class Display:
         cls.deinit_fonts()
         cls._unload_bg_texture()
         cls._text_texture_cache.clear_cache()
-        cls._image_texture_cache.clear_cache()
+        cls.clear_image_cache()
 
         sdl2.SDL_Quit()
 
@@ -316,6 +341,7 @@ class Display:
     @classmethod
     def clear_image_cache(cls):
         cls._image_texture_cache.clear_cache()
+        cls._image_dimensions_cache.clear()
 
     @classmethod
     def clear_cache(cls, include_fonts=True):
@@ -370,7 +396,7 @@ class Display:
                 if(retry):
                     PyUiLogger.get_logger().info("Retrying bg texture")
                     cls._text_texture_cache.clear_cache()
-                    cls._image_texture_cache.clear_cache()
+                    cls.clear_image_cache()
                     cls.bg_path = None
                     cls.set_new_bg(bg_path, is_custom_theme_background, retry=False)
                 else:
@@ -593,7 +619,7 @@ class Display:
         else:
             PyUiLogger.get_logger().warning(f"Clearing cache : {err_msg}")
             cls._text_texture_cache.clear_cache()
-            cls._image_texture_cache.clear_cache()
+            cls.clear_image_cache()
             return True
 
 
@@ -606,7 +632,7 @@ class Display:
             PyUiLogger.get_logger().warning(f"SDL Error received on loading {text} w/ purpose {purpose}")
             PyUiLogger.get_logger().warning(f"Clearing cache : {err_msg}")
             cls._text_texture_cache.clear_cache()
-            cls._image_texture_cache.clear_cache()
+            cls.clear_image_cache()
             return True
         
         return False
@@ -742,8 +768,6 @@ class Display:
 
 
 
-            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
-
             surface_width = surface.contents.w
             surface_height = surface.contents.h
 
@@ -755,6 +779,7 @@ class Display:
                 cls._problematic_images.add(image_path)
                 return 0, 0
 
+            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
 
             if not texture:
                 if not cls.log_sdl_error_and_clear_cache_image(image_path):
@@ -767,7 +792,7 @@ class Display:
                     PyUiLogger.get_logger().info(f"{image_path} : {surface_width} x {surface_height}")
                     PyUiLogger.get_logger().error("Failed to create texture from surface")
                     cls._text_texture_cache.clear_cache()
-                    cls._image_texture_cache.clear_cache()
+                    cls.clear_image_cache()
                     return 0, 0
 
             sdl2.SDL_SetTextureBlendMode(texture, sdl2.SDL_BLENDMODE_BLEND)
@@ -1091,13 +1116,25 @@ class Display:
     def get_image_dimensions(cls, img):
         if(img is None):
             return 0, 0
-        
+
+        texture = cls._image_texture_cache.get_texture(img)
+        if texture:
+            return texture.width, texture.height
+
+        dimensions = cls._image_dimensions_cache.get(img)
+        if dimensions:
+            cls._image_dimensions_cache.move_to_end(img)
+            return dimensions
+
         surface = Display.image_load(img)
         if not surface:
             return 0, 0
-        width, height = surface.contents.w, surface.contents.h
+        dimensions = surface.contents.w, surface.contents.h
         sdl2.SDL_FreeSurface(surface)
-        return width, height
+        cls._image_dimensions_cache[img] = dimensions
+        if len(cls._image_dimensions_cache) > cls._image_dimensions_cache_limit:
+            cls._image_dimensions_cache.popitem(last=False)
+        return dimensions
 
 
     _cached_space_dimensions = None  # class-level cache

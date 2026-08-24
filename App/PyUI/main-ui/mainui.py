@@ -231,7 +231,7 @@ def main():
 
         main_ui_mode = True
 
-        if(args.msgDisplayRealtime or args.msgDisplay or args.msgDisplayRealtimePort or args.optionListFile or args.buttonListenerMode):
+        if(args.msgDisplayRealtime or args.msgDisplay or args.msgDisplayRealtimePort or args.optionListFile or args.buttonListenerMode or args.startupInitOnly):
             main_ui_mode = False
 
         with log_timing("Device initialization", PyUiLogger.get_logger()):

@@ -16,8 +16,8 @@ class PyUiState:
 
     @classmethod
     def save(cls):
-        cls._write_to_file(cls._config_path)
-        cls.load()
+        if not cls._write_to_file(cls._config_path):
+            cls.load()
 
     @classmethod
     def load(cls):
@@ -26,8 +26,8 @@ class PyUiState:
     @classmethod
     def clear(cls):
         cls._data = {}
-        cls._write_to_file(cls._config_path)
-        cls.load()
+        if not cls._write_to_file(cls._config_path):
+            cls.load()
 
     @classmethod
     def _write_to_file(cls, filepath):
@@ -62,8 +62,10 @@ class PyUiState:
                     os.close(dir_fd)
             except OSError:
                 pass
+            return True
         except Exception as e:
             PyUiLogger.get_logger().error(f"Failed to write state to {filepath}: {e}")
+            return False
         finally:
             if tempname is not None:
                 try:
@@ -98,13 +100,19 @@ class PyUiState:
         cls._data[key] = value
 
     @classmethod
+    def _set_and_save(cls, key, value):
+        if key in cls._data and cls._data[key] == value:
+            return
+        cls._data[key] = value
+        cls.save()
+
+    @classmethod
     def get_last_system_selection(cls):
         return cls.get("lastSystemSelection",None)
 
     @classmethod
     def set_last_system_selection(cls, value):
-        cls._data["lastSystemSelection"] = value
-        cls.save()
+        cls._set_and_save("lastSystemSelection", value)
 
     @classmethod
     def get_last_app_selection(cls):
@@ -112,8 +120,7 @@ class PyUiState:
 
     @classmethod
     def set_last_app_selection(cls, app_label):
-        cls._data["lastAppSelection"] = app_label
-        cls.save()
+        cls._set_and_save("lastAppSelection", app_label)
 
     @classmethod
     def get_last_game_selection(cls, page_name):
@@ -121,10 +128,15 @@ class PyUiState:
         
     @classmethod
     def set_last_game_selection(cls, page_name, value, subfolder):
-        if page_name not in cls._data:
-            cls._data[page_name] = {}
-        cls._data[page_name]["lastGameSelection"] = value
-        cls._data[page_name]["subfolder"] = subfolder
+        page_state = cls._data.get(page_name)
+        if (page_state is not None and
+                "lastGameSelection" in page_state and page_state["lastGameSelection"] == value and
+                "subfolder" in page_state and page_state["subfolder"] == subfolder):
+            return
+        if page_state is None:
+            page_state = cls._data[page_name] = {}
+        page_state["lastGameSelection"] = value
+        page_state["subfolder"] = subfolder
         cls.save()
 
     @classmethod
@@ -133,8 +145,7 @@ class PyUiState:
 
     @classmethod
     def set_in_game_selection_screen(cls, value):
-        cls._data["inGameSelectionScreen"] = value
-        cls.save()
+        cls._set_and_save("inGameSelectionScreen", value)
 
     @classmethod
     def get_last_main_menu_selection(cls):
@@ -142,6 +153,5 @@ class PyUiState:
 
     @classmethod
     def set_last_main_menu_selection(cls, value):
-        cls._data["lastMainMenuSelection"] = value
-        cls.save()
+        cls._set_and_save("lastMainMenuSelection", value)
 
