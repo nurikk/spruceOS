@@ -22,8 +22,7 @@
       "display": "Emulator",
       "devices": [
         "MIYOO_FLIP",
-        "ANBERNIC_RG34XXSP","ANBERNIC_RG28XX",
-        "ANBERNIC_RGXX640480"
+        "ANBERNIC_RGXX"
       ],
       "options": [
         "DraStic-original",
@@ -55,7 +54,7 @@
         "DraStic-Steward",
         "DraStic-original"
       ],
-      "selected": "DraStic-Steward",
+      "selected": "DraStic-original",
       "overrides": {}
     },
     "Emulator_SmartPro": {

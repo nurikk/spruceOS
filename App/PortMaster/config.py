@@ -82,9 +82,11 @@ elif Path("/opt/muos").is_dir():
 
     MUOS_MMC_TOGGLE        = Path('/mnt/mmc/MUOS/PortMaster/config/muos_mmc_master_race.txt')
 
-    if not MUOS_MMC_TOGGLE.is_file() and '/mnt/sdcard' in subprocess.getoutput(['df']):
-        HM_DEFAULT_PORTS_DIR   = Path("/mnt/sdcard/ports")
-        HM_DEFAULT_SCRIPTS_DIR = Path("/mnt/sdcard/ROMS/Ports")
+    if not MUOS_MMC_TOGGLE.is_file():
+        df_result = subprocess.run(["df"], capture_output=True, text=True, check=False)
+        if '/mnt/sdcard' in df_result.stdout + df_result.stderr:
+            HM_DEFAULT_PORTS_DIR   = Path("/mnt/sdcard/ports")
+            HM_DEFAULT_SCRIPTS_DIR = Path("/mnt/sdcard/ROMS/Ports")
 
 elif Path("/opt/system/Tools").is_dir():
     if Path("/roms2/tools").is_dir():

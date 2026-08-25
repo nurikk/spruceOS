@@ -29,11 +29,13 @@ else
 	log_message "Game Nursery: Available space is sufficient. Proceeding to download $GAME_NAME"
 fi
 
-# initialize temporary nursery file directory
-
-mkdir "$TMP_DIR" 2>/dev/null
-cd "$TMP_DIR"
-rm -r ./* 2>/dev/null
+# initialize a private temporary nursery directory
+umask 077
+if [ -L "$TMP_DIR" ] || ! mkdir -p "$TMP_DIR" || ! cd "$TMP_DIR"; then
+    log_and_display_message "Unable to prepare game download directory."
+    exit 1
+fi
+rm -rf -- ./*
 
 # attempt to download the game
 log_and_display_message "Now downloading $GAME_NAME!"

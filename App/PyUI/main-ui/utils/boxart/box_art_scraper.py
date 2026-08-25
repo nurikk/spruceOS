@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import re
 import time
+import tempfile
+import urllib.parse
 import urllib.request
 from typing import List, Optional
 import xml.etree.ElementTree as ET
@@ -310,9 +312,11 @@ class BoxArtScraper:
                 PyUiLogger.get_logger().debug(f"BoxartScraper: MAME lookup: {rom_without_ext} not found in database, skipping")
                 return None  # Skip ROMs not in MAME database
 
-        with open(image_list_file, "r", encoding="utf-8", errors="ignore") as f:
-            image_list = f.read().splitlines()
-
+        try:
+            with open(image_list_file, "r", encoding="utf-8", errors="ignore") as f:
+                image_list = f.read().splitlines()
+        except OSError:
+            return None
         return self.find_image_from_list(sys_name, search_name, image_list)
 
     def get_image_list_for_system(self, sys_name: str) -> List[str]:
@@ -325,9 +329,11 @@ class BoxArtScraper:
             time.sleep(2)
             return None
 
-        with open(image_list_file, "r", encoding="utf-8", errors="ignore") as f:
-            image_list = f.read().splitlines()
-
+        try:
+            with open(image_list_file, "r", encoding="utf-8", errors="ignore") as f:
+                image_list = f.read().splitlines()
+        except OSError:
+            return []
         return image_list
     
 
@@ -551,7 +557,10 @@ class BoxArtScraper:
         # Create subfolder structure inside Imgs to mirror ROM folder structure
         target_img_dir = os.path.join(sys_imgs_dir, relative_path)
         if not os.path.exists(target_img_dir):
-            os.makedirs(target_img_dir, exist_ok=True)
+            try:
+                os.makedirs(target_img_dir, exist_ok=True)
+            except OSError:
+                return None
 
         rom_name = os.path.splitext(file)[0]
         image_path = os.path.join(target_img_dir, f"{rom_name}.png")
@@ -591,15 +600,17 @@ class BoxArtScraper:
     def download_remote_image(self, ra_name, remote_image_name, image_path):
         CachedExists.clear()
 
-        boxart_url = f"http://thumbnails.libretro.com/{ra_name}/Named_Boxarts/{remote_image_name}".replace(" ", "%20")
+        boxart_url = f"https://thumbnails.libretro.com/{ra_name}/Named_Boxarts/{remote_image_name}".replace(" ", "%20")
         fallback_url = f"https://raw.githubusercontent.com/libretro-thumbnails/{ra_name.replace(' ', '_')}/master/Named_Boxarts/{remote_image_name}".replace(" ", "%20")
 
         self.log_message(f"BoxartScraper: Downloading {boxart_url}")
         success = self._download_file(boxart_url, image_path)
+        if success:
+            return True
+        self.log_message(f"BoxartScraper: failed {boxart_url}, trying fallback.")
+        success = self._download_file(fallback_url, image_path)
         if not success:
-            self.log_message(f"BoxartScraper: failed {boxart_url}, trying fallback.")
-            if not self._download_file(fallback_url, image_path):
-                self.log_message(f"BoxartScraper: failed {fallback_url}.")
+            self.log_message(f"BoxartScraper: failed {fallback_url}.")
         return success
 
     def download_boxart_batch(
@@ -700,6 +711,7 @@ class BoxArtScraper:
             return tasks
 
         extensions = self._get_supported_extensions(sys_name)
+        lower_extensions = tuple(extension.lower() for extension in extensions)
         if not extensions:
             self.log_message(f"BoxartScraper: No supported extensions found for {sys_name}.")
             return tasks
@@ -713,15 +725,21 @@ class BoxArtScraper:
             if relative_path == ".":
                 relative_path = ""
 
+            target_img_dir = os.path.join(sys_imgs_dir, relative_path)
+            try:
+                existing_images = tuple(os.listdir(target_img_dir))
+            except OSError:
+                existing_images = ()
+
             for file in files:
-                if not any(file.lower().endswith(ext.lower()) for ext in extensions):
+                if not file.lower().endswith(lower_extensions):
                     continue
 
                 rom_name = os.path.splitext(file)[0]
 
                 # Check if image already exists in mirrored Imgs subfolder
-                target_img_dir = os.path.join(sys_imgs_dir, relative_path)
-                if os.path.exists(target_img_dir) and any(f.startswith(rom_name + ".") for f in os.listdir(target_img_dir)):
+                image_exists = any(f.startswith(rom_name + ".") for f in existing_images)
+                if image_exists:
                     continue
 
                 tasks.append((sys_name, ra_name, sys_imgs_dir, relative_path, file))
@@ -751,8 +769,13 @@ class BoxArtScraper:
             return
         
         tasks = []
+        try:
+            with os.scandir(self.roms_dir) as entries:
+                system_dirs = [entry.name for entry in entries if entry.is_dir()]
+        except OSError:
+            return
         # First, collect all ROM files for all systems
-        for sys_dir in [d for d in os.listdir(self.roms_dir) if os.path.isdir(os.path.join(self.roms_dir, d))]:
+        for sys_dir in system_dirs:
             tasks.extend(self.get_scrape_tasks_for_system(sys_dir))
 
         self.run_scraper_tasks(max_workers, tasks)
@@ -764,11 +787,33 @@ class BoxArtScraper:
     # ==========================================================
 
     def _download_file(self, url: str, dest_path: str) -> bool:
-        """Download file to destination path."""
-        try:
-            urllib.request.urlretrieve(url, dest_path)
-            return True
-        except Exception:
-            if os.path.exists(dest_path):
-                os.remove(dest_path)
+        """Download an image atomically with bounded HTTPS input."""
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme != "https" or parsed.hostname not in {"thumbnails.libretro.com", "raw.githubusercontent.com"}:
             return False
+        tempname = None
+        try:
+            os.makedirs(os.path.dirname(dest_path) or ".", exist_ok=True)
+            with urllib.request.urlopen(url, timeout=15) as response, tempfile.NamedTemporaryFile(dir=os.path.dirname(dest_path) or ".", delete=False) as temp:
+                tempname = temp.name
+                size = 0
+                while chunk := response.read(65536):
+                    size += len(chunk)
+                    if size > 10 * 1024 * 1024:
+                        return False
+                    temp.write(chunk)
+            with open(tempname, "rb") as image:
+                header = image.read(8)
+            if header not in (b"\x89PNG\r\n\x1a\n",) and header[:2] != b"BM":
+                return False
+            os.replace(tempname, dest_path)
+            tempname = None
+            return True
+        except OSError:
+            return False
+        finally:
+            if tempname:
+                try:
+                    os.remove(tempname)
+                except OSError:
+                    pass

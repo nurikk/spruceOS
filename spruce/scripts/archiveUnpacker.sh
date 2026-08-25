@@ -197,6 +197,45 @@ display_if_not_silent() {
     fi
 }
 
+# Validate that every member of a 7z archive resolves safely under /mnt/SDCARD
+# before anything is extracted. Rejects absolute paths, `.`/`..` components, and
+# symlink/hardlink members. Returns 0 only when the listing is readable and every
+# entry passes.
+validate_archive_layout() {
+    archive="$1"
+    listing="$(7zr l -slt "$archive" 2>/dev/null)" || return 1
+    [ -n "$listing" ] || return 1
+    member_paths="$(printf '%s\n' "$listing" | sed -n 's/^Path = //p' | sed '1d')"
+    [ -z "$member_paths" ] && return 1
+
+    # Reject symbolic and hard links, which can escape the extraction tree.
+    if printf '%s\n' "$listing" | grep -Eq '^(Attributes = .*[Ll]|Symbolic Link =|Hard Link =|Link =)' ; then
+        log_message "Unpacker: archive contains a link member, refusing: $(basename "$archive")"
+        return 1
+    fi
+
+    # Iterate word-split (globbing off) rather than a heredoc, so archive paths
+    # cannot inject shell expansions into the read loop.
+    old_ifs=$IFS
+    IFS='
+'
+    set -f
+    for path in $member_paths; do
+        [ -z "$path" ] && continue
+        case "$path" in
+            ""|"."|".."|/*) IFS=$old_ifs; set +f; return 1 ;;
+            mnt|mnt/SDCARD|mnt/SDCARD/*) : ;;
+            *) IFS=$old_ifs; set +f; return 1 ;;
+        esac
+        case "$path" in
+            *"/../"*|*"/.."|"../"*|*"/./"*|*"/."|"./"*) IFS=$old_ifs; set +f; return 1 ;;
+        esac
+    done
+    IFS=$old_ifs
+    set +f
+    return 0
+}
+
 # Function to unpack archives from a specified directory
 unpack_archives() {
     dir="$1"
@@ -221,7 +260,7 @@ unpack_archives() {
                 log_firstboot_theme_archive_status "$section_label" "start" "$archive_name.7z"
             fi
 
-            if 7zr l "$archive" | grep -q "/mnt/SDCARD/"; then
+            if validate_archive_layout "$archive"; then
                 if 7zr x -aoa "$archive" -o/; then
                     rm -f "$archive"
                     log_message "Unpacker: Unpacked and removed: $archive_name.7z"

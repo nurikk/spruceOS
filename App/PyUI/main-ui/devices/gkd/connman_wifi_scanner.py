@@ -63,10 +63,12 @@ class ConnmanWiFiScanner:
         if "Scan completed" not in result.stdout:
             log.error("wlan0 seems broken, restarting and retrying")
             Device.get_device().wifi_error_detected()
-            time.sleep(15)
+            if self._stop_event.wait(15):
+                return
             ProcessRunner.run(["connmanctl", "scan", "wifi"])
 
-        time.sleep(self.delay)
+        if self._stop_event.wait(self.delay):
+            return
 
         jdata = self._get_connman_services()
         new_networks: List[WiFiNetwork] = []

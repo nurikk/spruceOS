@@ -152,7 +152,7 @@ class GridView(View):
                                    resize_type=resize_type)
         return w,h
 
-    def _render_cell(self, visible_index, imageTextPair):
+    def _render_cell(self, visible_index, imageTextPair, row_spacing, top_bar_height, text_height, normal_text_color, selected_text_color):
         actual_index = (self.current_left + visible_index)%len(self.options)
         image_path = imageTextPair.get_image_path_selected_ideal(self.resized_width, self.resized_height) if actual_index == self.selected else imageTextPair.get_image_path_ideal(self.resized_width, self.resized_height)
 
@@ -160,9 +160,8 @@ class GridView(View):
         x_offset = int(self.x_pad + (x_index) * (self.icon_width)) + self.icon_width//2
 
         y_index = int(visible_index / self.cols)
-        row_spacing = Display.get_usable_screen_height() / self.rows
         row_start_y = y_index * row_spacing
-        bottom_row_y = row_start_y + row_spacing + Display.get_top_bar_height(False)
+        bottom_row_y = row_start_y + row_spacing + top_bar_height
         render_mode = RenderMode.MIDDLE_CENTER_ALIGNED
         if(YRenderOption.CENTER == render_mode.y_mode):
             cell_y = bottom_row_y - row_spacing //2
@@ -174,10 +173,6 @@ class GridView(View):
 
         bg_width = self.resized_width
         bg_height = self.resized_height
-        if(self.show_grid_text):
-            text_height = Display.get_line_height(self.font_purpose)
-        else:
-            text_height = 0
         
         if(self.rows == 1):
             img_offset = self.img_offset if self.img_offset is not None else 0
@@ -220,8 +215,7 @@ class GridView(View):
                          target_width=self.resized_width,
                          target_height=self.resized_height,
                          resize_type=self.resize_type)
-        color = Theme.text_color_selected(
-            self.font_purpose) if actual_index == self.selected else Theme.text_color(self.font_purpose)
+        color = selected_text_color if actual_index == self.selected else normal_text_color
 
         if (self.show_grid_text):
             if(self.rows == 1) : 
@@ -246,6 +240,11 @@ class GridView(View):
             Display.clear(self.top_bar_text, bottom_bar_text=self.options[self.selected].get_primary_text())
         else:
             Display.clear(self.top_bar_text)
+        row_spacing = Display.get_usable_screen_height() / self.rows
+        top_bar_height = Display.get_top_bar_height(False)
+        text_height = Display.get_line_height(self.font_purpose) if self.show_grid_text else 0
+        normal_text_color = Theme.text_color(self.font_purpose)
+        selected_text_color = Theme.text_color_selected(self.font_purpose)
         self.correct_selected_for_off_list()
 
         if(self.rows > 1):
@@ -262,7 +261,14 @@ class GridView(View):
                 )
 
         for visible_index, imageTextPair in enumerate(visible_options):
-            self._render_cell(visible_index=visible_index,imageTextPair=imageTextPair)
+            self._render_cell(
+                visible_index=visible_index,
+                imageTextPair=imageTextPair,
+                row_spacing=row_spacing,
+                top_bar_height=top_bar_height,
+                text_height=text_height,
+                normal_text_color=normal_text_color,
+                selected_text_color=selected_text_color)
 
 
         # Don't display indexing for single row grids

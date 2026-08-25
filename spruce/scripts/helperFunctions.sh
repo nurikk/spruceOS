@@ -15,6 +15,7 @@
 
 # variables used in multiple different helperFunctions:
 export FLAGS_DIR="/mnt/SDCARD/spruce/flags"
+export WPA_SUPPLICANT_FILE="/mnt/SDCARD/Saves/spruce/wpa_supplicant.conf"
 POWER_OFF_SCRIPT="/mnt/SDCARD/spruce/scripts/save_poweroff.sh"
 
 # Export for enabling SSL support in CURL
@@ -29,30 +30,64 @@ case $INFO in
     *TG3040*) export PLATFORM="Brick" ;;
     *TG5050*) export PLATFORM="SmartProS" ;;
     *TG4040*) export PLATFORM="BrickPro" ;;
-    *0xd05*) export PLATFORM="Flip" ;;
+    *0xd05*)
+        # Cortex-A55 is not unique to the Flip: the Powkiddy RGB30 is an
+        # RK3566, which is also A55, so cpuinfo alone reports 0xd05 for both.
+        # MossySpruce names itself in /etc/os-release, so key off that and
+        # leave the Flip as the default - a Flip has no os-release at all.
+        # MOSSYSPRUCE is our own build. MOSS is Shaun Inman's stock image with
+        # only the /mnt/SDCARD symlink added by tools/mod-moss-image.sh - the
+        # fallback path, which cannot rewrite os-release without rebuilding the
+        # thing it exists to avoid. Both boot spruce identically from here.
+        if grep -qE '^OS_NAME="(MOSSYSPRUCE|MOSS)"' /etc/os-release 2>/dev/null; then
+            export SPRUCE_MOSSYSPRUCE=1
+            # The kernel names the board in the device tree. This is how JELOS
+            # picks its own per-device quirks, so it is the same string its
+            # tooling uses.
+            DT_MODEL=$(tr -d '\0' < /sys/firmware/devicetree/base/model 2>/dev/null)
+            case "$DT_MODEL" in
+                *RGB30*) export PLATFORM="RGB30" ;;
+                # MossySpruce builds for RK3566 generally, but the RGB30 is the
+                # only board wired up so far. Fail towards it rather than
+                # leaving PLATFORM unset, which would die at the cfg source
+                # below with nothing in the log to explain why.
+                # No log_message here - it is not defined until much later in
+                # this file, and the BaseOS block above stays quiet for the
+                # same reason.
+                *) export PLATFORM="RGB30" ;;
+            esac
+        else
+            export PLATFORM="Flip"
+        fi
+        ;;
     *0xd04*) export PLATFORM="Pixel2" ;;
     *0xd03*)
-        CMDLINE=$(cat /proc/cmdline)
+        # The Allwinner H700 Anbernic line runs on BaseOS
+        # (github.com/pvaibhav/BaseOS) only - the Anbernic stock userland is no
+        # longer supported, and every path below it assumes BaseOS. BaseOS names
+        # the exact build target in /etc/baseos-release, which is strictly better
+        # than the old lcd_type + /mnt/vendor/oem/board.ini guesswork: that could
+        # not tell an RG34XX from an RG34XXSP, or an RG40XXV from an RG35XXH.
+        export SPRUCE_BASEOS=1
+        BASEOS_TARGET=$(sed -n 's/^BASEOS_TARGET=//p' /etc/baseos-release 2>/dev/null)
 
-        case $CMDLINE in
-            *lcd_type=boe*)
-                if grep -qi "RGcubexx" /mnt/vendor/oem/board.ini ; then
-                    export PLATFORM="AnbernicRGCubeXX"
-                else
-                    export PLATFORM="AnbernicRG34XXSP"
-                fi
-                ;;
-            *lcd_type=old*)
-                #TODO handle cube?
-                if strings /mnt/vendor/bin/dmenu.bin 2>/dev/null | grep -q '^RG28xx'; then
-                    export PLATFORM="AnbernicRG28XX"
-                else
-                    export PLATFORM="AnbernicXX640480"
-                fi
-                ;;
-            *)
-                export PLATFORM="AnbernicXX640480"
-                ;;
+        case $BASEOS_TARGET in
+            rg28xx)          export PLATFORM="AnbernicRG28XX" ;;
+            rgcubexx)        export PLATFORM="AnbernicRGCubeXX" ;;
+            # The RG SP shares the 34XX panel - 720x480, 3:2 - so it joins
+            # this profile rather than the 640x480 one the catch-all would
+            # otherwise have given it. It has no analog sticks, but that is
+            # decided separately: the pad map in AnbernicXXCommon.cfg keys
+            # off BASEOS_TARGET, not off this platform, and already lists
+            # rgsp as stickless. Its lid is handled too - has_lid() matches
+            # any target ending in "sp".
+            rg34xx|rg34xxsp|rgsp) export PLATFORM="AnbernicXX720480" ;;
+            # Also the empty case, which means /etc/baseos-release is missing -
+            # a stock image, or a BaseOS too old to name itself. Nothing here
+            # can work on stock, but leaving PLATFORM unset would fail at the
+            # `. $PLATFORM.cfg` below with no clue why, so take the most common
+            # profile in the line and let the failure happen somewhere legible.
+            *)               export PLATFORM="AnbernicXX640480" ;;
         esac
         ;;
     *) 
@@ -186,7 +221,7 @@ finish_unpacking() {
         start_pyui_message_writer
         log_and_display_message "Finishing up unpacking archives.........."
         while [ -f "$FLAGS_DIR/$flag.lock" ]; do
-            : # null operation (no sleep needed)
+            sleep 0.05
         done
         flag_remove "silentUnpacker"
         stop_pyui_message_writer
@@ -729,10 +764,15 @@ start_pyui_message_writer() {
     log_message "Starting Real Time message listener on port 50980"
     /mnt/SDCARD/App/PyUI/launch.sh -msgDisplayRealtimePort 50980 &
 
-    # Optional wait for the listener file
     if [ "$wait_for_listener" != "0" ]; then
         log_message "Waiting for realtime_message_network_listener to appear..."
+        listener_tries=0
         while [ ! -e "/mnt/SDCARD/App/PyUI/realtime_message_network_listener.txt" ]; do
+            listener_tries=$((listener_tries + 1))
+            if [ "$listener_tries" -ge 150 ]; then
+                log_message "Realtime message listener never appeared after 15s; continuing without it."
+                return 1
+            fi
             sleep 0.1
         done
         log_message "Realtime message network listener detected."
@@ -805,9 +845,42 @@ display_text_with_percentage_bar(){
     fi
 }
 
+# BaseOS ships busybox wget as /usr/bin/wget. It rejects every GNU long option
+# outright - --quiet, --no-check-certificate and --max-redirect each make it
+# print its usage block and exit non-zero - and even with busybox-safe flags it
+# cannot finish an HTTPS transfer, because there is no ssl_helper on the system:
+# it connects, prints "note: TLS certificate validation not implemented", then
+# writes nothing. The GNU wget we ship in spruce/bin64 is no escape either - on
+# BaseOS it will not load, for want of libpcre.so.1 and then libuuid.so.1.
+#
+# curl is present and working on every platform we ship, so it is the transport
+# here, with busybox-safe wget kept as a fallback and certificate verification enabled.
+download_url_to_file() {
+    # $1 = remote url, $2 = destination path
+    if command -v curl >/dev/null 2>&1; then
+        # -f so an HTTP error exits non-zero and leaves no file behind, which is
+        # what wget did and what every caller here assumes. curl's own message
+        # goes to the log rather than to stderr, where it would paint over the
+        # UI the calling app is drawing.
+        curl_error="$(curl -sSL -f --connect-timeout 15 -o "$2" "$1" 2>&1)"
+        curl_result=$?
+        [ "$curl_result" -ne 0 ] && log_message "download_url_to_file: curl failed for $1 - $curl_error"
+        return "$curl_result"
+    else
+        wget -q -O "$2" "$1"
+    fi
+}
+
 get_remote_filesize_bytes() {
     url="$1"
-    wget --spider --server-response --no-check-certificate "$url" 2>&1 | grep -i 'Content-Length' | tail -n1 | awk '{print $2}' | tr -d '\r\n'
+    if command -v curl >/dev/null 2>&1; then
+        # Headers only, following redirects. A GitHub release asset 302s to a
+        # storage host, so several Content-Length lines come back and the last
+        # one belongs to the asset itself.
+        curl -sIL --connect-timeout 15 "$url" 2>/dev/null | grep -i 'Content-Length' | tail -n1 | awk '{print $2}' | tr -d '\r\n'
+    else
+        wget -S --spider -q -O /dev/null "$url" 2>&1 | grep -i 'Content-Length' | tail -n1 | awk '{print $2}' | tr -d '\r\n'
+    fi
 }
 
 download_and_display_progress() {
@@ -821,9 +894,15 @@ download_and_display_progress() {
         final_size_bytes="$(get_remote_filesize_bytes "$remote_url")"
     fi
 
+    download_url_to_file "$remote_url" "$local_path" &
+    download_pid=$!
+
 	{
 		sleep 0.1
-		while ps | grep '[w]get' >/dev/null; do
+		# Watch the transfer we started rather than asking whether any wget is
+		# running - that global match also caught unrelated downloads, and it
+		# stopped seeing this one at all once the transport was no longer wget.
+		while kill -0 "$download_pid" 2>/dev/null; do
 			current_size=$(ls -ln "$local_path" 2>/dev/null | awk '{print $5}')
 			[ -z "$current_size" ] && current_size=0
 			[ -z "$final_size_bytes" ] && final_size_bytes=1
@@ -835,7 +914,13 @@ download_and_display_progress() {
 			sleep 0.1
 		done 
 	} &
-	if ! wget --quiet --no-check-certificate --output-document="$local_path" "$remote_url"; then
+	progress_pid=$!
+
+	wait "$download_pid"
+	download_result=$?
+	wait "$progress_pid" 2>/dev/null
+
+	if [ "$download_result" -ne 0 ]; then
 		display_image_and_text "$BAD_IMG" 35 25 "Unable to download $display_name. Please try again later." 75
 		sleep 4
 		rm -f "$local_path" 2>/dev/null
@@ -1044,6 +1129,53 @@ extract_7z_with_progress() {
 }
 
 
+##### SDL GAMECONTROLLER MAPPING #####
+
+# Hand SDL a GameController mapping for the built-in pad.
+#
+# Nothing on BaseOS ships one. Every H700 Anbernic reports the same GUID and the
+# name "ANBERNIC-keys", so SDL cannot pick a per-model mapping by itself either -
+# AnbernicXXCommon.cfg selects the right one by BASEOS_TARGET and leaves it in
+# SDL_GAMECONTROLLER_MAP. Without it a pad enumerates as a plain joystick with
+# is_gamecontroller false, and anything driving input through SDL_GameController
+# silently does nothing: PPSSPP, PICO-8, vtree and gptokeyb have all hit this.
+#
+# There are two forms and picking the wrong one is not a failure, it is a
+# symmetric swap - A and B doing each other's job, Y doing what X should - which
+# is easy to misread as a broken mapping rather than the wrong convention:
+#
+#   (default)     label-named. "a" is the button *marked* A. What RetroArch and
+#                 PPSSPP want, since A is confirm on a Nintendo layout.
+#   positional    SDL's own convention: a South, b East, x West, y North. What
+#                 an app wants when it speaks raw SDL - gptokeyb's .gptk files -
+#                 or when it already applies its own Nintendo correction, as
+#                 vtree does with spruce's nintendo-button-labels patch.
+#
+# Only the four face buttons differ between the two; shoulders, triggers, stick
+# clicks and the d-pad are identical. Safe to call anywhere: it is a no-op when
+# SDL_GAMECONTROLLER_MAP is unset, which is every non-BaseOS device.
+#
+# Usage:
+#   export_sdl_gamecontroller_map              # label-named
+#   export_sdl_gamecontroller_map positional   # SDL convention
+export_sdl_gamecontroller_map() {
+    [ -n "$SDL_GAMECONTROLLER_MAP" ] || return 0
+
+    case "$1" in
+        positional)
+            SDL_GAMECONTROLLERCONFIG="$(printf '%s' "$SDL_GAMECONTROLLER_MAP" \
+                | sed -e 's/a:\([^,]*\),b:\([^,]*\)/a:\2,b:\1/' \
+                      -e 's/x:\([^,]*\),y:\([^,]*\)/x:\2,y:\1/')"
+            ;;
+        *)
+            SDL_GAMECONTROLLERCONFIG="$SDL_GAMECONTROLLER_MAP"
+            ;;
+    esac
+
+    export SDL_GAMECONTROLLERCONFIG
+}
+
+
 ##### WIFI HANDLING #####
 
 disable_wifi() {
@@ -1051,24 +1183,134 @@ disable_wifi() {
     rm -f /tmp/wifion           2>/dev/null
     touch /tmp/wifioff          2>/dev/null
     killall -9 wpa_supplicant   2>/dev/null
-    killall -9 udhcpc           2>/dev/null
+    # Stop whichever client this device actually started. Naming udhcpc here
+    # only works for as long as every device uses udhcpc; a device that
+    # overrides device_start_dhcp_client would have been left with its client
+    # still holding the interface after "WiFi off".
+    device_stop_dhcp_client
     log_message "WiFi turned off"
     device_wifi_power_off
+}
+
+# Read the -c argument out of a running wpa_supplicant's cmdline. Accepts both
+# "-c /path" and "-cpath"; prints nothing if there is no -c.
+wpa_conf_path_of_pid() {
+    [ -n "$1" ] || return 0
+    tr '\0' '\n' < "/proc/$1/cmdline" 2>/dev/null | awk '
+        prev == "-c" { print; exit }
+        /^-c./       { sub(/^-c/, ""); print; exit }
+        { prev = $0 }
+    '
+}
+
+# Merge the network blocks of another wpa_supplicant.conf into ours, skipping
+# any SSID we already have. Used when taking the radio over from whatever
+# brought it up before us.
+#
+# Nothing here may log block contents: they hold pre-shared keys in the clear.
+# Only counts and paths are logged.
+import_wpa_networks_from() {
+    FOREIGN_CONF="$1"
+
+    [ -n "$FOREIGN_CONF" ] || return 0
+    [ -f "$FOREIGN_CONF" ] || return 0
+    [ -n "$WPA_SUPPLICANT_FILE" ] || return 0
+    [ "$FOREIGN_CONF" = "$WPA_SUPPLICANT_FILE" ] && return 0
+
+    TMP_IMPORT="/tmp/wpa_import.$$"
+    awk -v ours="$WPA_SUPPLICANT_FILE" '
+        BEGIN {
+            while ((getline line < ours) > 0) {
+                if (line ~ /^[ \t]*ssid=/) {
+                    sub(/^[ \t]*ssid=/, "", line)
+                    have[line] = 1
+                }
+            }
+            close(ours)
+        }
+        # No brace in either regex: busybox awk parses an unescaped { as the
+        # start of an interval expression and rejects the whole pattern with
+        # "Invalid contents of {}". Matching "network=" is enough to open a
+        # block, and $1 == "}" closes one whatever the indentation.
+        /^[ \t]*network[ \t]*=/ { inblock = 1; n = 0; ssid = "" }
+        inblock {
+            buf[n++] = $0
+            if ($0 ~ /^[ \t]*ssid=/) { ssid = $0; sub(/^[ \t]*ssid=/, "", ssid) }
+            if ($1 == "}") {
+                inblock = 0
+                if (ssid != "" && !(ssid in have)) {
+                    have[ssid] = 1
+                    printf "\n"
+                    for (i = 0; i < n; i++) print buf[i]
+                }
+            }
+        }
+    ' "$FOREIGN_CONF" > "$TMP_IMPORT" 2>/dev/null
+
+    NEW_COUNT=$(grep -c '^[[:space:]]*network[[:space:]]*=' "$TMP_IMPORT" 2>/dev/null)
+    if [ "${NEW_COUNT:-0}" -gt 0 ]; then
+        cat "$TMP_IMPORT" >> "$WPA_SUPPLICANT_FILE"
+        log_message "Imported $NEW_COUNT network(s) from $FOREIGN_CONF"
+    else
+        log_message "No new networks to import from $FOREIGN_CONF"
+    fi
+    rm -f "$TMP_IMPORT"
 }
 
 enable_wifi() {
     device_wifi_power_on
 
+    # Everything below assumes wlan0 exists. On SDIO parts it sometimes does
+    # not - the radio fails to enumerate and the interface is never created -
+    # and then wpa_supplicant, udhcpc and the WiFi menu all quietly operate on
+    # nothing. Give the device a chance to bring it back first.
+    device_ensure_wifi_interface
+
     rm -f /tmp/wifioff          2>/dev/null
     touch /tmp/wifion           2>/dev/null
     ifconfig wlan0 up           2>/dev/null
+
+    # Some hosts own the radio themselves. On the RGB30 that is connman, which
+    # does association AND DHCP, so starting our own wpa_supplicant against it
+    # is two daemons fighting over one interface - the same class of mistake
+    # the Anbernic XX line made by running dhclient beside udhcpc.
+    if device_manages_own_wifi; then
+        log_message "Host OS manages WiFi; not starting wpa_supplicant or a DHCP client"
+        /mnt/SDCARD/spruce/scripts/networkservices.sh &
+        device_extra_wifi_setup
+        return 0
+    fi
+
+    # wpa_supplicant refuses to start without its config file, and every start
+    # below passes -c without checking that the file is there. It fails in the
+    # background where nobody sees it, udhcpc starts anyway so the interface
+    # looks half alive, and the UI sits on "Scanning for networks..." forever -
+    # the scanner is only "wpa_cli scan", and wpa_cli has no daemon to ask.
+    #
+    # Seed the same two lines PyUI writes rather than assume something else
+    # created it. ctrl_interface is what wpa_cli connects to; update_config=1
+    # lets wpa_supplicant persist networks added from the UI.
+    if [ -n "$WPA_SUPPLICANT_FILE" ] && [ ! -f "$WPA_SUPPLICANT_FILE" ]; then
+        mkdir -p "$(dirname "$WPA_SUPPLICANT_FILE")" 2>/dev/null
+        printf 'ctrl_interface=/var/run/wpa_supplicant\nupdate_config=1\n\n' > "$WPA_SUPPLICANT_FILE"
+        log_message "Created missing $WPA_SUPPLICANT_FILE"
+    fi
 
     # check if WPA supplicant needs to be started or restarted
     WPA_PID=$(pgrep -f "wpa_supplicant.*wlan0")
     if [ -n "$WPA_PID" ]; then
         WPA_CMDLINE=$(tr '\0' ' ' < /proc/$WPA_PID/cmdline)
         if ! echo "$WPA_CMDLINE" | grep -q -- "-c $WPA_SUPPLICANT_FILE"; then
-            log_message "wpa_supplicant using wrong config; restarting with $WPA_SUPPLICANT_FILE"
+            # Somebody else's wpa_supplicant owns the radio - on BaseOS devices
+            # that is the OS underneath us, and it is very likely ASSOCIATED
+            # RIGHT NOW. spruce takes ownership here by design, but taking it by
+            # killing that process and starting ours against a config that may
+            # hold no networks at all just drops a working connection, and the
+            # user sees WiFi die a few seconds into boot for no reason.
+            #
+            # Carry its networks across first, then take over.
+            log_message "wpa_supplicant using wrong config; taking over with $WPA_SUPPLICANT_FILE"
+            import_wpa_networks_from "$(wpa_conf_path_of_pid "$WPA_PID")"
             kill -9 "$WPA_PID" 2>/dev/null
             sleep 1
             wpa_supplicant -B -D nl80211 -i wlan0 -c "$WPA_SUPPLICANT_FILE"
@@ -1080,7 +1322,7 @@ enable_wifi() {
         wpa_supplicant -B -D nl80211 -i wlan0 -c "$WPA_SUPPLICANT_FILE"
         log_message "Launching wpa_supplicant"
     fi
-    pgrep -f "udhcpc.*wlan0" >/dev/null || udhcpc -i wlan0 -b -t 5 -T 3
+    device_start_dhcp_client
     /mnt/SDCARD/spruce/scripts/networkservices.sh &
     log_message "WiFi turned on"
 

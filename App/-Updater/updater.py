@@ -40,7 +40,10 @@ BATTERY_PATH = os.environ.get("BATTERY", "/sys/class/power_supply/battery")
 # --- Logging ---
 
 def setup_logging():
-    os.makedirs(os.path.dirname(LOG_LOCATION), exist_ok=True)
+    try:
+        os.makedirs(os.path.dirname(LOG_LOCATION), exist_ok=True)
+    except OSError:
+        pass
     logger = logging.getLogger("updater")
     logger.setLevel(logging.DEBUG)
     h = logging.FileHandler(LOG_LOCATION, mode="w", encoding="utf-8")
@@ -98,8 +101,11 @@ def flag_check(name):
 
 def flag_add(name, tmp=False):
     dest = "/tmp" if tmp else FLAGS_DIR
-    os.makedirs(dest, exist_ok=True)
-    Path(f"{dest}/{name}.lock").touch()
+    try:
+        os.makedirs(dest, exist_ok=True)
+        Path(f"{dest}/{name}.lock").touch()
+    except OSError:
+        pass
 
 def flag_remove(name):
     for p in (f"{FLAGS_DIR}/{name}.lock", f"/tmp/{name}.lock"):
@@ -132,7 +138,7 @@ def find_update_file():
         return None
     def key(p):
         m = re.search(r"spruceV([\d.]+)", p)
-        return tuple(int(x) for x in m.group(1).split(".")) if m else (0,)
+        return parse_version(m.group(1)) if m else (0,)
     return sorted(matches, key=key)[-1]
 
 
@@ -146,9 +152,12 @@ def start_pyui():
     listener = f"{SD_ROOT}/App/PyUI/realtime_message_network_listener.txt"
     try: os.remove(listener)
     except OSError: pass
-    subprocess.Popen([f"{SD_ROOT}/App/PyUI/launch.sh", "-msgDisplayRealtimePort", "50980"],
+    proc = subprocess.Popen([f"{SD_ROOT}/App/PyUI/launch.sh", "-msgDisplayRealtimePort", "50980"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    deadline = time.monotonic() + 15
     while not os.path.exists(listener):
+        if proc.poll() is not None or time.monotonic() >= deadline:
+            raise RuntimeError("PyUI message listener did not start")
         time.sleep(0.1)
 
 def stop_pyui():
@@ -165,9 +174,9 @@ def stop_pyui():
 
 def read_only_check():
     log.info("Performing read-only check")
-    os.makedirs(FLAGS_DIR, exist_ok=True)
-    test_file = f"{FLAGS_DIR}/test-{int(time.time())}"
+    test_file = f"{FLAGS_DIR}/test-{time.time_ns()}"
     try:
+        os.makedirs(FLAGS_DIR, exist_ok=True)
         Path(test_file).write_text("testing!")
         if Path(test_file).read_text() != "testing!":
             log.warning("SD card likely read-only (data mismatch)")
@@ -216,14 +225,32 @@ def check_sd_health():
 # --- Archive verification & extraction ---
 
 def verify_7z_content(archive):
-    result = run(["7zr", "l", archive])
+    result = run(["7zr", "l", "-slt", archive])
     if result.returncode != 0:
         return False
-    listing = result.stdout
-    missing = [d for d in (".tmp_update", "App", "spruce")
-               if not re.search(rf"^.*D.*\s{re.escape(d)}$", listing, re.MULTILINE)]
+    allowed_roots = {
+        ".system", ".tmp_update", "App", "BIOS", "Emu", "LICENSE", "Licenses",
+        "Persistent", "README.md", "RetroArch", "Roms", "Saves", "Themes", "To-Do.txt",
+        "autorun.inf", "docs", "miyoo", "miyoo355", "spruce", "trimui",
+    }
+    required_roots = {".system", ".tmp_update", "App", "Emu", "RetroArch", "spruce", "trimui"}
+    lines = result.stdout.splitlines()
+    paths = [line[7:] for line in lines if line.startswith("Path = ")][1:]
+    if not paths or any(
+        line.startswith(("Symbolic Link =", "Hard Link =", "Link ="))
+        or line.startswith("Attributes = ") and "L" in line
+        for line in lines
+    ):
+        return False
+    roots = set()
+    for path in paths:
+        parts = path.split("/")
+        if not path or path.startswith("/") or any(part in {"", ".", ".."} for part in parts) or parts[0] not in allowed_roots:
+            return False
+        roots.add(parts[0])
+    missing = required_roots - roots
     if missing:
-        log.error(f"Missing directories in archive: {' '.join(missing)}")
+        log.error(f"Missing directories in archive: {' '.join(sorted(missing))}")
         return False
     return True
 
@@ -237,11 +264,16 @@ def extract_with_progress(archive):
     count = 0
     last_pct = -1
 
-    with open(LOG_LOCATION, "a") as errlog:
+    try:
+        errlog = open(LOG_LOCATION, "a")
+    except OSError:
+        return 1
+    with errlog:
         proc = subprocess.Popen(
             ["7zr", "x", "-y", "-scsUTF-8", "-bb1", archive],
             stdout=subprocess.PIPE, stderr=errlog, text=True, bufsize=1)
 
+        assert proc.stdout is not None
         for line in proc.stdout:
             name = line.strip().lstrip("- ")
             if not name:
@@ -306,11 +338,16 @@ def main():
         except (OSError, json.JSONDecodeError):
             pass
         fail("No update file found")
+    assert update_file is not None
 
     log.info(f"Found update file: {update_file}")
 
     # Battery check
-    battery = int(read_sysfs(f"{BATTERY_PATH}/capacity", "100"))
+    battery_value = read_sysfs(f"{BATTERY_PATH}/capacity", "100")
+    try:
+        battery = int(battery_value)
+    except ValueError:
+        battery = 100
     charging = read_sysfs(f"{BATTERY_PATH}/status", "Unknown")
     log.info(f"Battery: {battery}% ({charging})")
 
@@ -356,8 +393,13 @@ def main():
 
     kill_network_services()
 
-    # Backup
-    subprocess.run([f"{SD_ROOT}/App/spruceBackup/spruceBackup.sh"], timeout=300)
+    try:
+        backup = subprocess.run([f"{SD_ROOT}/App/spruceBackup/spruceBackup.sh"], timeout=300)
+    except subprocess.TimeoutExpired:
+        fail("Backup timed out; aborting update before touching any files")
+    else:
+        if backup.returncode != 0:
+            fail(f"Backup failed with code {backup.returncode}; aborting update before touching any files")
     set_led_trigger("heartbeat")
 
     # Delete old files
@@ -395,11 +437,9 @@ def main():
 
     ret = extract_with_progress(update_file)
     if ret != 0:
-        log.warning(f"Extraction completed with warnings (7zr exit code {ret})")
-        ui.image_and_text(LOGO, 35, 25, "Update completed with warnings. Check the update log for details.")
-    else:
-        log.info("Extraction completed successfully")
-        ui.image_and_text(LOGO, 35, 25, "Update completed!")
+        fail(f"Extraction failed (7zr exit code {ret}); update aborted")
+    log.info("Extraction completed successfully")
+    ui.image_and_text(LOGO, 35, 25, "Update completed!")
 
     subprocess.run(["sync"])
     time.sleep(5)
@@ -407,7 +447,11 @@ def main():
     # Verify extraction
     for d in (".tmp_update", "spruce", "miyoo", "miyoo355", "trimui"):
         p = f"{SD_ROOT}/{d}"
-        if not os.path.isdir(p) or not os.listdir(p):
+        try:
+            populated = os.path.isdir(p) and bool(os.listdir(p))
+        except OSError:
+            populated = False
+        if not populated:
             fail(f"Update extraction incomplete: {d}")
 
     log.info("Update extracted successfully")
@@ -427,7 +471,6 @@ def main():
 
     # Restore flags
     if developer_mode:
-        os.makedirs(FLAGS_DIR, exist_ok=True)
         flag_add("developer_mode")
     if tester_mode:
         flag_remove("developer_mode")

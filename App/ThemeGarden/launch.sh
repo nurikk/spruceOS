@@ -72,18 +72,8 @@ setup_previews() {
 
 construct_config() {
     rm -rf "$CONFIG_DIR/Imgs"
-    mkdir -p "$CONFIG_DIR/Imgs"
-    echo "{" > "$CONFIG_DIR/garden.json"
-
-    for theme in "$CONFIG_DIR/previews"/*.png ; do
-        theme_name="$(basename "$theme" .png)"
-        encoded_name=$(echo "$theme_name" | sed 's/ /%20/g' | sed "s/'/%27/g")
-        mv "$theme" "$CONFIG_DIR/Imgs/"
-        echo "\"$theme_name\": \"$DOWNLOAD '$encoded_name'\"," >> "$CONFIG_DIR/garden.json"
-    done
-
-    sed '$ s/,$//' "$CONFIG_DIR"/garden.json > "$CONFIG_DIR"/garden.json.tmp && mv "$CONFIG_DIR"/garden.json.tmp "$CONFIG_DIR"/garden.json      # strip away final trailing comma
-    echo "}" >> "$CONFIG_DIR/garden.json"
+    "$(get_python_path)" /mnt/SDCARD/App/ThemeGarden/make_menu.py \
+        "$CONFIG_DIR/previews" "$CONFIG_DIR/Imgs" "$CONFIG_DIR/garden.json"
 }
 
 ##### MAIN EXECUTION #####
@@ -95,7 +85,11 @@ log_and_display_message "Welcome to the spruceOS Theme Garden. We hope you enjoy
 
 if ! is_wifi_connected; then sleep 3; exit 1; fi
 if ! setup_previews; then sleep 3; exit 1; fi
-construct_config
+if ! construct_config; then
+    log_and_display_message "Unable to prepare theme selection."
+    sleep 3
+    exit 1
+fi
 
 RESULT_FILE="/mnt/SDCARD/App/PyUI/selection.txt"
 rm -f "$RESULT_FILE"
@@ -112,8 +106,12 @@ while true; do
             break
         else
             log_message "$content"
-            # Execute the content of the file as a command
-            eval "$content"
+            case "$content" in
+                *"/"*|*".."*|"")
+                    log_message "Theme Garden: refusing to run unrecognized selection" ;;
+                *)
+                    "$DOWNLOAD" "$content" ;;
+            esac
             # Remove the file after running
             rm -f "$RESULT_FILE"
             display_option_list "$CONFIG_DIR/garden.json"

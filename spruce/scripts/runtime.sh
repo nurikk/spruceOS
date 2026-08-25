@@ -19,6 +19,14 @@ SPRUCE_ICON="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
 
 export HOME="/mnt/SDCARD"
 
+# A shutdown is in progress and init respawned us. Leave immediately - before
+# rotate_logs, which would destroy the log of the shutdown, and long before
+# read_only_check, which would remount the card read-write and undo the clean
+# unmount save_poweroff.sh just performed.
+if flag_check "shutting_down"; then
+    exit 0
+fi
+
 rotate_logs
 log_file="/mnt/SDCARD/Saves/spruce/spruce.log" # Resetting log file location
 log_message "---------Starting up---------"
@@ -43,7 +51,7 @@ check_and_hide_update_app &
 # closing UX because only runtime knows when every required foreground unpack step has
 # finished. firstboot may return success, warning, or failure; runtime chooses the closing
 # UX accordingly. "Happy gaming" should remain first-boot-only and appear once.
-if flag_check "first_boot_${PLATFORM}"; then
+if flag_check "first_boot_$(get_firstboot_key)"; then
     SPRUCE_FIRSTBOOT_UI=1 "/mnt/SDCARD/spruce/scripts/firstboot.sh"
     firstboot_rc="$?"
 
@@ -107,7 +115,6 @@ else
 fi
 
 developer_mode_task &
-update_checker &
 # update_notification
 
 # Initialize CPU settings

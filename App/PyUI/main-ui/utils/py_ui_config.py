@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 
 from utils.logger import PyUiLogger
 
@@ -15,8 +16,8 @@ class PyUiConfig:
 
     @classmethod
     def save(cls):
-        cls._write_to_file(cls._config_path)
-        cls.load()
+        if not cls._write_to_file(cls._config_path):
+            cls.load()
 
     @classmethod
     def load(cls):
@@ -24,13 +25,48 @@ class PyUiConfig:
 
     @classmethod
     def _write_to_file(cls, filepath):
+        # Atomic write: dump to a same-directory temp file, fsync, then swap in.
+        # open(..., 'w') truncates immediately, so a kill mid-dump would leave a
+        # zero-byte settings file. Mirrors roms_list_manager.save_to_file.
+        tempname = None
         try:
-            os.makedirs(os.path.dirname(filepath), exist_ok=True)
-            with open(filepath, 'w') as f:
-                json.dump(cls._data, f, indent=4)
+            dirpath = os.path.dirname(filepath) or "."
+            mode = os.stat(filepath).st_mode & 0o7777 if os.path.exists(filepath) else None
+            os.makedirs(dirpath, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                'w',
+                dir=dirpath,
+                prefix=os.path.basename(filepath) + ".",
+                suffix=".tmp",
+                delete=False
+            ) as tmp:
+                tempname = tmp.name
+                if mode is not None:
+                    os.chmod(tempname, mode)
+                json.dump(cls._data, tmp, indent=4)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            os.replace(tempname, filepath)
+            tempname = None
+            try:
+                dir_fd = os.open(dirpath, os.O_DIRECTORY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
+            except OSError:
+                pass
             PyUiLogger.get_logger().info(f"Settings saved to {filepath}")
+            return True
         except Exception as e:
             PyUiLogger.get_logger().error(f"Failed to write settings to {filepath}: {e}")
+            return False
+        finally:
+            if tempname is not None:
+                try:
+                    os.remove(tempname)
+                except OSError:
+                    pass
 
     @classmethod
     def _read_from_file(cls, filepath):
@@ -56,6 +92,13 @@ class PyUiConfig:
     @classmethod
     def set(cls, key, value):
         cls._data[key] = value
+
+    @classmethod
+    def _set_and_save(cls, key, value):
+        if key in cls._data and cls._data[key] == value:
+            return
+        cls._data[key] = value
+        cls.save()
 
     @classmethod
     def __getitem__(cls, key):
@@ -103,8 +146,7 @@ class PyUiConfig:
 
     @classmethod
     def set_use_24_hour_clock(cls, value):
-        cls._data["use24HourClock"] = value
-        cls.save()
+        cls._set_and_save("use24HourClock", value)
 
     @classmethod
     def show_all_game_systems(cls):
@@ -112,8 +154,19 @@ class PyUiConfig:
 
     @classmethod
     def set_show_all_game_systems(cls, value):
-        cls._data["showAllGameSystems"] = value
-        cls.save()
+        cls._set_and_save("showAllGameSystems", value)
+
+    @classmethod
+    def sync_time_via_network(cls):
+        # On by default: these handhelds have no battery-backed RTC, so without
+        # this a cold boot sits years in the past and every HTTPS request fails
+        # with "certificate is not yet valid". Off is a real choice though -
+        # some games read the clock, so a user may want it held where they set it.
+        return cls.get("syncTimeViaNetwork",True)
+
+    @classmethod
+    def set_sync_time_via_network(cls, value):
+        cls._set_and_save("syncTimeViaNetwork", value)
 
     @classmethod
     def show_am_pm(cls):
@@ -121,8 +174,7 @@ class PyUiConfig:
 
     @classmethod
     def set_show_am_pm(cls, value):
-        cls._data["showAmPm"] = value
-        cls.save()
+        cls._set_and_save("showAmPm", value)
 
     @classmethod
     def game_system_sort_mode(cls):
@@ -130,8 +182,7 @@ class PyUiConfig:
 
     @classmethod
     def set_game_system_sort_mode(cls, value):
-        cls._data["gameSystemSortMode"] = value
-        cls.save()
+        cls._set_and_save("gameSystemSortMode", value)
 
     @classmethod
     def game_system_sort_type_priority(cls):
@@ -139,8 +190,7 @@ class PyUiConfig:
 
     @classmethod
     def set_game_system_sort_type_priority(cls, value):
-        cls._data["gameSystemSortTypePrio"] = value
-        cls.save()
+        cls._set_and_save("gameSystemSortTypePrio", value)
 
     @classmethod
     def game_system_sort_brand_priority(cls):
@@ -148,8 +198,7 @@ class PyUiConfig:
 
     @classmethod
     def set_game_system_sort_brand_priority(cls, value):
-        cls._data["gameSystemSortBrandPrio"] = value
-        cls.save()
+        cls._set_and_save("gameSystemSortBrandPrio", value)
 
     @classmethod
     def game_system_sort_year_priority(cls):
@@ -157,8 +206,7 @@ class PyUiConfig:
     
     @classmethod
     def set_game_system_sort_year_priority(cls, value):
-        cls._data["gameSystemSortYearPrio"] = value
-        cls.save()
+        cls._set_and_save("gameSystemSortYearPrio", value)
 
     @classmethod
     def game_system_sort_name_priority(cls):
@@ -166,8 +214,7 @@ class PyUiConfig:
     
     @classmethod
     def set_game_system_sort_name_priority(cls, value):
-        cls._data["gameSystemSortNamePrio"] = value
-        cls.save()
+        cls._set_and_save("gameSystemSortNamePrio", value)
 
     @classmethod
     def get_language(cls):
@@ -175,8 +222,7 @@ class PyUiConfig:
 
     @classmethod
     def set_language(cls, language):
-        cls._data["language"] = language
-        cls.save()
+        cls._set_and_save("language", language)
 
     @classmethod
     def include_stock_os_launch_option(cls):

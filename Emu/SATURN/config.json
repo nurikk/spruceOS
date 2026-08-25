@@ -31,8 +31,7 @@
       ],
       "devices": [
         "MIYOO_FLIP",
-        "ANBERNIC_RG34XXSP","ANBERNIC_RG28XX",
-        "ANBERNIC_RGXX640480"
+        "ANBERNIC_RGXX"
       ],
       "selected": "yabasanshiro_libretro",
       "overrides": {}
@@ -72,6 +71,7 @@
       ],
       "devices": [
         "TRIMUI_BRICK",
+        "TRIMUI_BRICK_PRO",
         "TRIMUI_SMART_PRO"
       ],
       "selected": "yabasanshiro_a133p_libretro",
@@ -86,12 +86,12 @@
   "scaling_min_freq": 1008000,
   "devices": [
     "TRIMUI_BRICK",
+    "TRIMUI_BRICK_PRO",
     "TRIMUI_SMART_PRO",
     "TRIMUI_SMART_PRO_S",
     "MIYOO_FLIP",
     "GKD_PIXEL2",
-    "ANBERNIC_RG34XXSP","ANBERNIC_RG28XX",
-    "ANBERNIC_RGXX640480"
+    "ANBERNIC_RGXX"
   ],
   "alternativeFolderNames": [
     "saturn",

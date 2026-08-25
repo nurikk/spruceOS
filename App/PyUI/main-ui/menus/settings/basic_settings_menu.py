@@ -70,13 +70,12 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
     def get_theme_folders(self):
         theme_dir = PyUiConfig.get("themeDir")
-        return sorted(
-            [
-                name for name in os.listdir(theme_dir)
-                if os.path.isdir(os.path.join(theme_dir, name)) and
-                os.path.isfile(os.path.join(theme_dir, name, "config.json"))
-            ]
-        )    
+        with os.scandir(theme_dir) as entries:
+            return sorted(
+                entry.name for entry in entries
+                if entry.is_dir() and
+                os.path.isfile(os.path.join(entry.path, "config.json"))
+            )
     
     
     def change_theme(self, input):
@@ -99,7 +98,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
         if(selected_index is not None):
             Theme.set_theme_path(os.path.join(PyUiConfig.get("themeDir"), theme_folders[selected_index]), Device.get_device().screen_width(), Device.get_device().screen_height())
-            Display.init_fonts()   
+            Display.clear_text_cache(include_fonts=True)
             Device.get_device().get_system_config().set_theme(theme_folders[selected_index])
             Device.get_device().set_theme(os.path.join(PyUiConfig.get("themeDir"), theme_folders[selected_index]))
             self.theme_changed = True

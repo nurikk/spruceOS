@@ -316,8 +316,108 @@ class DeviceCommon(AbstractDevice):
                 Display.display_message(Language.label("startingIpAssignment", "Starting ip address assignment process"))
             self.start_udhcpc()
 
+    # spruce's networkservices.sh starts Samba, SSH, SFTPGo, Syncthing and the
+    # landing page, and syncs the clock, once the network is actually up. It runs
+    # from principal.sh at boot and again on every return to the menu from a game -
+    # but PyUI brings WiFi up through its own Python path, so turning WiFi on from
+    # the menu left all of that waiting for the next game exit. The clock is the
+    # worst of it: until it is set, every HTTPS request fails as "certificate not
+    # yet valid", because these devices have no battery-backed RTC.
+    #
+    # Safe to fire and forget. The script waits for the connection itself, so
+    # calling it before wlan0 has an address is fine; it holds a lock so a second
+    # copy exits immediately; and it skips services that are already running.
+    # Detached, because it blocks until the network appears.
+    NETWORK_SERVICES_SCRIPT = "/mnt/SDCARD/spruce/scripts/networkservices.sh"
+
+    def _run_network_services(self, *args):
+        if not os.path.exists(self.NETWORK_SERVICES_SCRIPT):
+            # Not a spruce userland (muOS, Rocknix) - nothing of ours to start.
+            return
+        try:
+            subprocess.Popen(
+                [self.NETWORK_SERVICES_SCRIPT, *args],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception as e:
+            PyUiLogger.get_logger().error(f"Failed to launch networkservices.sh: {e}")
+
+    def start_network_services(self):
+        self._run_network_services()
+
+    def stop_network_services(self):
+        self._run_network_services("off")
+
 
     @throttle.limit_refresh(10)
+    def wifi_connect(self, ssid: str, password):
+        """Apply a network selection. password is None for an open network.
+
+        Default is the wpa_supplicant behaviour the WiFi menu used to do inline:
+        write a network block to wpa_supplicant.conf and tell wpa_cli to reload.
+        Hosts that manage WiFi another way (connman on the RGB30) override this.
+        """
+        from devices.utils.process_runner import ProcessRunner
+        conf_path = self.get_wpa_supplicant_conf_path()
+        if password is None:
+            pw_line = "key_mgmt=NONE"
+        else:
+            pw_line = 'psk="' + password + '"'
+        self._write_wpa_supplicant_block(conf_path, ssid, pw_line)
+        try:
+            ProcessRunner.run(["wpa_cli", "reconfigure"])
+        except Exception as e:
+            PyUiLogger.get_logger().error(f"wpa_cli reconfigure failed: {e}")
+
+    def _write_wpa_supplicant_block(self, file_path, ssid, pw_line):
+        try:
+            try:
+                with open(file_path, "r") as f:
+                    lines = f.readlines()
+            except FileNotFoundError:
+                lines = []
+
+            header_lines = []
+            networks = []
+            current_block = []
+            in_block = False
+            for line in lines:
+                stripped = line.strip()
+                if stripped.startswith("network={"):
+                    in_block = True
+                    current_block = [line]
+                elif in_block:
+                    current_block.append(line)
+                    if stripped == "}":
+                        networks.append(current_block)
+                        current_block = []
+                        in_block = False
+                else:
+                    header_lines.append(line)
+
+            # Written raw, deliberately - wpa_supplicant does no backslash
+            # unescaping in plain quoted strings.
+            new_block = ["network={\n", f'    ssid="{ssid}"\n', f"    {pw_line}\n", "}\n"]
+
+            # Drop any existing block for this ssid, then append the new one.
+            kept = []
+            for block in networks:
+                if not any(f'ssid="{ssid}"' in bl for bl in block):
+                    kept.append(block)
+            with open(file_path, "w") as f:
+                for line in header_lines:
+                    f.write(line)
+                for block in kept:
+                    f.write("\n")
+                    for line in block:
+                        f.write(line)
+                f.write("\n")
+                for line in new_block:
+                    f.write(line)
+        except Exception as e:
+            PyUiLogger.get_logger().error(f"Failed to write wpa_supplicant.conf: {e}")
+
     def get_ip_addr_text(self):
         import subprocess
 
@@ -678,11 +778,21 @@ class DeviceCommon(AbstractDevice):
         # Need to test 1 at a time to ensure it works
         return False
     
-    def get_selected_emulator(self, menu_options: dict, device_name: str):
+    def get_device_names(self):
+        """Every name this device answers to in a config "devices" list.
+
+        Almost every device answers to exactly one - its model name. A
+        family whose models share a hardware platform overrides this to
+        report a family token alongside the model name, so a single config
+        entry covers the whole line and a new model needs no config edits.
+        """
+        return [self.get_device_name()]
+
+    def get_selected_emulator(self, menu_options: dict):
         for key, option in menu_options.items():
             if key.startswith("Emulator"):
                 devices = option.get("devices", [])
-                if device_name in devices:
+                if any(name in devices for name in self.get_device_names()):
                     return option.get("selected")
         if menu_options.get("Emulator"):
             return menu_options["Emulator"].get("selected")
@@ -719,4 +829,4 @@ class DeviceCommon(AbstractDevice):
         return None
 
     def get_game_images_folder_name(self):
-        return "Imgs"
+        return "Imgs"

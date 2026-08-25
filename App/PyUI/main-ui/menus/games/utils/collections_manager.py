@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 import os
+import tempfile
 import threading
 from typing import List
 from devices.device import Device
@@ -64,14 +65,36 @@ class CollectionsManager:
         cls._collections = []
         file_path = os.path.join(cls._collections_folder, cls._collections_file_name)
 
-        # Ensure the parent folders exist
-        os.makedirs(os.path.dirname(file_path), exist_ok=True)
-
-        if not os.path.exists(file_path):
-            # If file doesn't exist, initialize it as empty
-            with open(file_path, 'w') as f:
-                json.dump([], f)
+        # Ensure the parent folders exist and create an empty file atomically.
+        tempname = None
+        try:
+            os.makedirs(os.path.dirname(file_path), exist_ok=True)
+            if not os.path.exists(file_path):
+                with tempfile.NamedTemporaryFile("w", dir=os.path.dirname(file_path), delete=False) as temp:
+                    tempname = temp.name
+                    json.dump([], temp)
+                    temp.flush()
+                    os.fsync(temp.fileno())
+                os.replace(tempname, file_path)
+                tempname = None
+                try:
+                    dir_fd = os.open(os.path.dirname(file_path), os.O_DIRECTORY)
+                    try:
+                        os.fsync(dir_fd)
+                    finally:
+                        os.close(dir_fd)
+                except OSError:
+                    pass
+                return
+        except OSError as e:
+            PyUiLogger.get_logger().error(f"Failed to initialize collections file: {e}")
             return
+        finally:
+            if tempname is not None:
+                try:
+                    os.remove(tempname)
+                except OSError:
+                    pass
 
         try:
             with open(file_path, 'r') as f:
@@ -90,7 +113,6 @@ class CollectionsManager:
     @classmethod
     def save_to_file(cls):
         cls._wait_for_init()
-        os.makedirs(cls._collections_folder, exist_ok=True)
         file_path = os.path.join(cls._collections_folder, cls._collections_file_name)
 
         data = [
@@ -107,11 +129,42 @@ class CollectionsManager:
             for coll in cls._collections
         ]
 
+        tempname = None
         try:
-            with open(file_path, 'w') as f:
-                json.dump(data, f, indent=4)
+            dirpath = os.path.dirname(file_path) or "."
+            os.makedirs(dirpath, exist_ok=True)
+            mode = os.stat(file_path).st_mode & 0o7777 if os.path.exists(file_path) else None
+            with tempfile.NamedTemporaryFile(
+                'w',
+                dir=dirpath,
+                prefix=os.path.basename(file_path) + ".",
+                suffix=".tmp",
+                delete=False
+            ) as tmp:
+                tempname = tmp.name
+                if mode is not None:
+                    os.chmod(tempname, mode)
+                json.dump(data, tmp, indent=4)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            os.replace(tempname, file_path)
+            tempname = None
+            try:
+                dir_fd = os.open(dirpath, os.O_DIRECTORY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
+            except OSError:
+                pass
         except Exception as e:
             PyUiLogger.get_logger().error(f"Failed to save collections file: {e}")
+        finally:
+            if tempname is not None:
+                try:
+                    os.remove(tempname)
+                except OSError:
+                    pass
 
     @classmethod
     def create_collection(cls, collection_name):

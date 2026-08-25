@@ -1,5 +1,6 @@
 import math
 import time
+from itertools import accumulate
 from typing import List
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -260,7 +261,7 @@ class CarouselView(View):
             image_width_percentages = self.get_width_percentages()
             #PyUiLogger.get_logger().debug(f"image_width_percentages  = {image_width_percentages}")
             widths = [int(round(percent/100 * usable_width)) for percent in image_width_percentages]
-            x_offsets = [0] + [sum(widths[:i]) for i in range(1, len(widths))]
+            x_offsets = [0, *accumulate(widths[:-1])]
             if(self.sides_hang_off_edge and not self.shrink_further_away):
                 #Add one extra that is offscreen
                 x_offsets = [-x_offsets[1]] + x_offsets + [x_offsets[len(x_offsets)-1] + (x_offsets[len(x_offsets)-1] - x_offsets[len(x_offsets)-2])]
@@ -271,7 +272,7 @@ class CarouselView(View):
             widths = [self.fixed_width for _ in range(self.cols)]
             widths[selected_visible_index] = self.fixed_selected_width               
             # Step 1: cumulative offsets
-            x_offsets = [0] + [sum(widths[:i]) for i in range(1, len(widths))]
+            x_offsets = [0, *accumulate(widths[:-1])]
 
             # Step 2: center the middle image
             screen_center = Device.get_device().screen_width() // 2
@@ -349,7 +350,7 @@ class CarouselView(View):
             image_height_percentages = self.get_width_percentages()
             #PyUiLogger.get_logger().debug(f"image_width_percentages  = {image_width_percentages}")
             heights = [int(round(percent/100 * usable_height)) for percent in image_height_percentages]
-            y_offsets = [0] + [sum(heights[:i]) for i in range(1, len(heights))]
+            y_offsets = [0, *accumulate(heights[:-1])]
             if(self.sides_hang_off_edge and not self.shrink_further_away):
                 #Add one extra that is offscreen
                 y_offsets = [-y_offsets[1]] + y_offsets + [y_offsets[len(y_offsets)-1] + (y_offsets[len(y_offsets)-1] - y_offsets[len(y_offsets)-2])]
@@ -360,7 +361,7 @@ class CarouselView(View):
             heights = [self.fixed_width for _ in range(self.cols)]
             heights[selected_visible_index] = self.fixed_selected_width               
             # Step 1: cumulative offsets
-            y_offsets = [0] + [sum(heights[:i]) for i in range(1, len(heights))]
+            y_offsets = [0, *accumulate(heights[:-1])]
 
             # Step 2: center the middle image
             screen_center = Device.get_device().screen_height() // 2
@@ -548,8 +549,8 @@ class CarouselView(View):
             animation_frames = math.floor(10 // Device.get_device().animation_divisor()) - self.animated_count
             if Device.get_device().get_system_config().animations_enabled() and animation_frames > 1:
                 render_mode = self.get_img_render_mode()
-                #frame_duration = 1 / 60.0  # 60 FPS
-                #last_frame_time = 0
+                frame_duration = 1 / 60.0
+                frame_start = time.monotonic()
 
                 diff = (self.selected - self.prev_selected) % (len(self.options) + 1)
                 rotate_left = diff > (len(self.options) + 1) // 2
@@ -634,6 +635,10 @@ class CarouselView(View):
                                             letter=letter)
 
                     Display.present()
+                    remaining = frame_duration - (time.monotonic() - frame_start)
+                    if remaining > 0:
+                        time.sleep(remaining)
+                    frame_start = time.monotonic()
             
             self.animated_count += 1
         else:
@@ -644,8 +649,8 @@ class CarouselView(View):
             animation_frames = math.floor(10 // Device.get_device().animation_divisor()) - self.animated_count
             if Device.get_device().get_system_config().animations_enabled() and animation_frames > 1:
                 render_mode = self.get_img_render_mode()
-                #frame_duration = 1 / 60.0  # 60 FPS
-                #last_frame_time = 0
+                frame_duration = 1 / 60.0
+                frame_start = time.monotonic()
 
                 diff = (self.selected - self.prev_selected) % (len(self.options) + 1)
                 rotate_up = diff > (len(self.options) + 1) // 2
@@ -730,6 +735,10 @@ class CarouselView(View):
                                             letter=letter)
 
                     Display.present()
+                    remaining = frame_duration - (time.monotonic() - frame_start)
+                    if remaining > 0:
+                        time.sleep(remaining)
+                    frame_start = time.monotonic()
             
             self.animated_count += 1
         else:

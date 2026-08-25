@@ -28,6 +28,7 @@ class BoxArtResizer():
             if (Controller.get_input() and Controller.last_input() == ControllerInput.B):
                 cls._monitoring = False
                 cls._aborted = True
+            time.sleep(0.01)
 
     @classmethod
     def process_image(cls, full_path):

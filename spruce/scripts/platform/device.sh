@@ -185,6 +185,15 @@ get_sftp_service_name() {
     log_message "Missing get_sftp_service_name function"
 }
 
+# Which "first_boot_<key>" flag gates the firstboot lane for this device.
+# Unlike its neighbours here this is a real default, not a missing-function stub:
+# every platform needs a working value, and per-platform is the right answer for
+# all but the Anbernic XX family, which overrides it to share one flag across
+# models so moving a card between them does not re-run firstboot.
+get_firstboot_key() {
+    echo "$PLATFORM"
+}
+
 device_specific_wake_from_sleep() {
     log_message "Missing device_specific_wake_from_sleep function"
 }
@@ -316,12 +325,28 @@ device_home_button_pressed() {
     log_message "Missing device_home_button_pressed function" -v
 }
 
+# True when the OS underneath spruce owns the radio end to end - association
+# and DHCP both - so spruce must not start a wpa_supplicant or a DHCP client of
+# its own alongside it. Default false: every device that manages WiFi through
+# spruce keeps the existing behaviour.
+device_manages_own_wifi() {
+    return 1
+}
+
 device_wifi_power_on() { 
     log_message "Missing device_wifi_power_on function" -v
 }
 
-device_wifi_power_off() { 
+device_wifi_power_off() {
     log_message "Missing device_wifi_power_off function" -v
+}
+
+# Give a device a chance to bring its wireless interface back when it is not
+# there. Default is to do nothing: on most devices the interface either exists
+# or the radio is genuinely absent, and only SDIO parts that fail to enumerate
+# need recovering.
+device_ensure_wifi_interface() {
+    return 0
 }
 
 device_system_handles_sdcard_unmount() {
@@ -329,6 +354,23 @@ device_system_handles_sdcard_unmount() {
     # return non-zero = false
     log_message "Missing device_system_handles_sdcard_unmount function, assuming it does" -v
     return 0
+}
+
+device_needs_strict_unmount() {
+    # return 0 = true
+    # return non-zero = false
+    #
+    # Whether save_poweroff_stage2.sh should take its strict unmount path:
+    # resolve the mount point from /proc/mounts rather than guessing it from
+    # cpuinfo, kill cwd/exe holders as well as fd holders, retry the umount, and
+    # escalate the power command if init does not act on it.
+    #
+    # That path exists for the Anbernic XX under BaseOS, where the old code
+    # matched nothing and unmounted nothing. Every other device already had a
+    # shutdown that worked, and stage 2 is the last thing that runs before the
+    # power is cut - the worst place in the tree to carry a change no one has
+    # tested on that hardware. So it is off by default and each device opts in.
+    return 1
 }
 
 device_write_default_asound_rc() {
@@ -371,7 +413,28 @@ device_get_hw_epoch() {
 }
 
 device_extra_wifi_setup() {
-    # Do these need to be unique per device? Don't have a way 
+    # Do these need to be unique per device? Don't have a way
     # to test currently
     log_message "Missing device_extra_wifi_setup function" -v
+}
+
+# Which DHCP client this device uses, and how to stop it.
+#
+# These exist because a device that needs a different client had nowhere to say
+# so: enable_wifi hardcoded udhcpc, and the only per-device hook was
+# device_extra_wifi_setup, which runs *in addition to* it rather than instead of
+# it. The Anbernic XX line used that hook to run "dhclient wlan0" - a binary
+# that is not installed on that platform - so it logged a DHCP client it never
+# actually started, on top of the udhcpc that was really doing the work.
+#
+# The default is the udhcpc invocation enable_wifi used to run inline, so every
+# device that does not override these behaves exactly as before. The "already
+# running" guard lives in the hook rather than the caller because the check is
+# client-specific.
+device_start_dhcp_client() {
+    pgrep -f "udhcpc.*wlan0" >/dev/null || udhcpc -i wlan0 -b -t 5 -T 3
+}
+
+device_stop_dhcp_client() {
+    killall -9 udhcpc 2>/dev/null
 }

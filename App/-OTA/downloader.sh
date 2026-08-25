@@ -10,6 +10,11 @@ OTA_URL_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceui.github.io/re
 OTA_URL_BACKUP_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceSource/refs/heads/main/OTA/spruce"
 TMP_DIR="/mnt/SDCARD/App/-OTA/tmp"
 
+start_pyui_message_writer
+display_image_and_text "$BAD_IMG" 35 25 "OTA is disabled in this fork: release metadata is not signed." 75
+sleep 5
+exit 1
+
 ##### FUNCTIONS #####
 
 is_wifi_connected() {
@@ -28,7 +33,7 @@ download_release_info() {
     local tmp_dir="$3"
     
     # Try to download the file
-    if ! curl -k -S -s -f -o "$output_file" "$url" 2>"$tmp_dir/curl_error"; then
+    if ! curl -S -s -f -o "$output_file" "$url" 2>"$tmp_dir/curl_error"; then
         error_msg=$(cat "$tmp_dir/curl_error")
         log_message "OTA: Failed to download from $url - Error: $error_msg"
         return 1

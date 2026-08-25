@@ -137,7 +137,7 @@ class BluetoothScanner:
             except Exception as e:
                 self.log.info(f"BluetoothScanner: poll failed: {e}")
 
-            time.sleep(self.SCAN_INTERVAL)
+            self._stop_event.wait(self.SCAN_INTERVAL)
 
         self.log.info("BluetoothScanner: scanner thread exiting")
 
