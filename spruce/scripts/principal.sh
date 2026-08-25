@@ -1,133 +1,182 @@
 #!/bin/sh
 
-# Principal Script for Miyoo A30
-#
-# This script serves as the main control loop for the system. It operates as follows:
-#
-# Initializes by ensuring keymon is running
-# Enters an infinite loop that:
-#    a. Checks for and handles game switching if necessary
-#    b. If not switching games, it runs the main UI
-#    c. After UI closes, it either:
-#       - Loads and runs a game
-#       - Or executes a custom command
-# Then the loop repeats, returning to the main UI
-#
-# Throughout this process, it monitors various system flags and
-# responds accordingly, managing the overall system state.
-
-# Source the helper functions
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+
+LAUNCH_DIR=/tmp/spruce-launch
+REQUEST="$LAUNCH_DIR/request.json"
+ACTIVE="$LAUNCH_DIR/active.json"
+ACTIVE_PID="$LAUNCH_DIR/active-pid.json"
+LASTGAME="$FLAGS_DIR/lastgame.json"
+LAUNCH_HELPER=/mnt/SDCARD/App/PyUI/main-ui/utils/launch_request.py
+
+launch_request() {
+    "$(get_python_path)" "$LAUNCH_HELPER" "$@"
+}
+
+quarantine_legacy() {
+    legacy="$1"
+    if [ -e "$legacy" ]; then
+        backup="${legacy}.legacy.$(date +%s).$$"
+        if mv "$legacy" "$backup"; then
+            log_message "principal.sh: rejected legacy launch artifact: $backup"
+        else
+            log_message "principal.sh: rejected legacy launch artifact but could not quarantine: $legacy"
+        fi
+    fi
+}
+
+proc_start_ticks() {
+    [ -r "/proc/$1/stat" ] || return 1
+    sed 's/^.*) //' "/proc/$1/stat" 2>/dev/null | awk '{print $20}'
+}
+
+active_is_live() {
+    [ -f "$ACTIVE" ] && [ -f "$ACTIVE_PID" ] || return 1
+    request_id="$(launch_request field "$ACTIVE" request_id 2>/dev/null)" || return 1
+    pid="$(jq -r '.pid // empty' "$ACTIVE_PID" 2>/dev/null)"
+    ticks="$(jq -r '.start_ticks // empty' "$ACTIVE_PID" 2>/dev/null)"
+    pid_request_id="$(jq -r '.request_id // empty' "$ACTIVE_PID" 2>/dev/null)"
+    case "$pid:$ticks" in
+        *[!0-9:]*|:*) return 1 ;;
+    esac
+    [ "$request_id" = "$pid_request_id" ] && kill -0 "$pid" 2>/dev/null && [ "$(proc_start_ticks "$pid")" = "$ticks" ]
+}
+
+clear_claimed_state() {
+    request_id="$1"
+    pid_request_id="$(jq -r '.request_id // empty' "$ACTIVE_PID" 2>/dev/null)"
+    [ "$pid_request_id" = "$request_id" ] && rm -f "$ACTIVE_PID"
+    rm -f "$ACTIVE"
+}
+
+mkdir -p "$LAUNCH_DIR"
+active_pid_grace=0
+quarantine_legacy /tmp/cmd_to_run.sh
+quarantine_legacy "$FLAGS_DIR/lastgame.lock"
 
 while [ 1 ]; do
     log_message "Starting new loop of principal.sh"
     set_smart
+
+    while active_is_live; do
+        active_pid_grace=0
+        log_message "principal.sh: waiting for active launch to finish"
+        sleep 1
+    done
+    if [ -f "$ACTIVE" ] && [ ! -f "$ACTIVE_PID" ] && launch_request validate "$ACTIVE" >/dev/null 2>&1; then
+        active_pid_grace=$((active_pid_grace + 1))
+        if [ "$active_pid_grace" -le 5 ]; then
+            log_message "principal.sh: active request has no PID state yet; waiting ($active_pid_grace/5)"
+            sleep 1
+            continue
+        fi
+    else
+        active_pid_grace=0
+    fi
+    if [ -f "$ACTIVE" ] || [ -f "$ACTIVE_PID" ]; then
+        active_pid_grace=0
+        log_message "principal.sh: removed stale active launch state"
+        rm -f "$ACTIVE" "$ACTIVE_PID"
+    fi
 
     stop_pyui_message_writer
     enable_or_disable_rgb
     set_rgb_in_menu
     set_network_proxy
 
-    if [ ! -f /tmp/cmd_to_run.sh ]; then
-        display_kill &          # This is to kill leftover display processes that may be running
-        flag_remove "lastgame"  # create in menu flag and remove last played game flag
+    if [ ! -f "$REQUEST" ]; then
+        display_kill &
+        flag_remove "lastgame"
+        rm -f "$LASTGAME"
         flag_add "in_menu" --tmp
-        low_battery_check       # Check for the low_battery flag and warn user if so
-
-        # This is to mostly to allow themes to unpack before hitting the menu so they are immediately visible to PyUI
+        low_battery_check
         finish_unpacking "pre_menu_unpacking"
-
         prepare_for_pyui_launch
-
         log_activity_event "PyUI" "START"
         /mnt/SDCARD/App/PyUI/launch.sh
         log_activity_event "PyUI" "STOP"
-
         post_pyui_exit
-
-        # This is to block any games from launching before all necessary assets such as cores have been unpacked
         finish_unpacking "pre_cmd_unpacking"
-
         flag_remove "in_menu"
     fi
 
-    # clear the FB to get rid of residual Loading or Iconfresh screen if present
+    [ -f "$REQUEST" ] || continue
     touch /tmp/fbdisplay_exit
     cat /dev/zero > /dev/fb0 2>/dev/null
 
-    # When you select a game or app, MainUI writes that command to a temp file and closes itself.
-    # This section handles what becomes of that temp file.
-    if [ -f /tmp/cmd_to_run.sh ]; then
-        is_autoresume_launch=0
-        if flag_check "autoresume_staged"; then
-            is_autoresume_launch=1
-            if flag_check "autoresume_consumed"; then
-                log_message "Auto Resume contract violation prevented: staged command already consumed once in this boot; removing duplicate /tmp/cmd_to_run.sh"
-                rm -f /tmp/cmd_to_run.sh
-                flag_remove "autoresume_staged"
-                continue
-            fi
-            flag_add "autoresume_consumed" --tmp
-        fi
-
-        if [ ! -s /tmp/cmd_to_run.sh ]; then
-            log_message "cmd_to_run rejected: empty or invalid file; removing and continuing to menu."
-            rm -f /tmp/cmd_to_run.sh
-            [ "$is_autoresume_launch" -eq 1 ] && flag_remove "autoresume_staged"
-            continue
-        fi
-
-        if ! sh -n /tmp/cmd_to_run.sh >/dev/null 2>&1; then
-            log_message "cmd_to_run rejected: syntax check failed; removing and continuing to menu."
-            rm -f /tmp/cmd_to_run.sh
-            [ "$is_autoresume_launch" -eq 1 ] && flag_remove "autoresume_staged"
-            continue
-        fi
-
-        if [ "$is_autoresume_launch" -eq 1 ]; then
-            log_message "Auto Resume consume start: staged file accepted by canonical launcher"
-        fi
-
-        sync
-        cmd="$(sed 's/[[:space:]]*$//' /tmp/cmd_to_run.sh)"
-        log_activity_event "$cmd" "START"
-        set_performance # lead with this to speed up launching
-
-        udpbcast -f /tmp/host_msg 2>/dev/null &
-        touch /tmp/miyoo_inputd/enable_turbo_input 2>/dev/null # Enables turbo buttons in-game for Flip
-        chmod a+x /tmp/cmd_to_run.sh
-        cp /tmp/cmd_to_run.sh "$FLAGS_DIR/lastgame.lock" # set up autoresume
-        log_message "Running: $(cat /tmp/cmd_to_run.sh)"
-        /tmp/cmd_to_run.sh >/dev/null 2>&1
-        cmd_exit_code=$?
-
-        rm /tmp/cmd_to_run.sh
-        if [ -f /tmp/cmd_to_run.sh ]; then
-            rm -f /tmp/cmd_to_run.sh
-            log_message "cmd_to_run cleanup required second removal attempt"
-        fi
-        rm /tmp/host_msg 2>/dev/null
-        rm /tmp/miyoo_inputd/enable_turbo_input 2>/dev/null # Disables turbo buttons in menu for Flip
-        killall -9 udpbcast 2>/dev/null
-
-        if [ "$is_autoresume_launch" -eq 1 ]; then
-            flag_remove "autoresume_staged"
-            log_message "Auto Resume consume complete: launched once via principal, exit_code=$cmd_exit_code, staged artifact removed"
-        fi
-
-        log_activity_event "$cmd" "STOP"
-        sync
+    if ! mv "$REQUEST" "$ACTIVE"; then
+        log_message "principal.sh: failed to claim staged launch request"
+        continue
     fi
+    if ! launch_request validate "$ACTIVE" >/dev/null 2>&1; then
+        rejected="$LAUNCH_DIR/rejected.$(date +%s).$$.json"
+        mv "$ACTIVE" "$rejected" 2>/dev/null || rm -f "$ACTIVE"
+        rm -f "$ACTIVE_PID"
+        flag_remove "autoresume_staged"
+        rm -f /tmp/spruce-launch/autoresume-request-id
+        log_message "principal.sh: rejected invalid launch request; returning to menu"
+        continue
+    fi
+
+    request_id="$(launch_request field "$ACTIVE" request_id)"
+    source="$(launch_request field "$ACTIVE" source)"
+    kind="$(launch_request field "$ACTIVE" kind)"
+    label="$(launch_request describe "$ACTIVE")"
+    is_autoresume_launch=0
+    if [ "$source" = "autoresume" ]; then
+        is_autoresume_launch=1
+        staged_id="$(cat /tmp/spruce-launch/autoresume-request-id 2>/dev/null)"
+        if flag_check "autoresume_consumed" && [ "$staged_id" = "$request_id" ]; then
+            log_message "principal.sh: rejected duplicate autoresume request $request_id"
+            clear_claimed_state "$request_id"
+            flag_remove "autoresume_staged"
+            rm -f /tmp/spruce-launch/autoresume-request-id
+            continue
+        fi
+        flag_add "autoresume_consumed" --tmp
+    fi
+
+    resume_once="$(launch_request field "$ACTIVE" resume_once)"
+    if [ "$kind" = "game" ] && [ "$(launch_request field "$ACTIVE" resumable)" = "true" ] && { [ "$source" != "autoresume" ] || [ "$resume_once" != "true" ]; }; then
+        if ! launch_request persist "$ACTIVE" "$LASTGAME" >/dev/null 2>&1; then
+            log_message "principal.sh: could not persist resumable game; launch rejected"
+            clear_claimed_state "$request_id"
+            if [ "$is_autoresume_launch" -eq 1 ]; then
+                flag_remove "autoresume_staged"
+                rm -f /tmp/spruce-launch/autoresume-request-id
+            fi
+            continue
+        fi
+    fi
+
+    sync
+    log_activity_event "$label" "START"
+    set_performance
+    udpbcast -f /tmp/host_msg 2>/dev/null &
+    touch /tmp/miyoo_inputd/enable_turbo_input 2>/dev/null
+    log_message "principal.sh: running $label ($request_id)"
+    launch_request execute "$ACTIVE" >/dev/null 2>&1 &
+    launch_pid=$!
+    wait "$launch_pid"
+    launch_exit_code=$?
+
+    clear_claimed_state "$request_id"
+    rm -f /tmp/host_msg /tmp/miyoo_inputd/enable_turbo_input
+    killall -9 udpbcast 2>/dev/null
+    if [ "$is_autoresume_launch" -eq 1 ]; then
+        flag_remove "autoresume_staged"
+        rm -f /tmp/spruce-launch/autoresume-request-id
+        log_message "principal.sh: autoresume consumed request=$request_id exit_code=$launch_exit_code"
+    fi
+    log_activity_event "$label" "STOP"
+    sync
 
     if flag_check "tmp_update_repair_attempted"; then
         flag_remove "tmp_update_repair_attempted"
         log_message ".tmp_update folder repair appears to have been successful. Removing tmp_update_repair_attempted flag."
     fi
-
-    # Bring up network services and idlemon in case they were disabled in-game or otherwise toggled
     /mnt/SDCARD/spruce/scripts/applySetting/idlemon_mm.sh &
     if [ "$(jq -r '.wifi // 0' "$SYSTEM_JSON")" -eq 1 ]; then
         /mnt/SDCARD/spruce/scripts/networkservices.sh &
     fi
-
 done

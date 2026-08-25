@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import time
 from apps.miyoo.miyoo_app_config import MiyooAppConfig
@@ -18,6 +19,7 @@ from menus.games.muos_game_system_config import MuosGameSystemConfig
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
 from themes.theme import Theme
+from utils.launch_request import LaunchRequestError, stage_app, stage_game
 from utils.logger import PyUiLogger
 
 
@@ -51,43 +53,28 @@ class MiyooTrimCommon():
 
                 
     @staticmethod
-    def write_cmd_to_run(command):
-        with open('/tmp/cmd_to_run.sh', 'w') as file:
-            file.write(command)
-            PyUiLogger.get_logger().info(f"Writing cmd to run: {command}")
-
-
-    @staticmethod
-    def delete_cmd_to_run():
+    def _run_prefix_env(run_prefix):
+        if not run_prefix:
+            return {}
         try:
-            os.remove('/tmp/cmd_to_run.sh')
-        except FileNotFoundError:
-            pass  # File doesn't exist, no action needed
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"Failed to delete file: {e}")
+            assignments = shlex.split(run_prefix)
+        except ValueError as error:
+            raise LaunchRequestError("invalid launch environment") from error
+        env = {}
+        for assignment in assignments:
+            if "=" not in assignment:
+                raise LaunchRequestError("launch prefix is not an environment assignment")
+            key, value = assignment.split("=", 1)
+            env[key] = value
+        return env
 
     @staticmethod
-    def run_game(device, rom_info: RomInfo, remap_sdcard_path = True, run_prefix ="") -> subprocess.Popen:
+    def run_game(device, rom_info: RomInfo, remap_sdcard_path = True, run_prefix ="") -> None:
         Theme.check_and_create_ra_assets()
-        launch_path = os.path.join(rom_info.game_system.game_system_config.get_emu_folder(),rom_info.game_system.game_system_config.get_launch())
-        
-        #file_path = /mnt/SDCARD/Roms/FAKE08/Alpine Alpaca.p8
-        #miyoo maps it to /media/sdcard0/Emu/FAKE08/../../Roms/FAKE08/Alpine Alpaca.p8
-        # Disable path mapping for now -- probably never re-enable
-        #miyoo_app_path = MiyooTrimCommon.convert_game_path_to_miyoo_path(rom_info.rom_file_path, remap_sdcard_path)
-        miyoo_app_path = rom_info.rom_file_path
-        escaped_path = re.sub(r'([$`"\\])', r'\\\1', miyoo_app_path)        
-        MiyooTrimCommon.write_cmd_to_run(f'''chmod a+x "{launch_path}";{run_prefix}"{launch_path}" "{escaped_path}"''')
+        launch_path = os.path.join(str(rom_info.game_system.game_system_config.get_emu_folder()), str(rom_info.game_system.game_system_config.get_launch()))
+        stage_game(launch_path, rom_info.rom_file_path, rom_info.game_system.folder_name, MiyooTrimCommon._run_prefix_env(run_prefix))
         Device.get_device().fix_sleep_sound_bug()
-
-        Display.deinit_display()
         Device.get_device().exit_pyui()
-        #try:
-        #    return subprocess.Popen([launch_path,rom_info.rom_file_path], stdin=subprocess.DEVNULL,
-        #         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        #except Exception as e:
-        #    PyUiLogger.get_logger().error(f"Failed to launch game {rom_info.rom_file_path}: {e}")
-        #    return None
         
     @staticmethod
     def run_cmd(device, args, dir = None, is_power_cmd = False):
@@ -97,13 +84,9 @@ class MiyooTrimCommon():
         subprocess.run(args, cwd = dir)
 
     @staticmethod
-    def run_app(device, folder,launch, run_prefix =""):
+    def run_app(device, folder, launch, run_prefix =""):
         Device.get_device().fix_sleep_sound_bug()
-        #cd /mnt/SDCARD/App/Commander_Italic; chmod a+x ./launch.sh; LD_PRELOAD=/mnt/SDCARD/miyoo/app/../lib/libpadsp.so   ./launch.sh 
-        if '"' in launch:
-            MiyooTrimCommon.write_cmd_to_run(f'cd "{folder}"; {run_prefix}{launch}''')
-        else:
-            MiyooTrimCommon.write_cmd_to_run(f'cd "{folder}"; chmod a+x "{launch}"; {run_prefix}"{launch}"''')
+        stage_app(folder, launch, env=MiyooTrimCommon._run_prefix_env(run_prefix))
         Device.get_device().exit_pyui()
 
     @staticmethod

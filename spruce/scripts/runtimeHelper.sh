@@ -479,79 +479,107 @@ auto_resume_game() {
         log_message "Auto Resume[$AUTORESUME_ID] init complete: startupInitOnly exit_code=$init_rc"
     fi
 
-    # moving rather than copying prevents you from repeatedly reloading into a corrupted NDS save state;
-    # copying is necessary for repeated save+shutdown/autoresume chaining though and is preferred when safe.
-    MOVE_OR_COPY=cp
-    if grep -q "Roms/NDS" "${FLAGS_DIR}/lastgame.lock"; then MOVE_OR_COPY=mv; fi
-
-    # runtimeHelper producer contract:
-    # stage once and hand off; principal.sh owns execution and cleanup.
     AUTORESUME_STAGED_FLAG="autoresume_staged"
     AUTORESUME_CONSUMED_FLAG="autoresume_consumed"
-    STAGED_PATH="/tmp/cmd_to_run.sh"
-    STAGED_TMP="/tmp/cmd_to_run.sh.autoresume.tmp"
+    LASTGAME="${FLAGS_DIR}/lastgame.json"
+    STAGED_PATH="/tmp/spruce-launch/request.json"
+    HELPER=/mnt/SDCARD/App/PyUI/main-ui/utils/launch_request.py
 
-    if flag_check "$AUTORESUME_STAGED_FLAG"; then
-        log_message "Auto Resume[$AUTORESUME_ID] stage skipped: existing staged marker already present."
+    if [ -e "${FLAGS_DIR}/lastgame.lock" ]; then
+        legacy="${FLAGS_DIR}/lastgame.lock.legacy.$(date +%s).$$"
+        mv "${FLAGS_DIR}/lastgame.lock" "$legacy" 2>/dev/null
+        log_message "Auto Resume[$AUTORESUME_ID] rejected legacy resume artifact; fallback to menu."
+        return 1
+    fi
+    if flag_check "$AUTORESUME_STAGED_FLAG" || [ -f "$STAGED_PATH" ]; then
+        log_message "Auto Resume[$AUTORESUME_ID] stage skipped: request already staged."
+        return 1
+    fi
+    if ! "$(get_python_path)" "$HELPER" validate "$LASTGAME" >/dev/null 2>&1; then
+        [ -f "$LASTGAME" ] && mv "$LASTGAME" "${LASTGAME}.invalid.$(date +%s).$$" 2>/dev/null
+        log_message "Auto Resume[$AUTORESUME_ID] invalid lastgame JSON; fallback to menu."
         return 1
     fi
 
-    rm -f "$STAGED_TMP" "$STAGED_PATH"
-    log_message "Auto Resume[$AUTORESUME_ID] stage attempt: source=/mnt/SDCARD/spruce/flags/lastgame.lock target=$STAGED_PATH mode=$MOVE_OR_COPY degraded_init=$init_degraded"
-    if $MOVE_OR_COPY "/mnt/SDCARD/spruce/flags/lastgame.lock" "$STAGED_TMP"; then
-        mv -f "$STAGED_TMP" "$STAGED_PATH" || return 1
-        chmod a+x "$STAGED_PATH"
-        flag_add "$AUTORESUME_STAGED_FLAG" --tmp
-        flag_remove "$AUTORESUME_CONSUMED_FLAG"
-        sync
-        if [ "$init_degraded" -eq 1 ]; then
-            log_message "Auto Resume[$AUTORESUME_ID] staged for principal.sh execution (degraded_init=1 stage_once=1 path=$STAGED_PATH)"
-        else
-            log_message "Auto Resume[$AUTORESUME_ID] staged for principal.sh execution (stage_once=1 path=$STAGED_PATH)"
+    system="$("$(get_python_path)" "$HELPER" field "$LASTGAME" system)"
+    if ! "$(get_python_path)" "$HELPER" runtime-dir >/dev/null 2>&1; then
+        log_message "Auto Resume[$AUTORESUME_ID] runtime directory unavailable; fallback to menu."
+        return 1
+    fi
+    clone_tmp="$(mktemp "$STAGED_PATH.autoresume.XXXXXX")" || return 1
+    if ! "$(get_python_path)" "$HELPER" clone-autoresume "$LASTGAME" --output "$clone_tmp" >/dev/null 2>&1; then
+        rm -f "$clone_tmp"
+        log_message "Auto Resume[$AUTORESUME_ID] staging failed; fallback to menu."
+        return 1
+    fi
+    request_id="$("$(get_python_path)" "$HELPER" field "$clone_tmp" request_id 2>/dev/null)"
+    if [ -z "$request_id" ]; then
+        rm -f "$clone_tmp"
+        log_message "Auto Resume[$AUTORESUME_ID] staging failed; fallback to menu."
+        return 1
+    fi
+    retired_path=""
+    if [ "$system" = "NDS" ]; then
+        retired_path="${LASTGAME}.consumed.$request_id"
+        if ! mv "$LASTGAME" "$retired_path" 2>/dev/null; then
+            rm -f "$clone_tmp"
+            log_message "Auto Resume[$AUTORESUME_ID] NDS retirement failed; fallback to menu."
+            return 1
         fi
-    else
-        rm -f "$STAGED_TMP" "$STAGED_PATH"
-        flag_remove "$AUTORESUME_STAGED_FLAG"
-        log_message "Auto Resume[$AUTORESUME_ID] staging failed (lastgame.lock copy/move failed); fallback to normal menu boot path."
+    fi
+    if ! mv "$clone_tmp" "$STAGED_PATH"; then
+        [ -n "$retired_path" ] && mv "$retired_path" "$LASTGAME" 2>/dev/null
+        log_message "Auto Resume[$AUTORESUME_ID] request publication failed; fallback to menu."
         return 1
     fi
-
+    marker_tmp="$(mktemp "/tmp/spruce-launch/autoresume-request-id.XXXXXX")" || {
+        rm -f "$STAGED_PATH"
+        [ -n "$retired_path" ] && mv "$retired_path" "$LASTGAME" 2>/dev/null
+        rm -f /tmp/spruce-launch/autoresume-request-id
+        return 1
+    }
+    if ! printf '%s\n' "$request_id" > "$marker_tmp" || ! mv "$marker_tmp" /tmp/spruce-launch/autoresume-request-id; then
+        rm -f "$marker_tmp" "$STAGED_PATH" /tmp/spruce-launch/autoresume-request-id
+        [ -n "$retired_path" ] && mv "$retired_path" "$LASTGAME" 2>/dev/null
+        return 1
+    fi
+    flag_add "$AUTORESUME_STAGED_FLAG" --tmp
+    flag_remove "$AUTORESUME_CONSUMED_FLAG"
+    sync
+    log_message "Auto Resume[$AUTORESUME_ID] staged JSON request=$request_id degraded_init=$init_degraded"
     return 0
 }
 
 set_up_boot_action() {
     BOOT_ACTION="$(get_config_value '.menuOptions."System Settings".bootTo.selected' "spruceUI")"
-    if ! flag_check "save_active"; then
-        log_message "Selected boot action is $BOOT_ACTION."
-        case "$BOOT_ACTION" in
-            "Random Game")
-                echo "\"/mnt/SDCARD/App/RandomGame/random.sh\"" > /tmp/cmd_to_run.sh
-                ;;
-            "Game Switcher")
-                touch /mnt/SDCARD/App/PyUI/pyui_gs_trigger
-                ;;
-            "Splore")
-                log_message "Attempting to boot into Pico-8. Checking for binaries"
-                if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then
-                    PICO8_EXE="pico8_dyn"
-                else
-                    PICO8_EXE="pico8_64"
-                fi
-                if [ -f "/mnt/SDCARD/BIOS/pico8.dat" ] && [ -f "/mnt/SDCARD/BIOS/$PICO8_EXE" ]; then
-                    echo "\"/mnt/SDCARD/Emu/PICO8/../../spruce/scripts/emu/standard_launch.sh\" \"/mnt/SDCARD/Roms/PICO8/-=☆ Launch Splore ☆=-.splore\"" > /tmp/cmd_to_run.sh
-                else
-                    log_message "Pico-8 binaries not found; booting to spruceUI instead."
-                fi
-                ;;
-            "Apotris"*)
-                log_message "Sun mode engaged."
-                GAME_PATH=/mnt/SDCARD/Roms/GBA/Apotris.gba
-                if [ -f "$GAME_PATH" ]; then
-                    echo "\"/mnt/SDCARD/Emu/GBA/../../spruce/scripts/emu/standard_launch.sh\" \"$GAME_PATH\"" > /tmp/cmd_to_run.sh
-                else
-                    log_message "Sun's literal entire romset not found; booting to spruceUI instead."
-                fi
-                ;;
-        esac
+    HELPER=/mnt/SDCARD/App/PyUI/main-ui/utils/launch_request.py
+    if flag_check "save_active" || flag_check "autoresume_staged" || [ -f /tmp/spruce-launch/request.json ]; then
+        return
     fi
+    log_message "Selected boot action is $BOOT_ACTION."
+    case "$BOOT_ACTION" in
+        "Random Game")
+            "$(get_python_path)" "$HELPER" stage-app --source boot --folder /mnt/SDCARD/App/RandomGame --launch random.sh
+            ;;
+        "Game Switcher")
+            touch /mnt/SDCARD/App/PyUI/pyui_gs_trigger
+            ;;
+        "Splore")
+            log_message "Attempting to boot into Pico-8. Checking for binaries"
+            if [ "$PLATFORM_ARCHITECTURE" = "armhf" ]; then PICO8_EXE="pico8_dyn"; else PICO8_EXE="pico8_64"; fi
+            if [ -f /mnt/SDCARD/BIOS/pico8.dat ] && [ -f "/mnt/SDCARD/BIOS/$PICO8_EXE" ]; then
+                "$(get_python_path)" "$HELPER" stage-game --source boot --launcher /mnt/SDCARD/Emu/PICO8/../../spruce/scripts/emu/standard_launch.sh --rom '/mnt/SDCARD/Roms/PICO8/-=☆ Launch Splore ☆=-.splore' --system PICO8
+            else
+                log_message "Pico-8 binaries not found; booting to spruceUI instead."
+            fi
+            ;;
+        "Apotris"*)
+            GAME_PATH=/mnt/SDCARD/Roms/GBA/Apotris.gba
+            if [ -f "$GAME_PATH" ]; then
+                "$(get_python_path)" "$HELPER" stage-game --source boot --launcher /mnt/SDCARD/Emu/GBA/../../spruce/scripts/emu/standard_launch.sh --rom "$GAME_PATH" --system GBA
+            else
+                log_message "Sun's literal entire romset not found; booting to spruceUI instead."
+            fi
+            ;;
+    esac
 }

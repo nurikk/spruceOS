@@ -1,5 +1,11 @@
 #!/bin/sh
 
+LAUNCH_DIR=/tmp/spruce-launch
+ACTIVE_REQUEST="$LAUNCH_DIR/active.json"
+ACTIVE_PID="$LAUNCH_DIR/active-pid.json"
+LAUNCH_HELPER=/mnt/SDCARD/App/PyUI/main-ui/utils/launch_request.py
+
+
 ##### IMPORTS AND CONSTANTS ###################
 
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
@@ -41,30 +47,37 @@ own_process_chain() {
     echo "$chain"
 }
 
+active_pid_is_current() {
+    [ -f "$ACTIVE_REQUEST" ] && [ -f "$ACTIVE_PID" ] || return 1
+    "$(get_python_path)" "$LAUNCH_HELPER" validate "$ACTIVE_REQUEST" >/dev/null 2>&1 || return 1
+    request_id="$("$(get_python_path)" "$LAUNCH_HELPER" field "$ACTIVE_REQUEST" request_id 2>/dev/null)"
+    pid="$(jq -r '.pid // empty' "$ACTIVE_PID" 2>/dev/null)"
+    ticks="$(jq -r '.start_ticks // empty' "$ACTIVE_PID" 2>/dev/null)"
+    pid_request_id="$(jq -r '.request_id // empty' "$ACTIVE_PID" 2>/dev/null)"
+    case "$pid:$ticks" in *[!0-9:]*|:*) return 1 ;; esac
+    current_ticks="$(sed 's/^.*) //' "/proc/$pid/stat" 2>/dev/null | awk '{print $20}')"
+    [ "$request_id" = "$pid_request_id" ] && kill -0 "$pid" 2>/dev/null && [ "$ticks" = "$current_ticks" ]
+}
+
 kill_current_process() {
-    pid="$(pgrep -f '/tmp/cmd_to_run.sh' | head -n1)"
+    active_pid_is_current || return 1
+    pid="$(jq -r '.pid' "$ACTIVE_PID")"
     ppid=$pid
-    while [ "" != "$pid" ]; do
-        ppid=$pid
-        pid=$(pgrep -P $ppid)
+    while child="$(pgrep -P "$ppid" | head -n1)" && [ -n "$child" ]; do
+        ppid=$child
     done
 
-    # A shutdown can be asked for by the very app we are walking down into: the
-    # updater reboots the device from a process the launcher started, so the
-    # deepest child of cmd_to_run.sh is this script. Killing it left the device
-    # sitting on "Update complete. Rebooting..." with no shutdown running at
-    # all, until the user held the power button.
+    # Do not kill the shutdown process or one of its ancestors when a launched
+    # updater asks us to power off.
     local protected=" $(own_process_chain) "
-    for target in $ppid; do
-        case "$protected" in
-        *" $target "*)
-            log_message "save_poweroff.sh: not killing $target, the shutdown is running inside it"
-            continue
+    case "$protected" in
+        *" $ppid "*)
+            log_message "save_poweroff.sh: not killing $ppid, shutdown is running inside the launch tree"
+            return 0
             ;;
-        esac
-        log_message "save_poweroff.sh: killing current process $target"
-        kill -9 "$target"
-    done
+    esac
+    log_message "save_poweroff.sh: killing active launch process $ppid"
+    kill -9 "$ppid"
 }
 
 unmount_all() {
@@ -175,13 +188,11 @@ close_forcefully_all_emus() {
     done
 }
 
-close_non_emu_cmd_to_run() {
-    [ -f /tmp/cmd_to_run.sh ] || return 1
-    if cat /tmp/cmd_to_run.sh | grep -q -v -e '/mnt/SDCARD/Emu' -e '/media/sdcard0/Emu' -e '/mnt/SDCARD/Emus'; then
-        kill_current_process
-        # remove lastgame flag to prevent loading any App after next boot
-        rm -f -- "${FLAGS_DIR}/lastgame.lock"
-    fi
+close_non_emu_active() {
+    active_pid_is_current || return 1
+    [ "$("$(get_python_path)" "$LAUNCH_HELPER" field "$ACTIVE_REQUEST" kind 2>/dev/null)" = "app" ] || return 1
+    kill_current_process
+    rm -f -- "${FLAGS_DIR}/lastgame.json"
 }
 
 stop_problematic_scripts() {
@@ -354,7 +365,11 @@ if ! flag_check "in_menu"; then
     wait_for_graceful_emu_exit
     sync
     close_forcefully_all_emus
-    close_non_emu_cmd_to_run
+    close_non_emu_active
+    if active_pid_is_current; then
+        kill_current_process
+    fi
+    rm -f "$LAUNCH_DIR/request.json" "$ACTIVE_REQUEST" "$ACTIVE_PID"
 fi
 
 display_appropriate_icon_and_message

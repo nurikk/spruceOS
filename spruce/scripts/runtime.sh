@@ -103,11 +103,13 @@ fi
 launch_startup_watchdogs
 
 # check whether to auto-resume into a game
+resume_boot=0
 if flag_check "save_active"; then
+    resume_boot=1
     if auto_resume_game; then
         log_message "Auto Resume contract: staged intent in runtime helper; principal.sh owns execution."
     else
-        log_message "Auto Resume contract: staging failed; continuing with normal runtime/menu path."
+        log_message "Auto Resume contract: staging failed; returning to normal menu path."
     fi
     flag_remove "save_active"
 else
@@ -120,8 +122,8 @@ developer_mode_task &
 # Initialize CPU settings
 set_smart
 
-# Set up the boot_to action prior to getting into the principal loop
-set_up_boot_action
+# Set up the boot_to action only when this boot did not consume a save request.
+[ "$resume_boot" -eq 1 ] || set_up_boot_action
 
 # start main loop
 log_message "Starting main loop"

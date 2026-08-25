@@ -906,9 +906,12 @@ class MiyooMiniCommon(MiyooDevice):
         preload_path = "/mnt/SDCARD/miyoo/app/../lib/libpadsp.so"
         if os.path.exists(preload_path):
             run_prefix = f"LD_PRELOAD={preload_path} "
+        elif os.path.exists("/customer/lib/libpadsp.so"):
+            preload_path = "/customer/lib/libpadsp.so"
+            run_prefix = f"LD_PRELOAD={preload_path} "
         else:
-            run_prefix = "LD_PRELOAD=/customer/lib/libpadsp.so "
-            preload_path="/customer/lib/libpadsp.so"
+            preload_path = None
+            run_prefix = ""
 
         if(PyUiConfig.mimic_miyoo_mainui_mode()):
             MiyooTrimCommon.run_game(self, rom_info, run_prefix=run_prefix)
@@ -934,7 +937,8 @@ class MiyooMiniCommon(MiyooDevice):
             Display.deinit_display()
 
             env = os.environ.copy()
-            env["LD_PRELOAD"] = preload_path
+            if preload_path is not None:
+                env["LD_PRELOAD"] = preload_path
             env["HOME"] = directory
 
             for v in [

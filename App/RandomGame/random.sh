@@ -3,10 +3,6 @@
 
 IMAGE_PATH="/mnt/SDCARD/spruce/imgs/random.png"
 
-shell_quote() {
-    printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
-}
-
 display --icon "$IMAGE_PATH" -t "Selecting random game - please wait a moment"
 PREV_SELECTION_FILE="/mnt/SDCARD/App/RandomGame/prev_selection.txt"
 PREV5_FILE="/mnt/SDCARD/App/RandomGame/5_previous.txt"
@@ -101,13 +97,7 @@ if [ -f "$BOX_ART_PATH" ]; then
 fi
 
 launcher="/mnt/SDCARD/Emu/${FOLDER_NAME}/../../spruce/scripts/emu/standard_launch.sh"
-{
-    printf 'exec '
-    shell_quote "$launcher"
-    printf ' '
-    shell_quote "$SELECTED_GAME"
-    printf '\n'
-} > /tmp/cmd_to_run.sh
-"$launcher" "$SELECTED_GAME"
-
 auto_regen_tmp_update
+"$(get_python_path)" /mnt/SDCARD/App/PyUI/main-ui/utils/launch_request.py \
+    stage-game --source random --launcher "$launcher" --rom "$SELECTED_GAME" --system "$FOLDER_NAME"
+exit $?

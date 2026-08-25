@@ -25,7 +25,7 @@ get_config_path() {
 }
 
 get_python_path() {
-    echo "/usr/bin/python"
+    echo "/usr/bin/MainUI"
 }
 
 setup_for_retroarch(){
