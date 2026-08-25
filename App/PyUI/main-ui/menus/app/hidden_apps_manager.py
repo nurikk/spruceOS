@@ -1,39 +1,40 @@
 
 import threading
-from typing import Optional
+from typing import ClassVar
+
 from apps.app_config import AppConfig
 from menus.app.apps_list_manager import AppListManager
 
+
 class AppsManager:
-    _appsManager = Optional[AppListManager]
-    _init_event = threading.Event()  # signals when initialize() has been called
+    _apps_manager: ClassVar[AppListManager | None] = None
+    _init_event: ClassVar[threading.Event] = threading.Event()
 
     @classmethod
-    def initialize(cls, apps_config_path: str):
-        cls._appsManager = AppListManager(apps_config_path)
-        cls._init_event.set()  # unblock waiting methods
-    
-    @classmethod
-    def _wait_for_init(cls):
-        cls._init_event.wait()  # blocks until initialize() happens
+    def initialize(cls, apps_config_path: str) -> None:
+        cls._apps_manager = AppListManager(apps_config_path)
+        cls._init_event.set()
 
     @classmethod
-    def hide_app(cls, app_config: AppConfig):
-        cls._wait_for_init()
-        cls._appsManager.get_app(app_config).hidden = True
-        cls._appsManager.save_to_file()
+    def _get_manager(cls) -> AppListManager:
+        cls._init_event.wait()
+        if cls._apps_manager is None:
+            raise RuntimeError("AppsManager initialized without an app list manager")
+        return cls._apps_manager
 
     @classmethod
-    def show_app(cls, app_config: AppConfig):
-        cls._wait_for_init()
-        cls._appsManager.get_app(app_config).hidden = False
-        cls._appsManager.save_to_file()
+    def hide_app(cls, app_config: AppConfig) -> None:
+        manager = cls._get_manager()
+        manager.get_app(app_config).hidden = True
+        manager.save_to_file()
+
+    @classmethod
+    def show_app(cls, app_config: AppConfig) -> None:
+        manager = cls._get_manager()
+        manager.get_app(app_config).hidden = False
+        manager.save_to_file()
 
     @classmethod
     def is_hidden(cls, app_config: AppConfig) -> bool:
-        cls._wait_for_init()
-        app_entry = cls._appsManager.get_app(app_config)
-        if(app_entry is None):
-            return False
-        else:
-            return app_entry.hidden
+        app_entry = cls._get_manager().get_app(app_config)
+        return app_entry is not None and app_entry.hidden

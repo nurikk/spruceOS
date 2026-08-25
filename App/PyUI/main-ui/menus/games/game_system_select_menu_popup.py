@@ -1,6 +1,8 @@
 
 
 import os
+from string import Template
+
 from controller.controller_inputs import ControllerInput
 from display.on_screen_keyboard import OnScreenKeyboard
 from games.utils.game_system import GameSystem
@@ -20,7 +22,7 @@ from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
-from string import Template
+
 
 class GameSystemSelectMenuPopup:
     def __init__(self):

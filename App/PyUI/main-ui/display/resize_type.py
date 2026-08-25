@@ -8,8 +8,8 @@ class ResizeType(Enum):
     ZOOM = auto(), #e.g.  The smaller dimension will be used as the base and the larger dimension cropped
     NONE = auto(), #e.g. no resizing, image will be the same size as the passed in asset
 
-def get_next_resize_type(current_type: ResizeType, direction: int, exclude: list[ResizeType] = []) -> ResizeType:
-    exclude = exclude or []
+def get_next_resize_type(current_type: ResizeType, direction: int, exclude: list[ResizeType] | None = None) -> ResizeType:
+    exclude = [] if exclude is None else exclude
 
     # Build the filtered list of allowed view types
     the_types = [typ for typ in ResizeType if typ not in exclude]

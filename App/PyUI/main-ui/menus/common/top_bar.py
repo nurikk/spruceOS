@@ -1,12 +1,11 @@
-from datetime import datetime
 import time
-import traceback
+from datetime import datetime
+
 from devices.device import Device
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from menus.language.language import Language
 from themes.theme import Theme
-from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
 
@@ -37,11 +36,11 @@ class TopBar:
         settings_color = Theme.text_color_selected(FontPurpose.GRID_ONE_ROW) if "Setting" == self.selected_tab else Theme.text_color(FontPurpose.GRID_ONE_ROW)
         
         text_padding = 20 * Theme._default_multiplier
-        w, h = Display.render_text(Language.games(),x_offset, center_of_bar,  games_color, FontPurpose.GRID_ONE_ROW, RenderMode.MIDDLE_LEFT_ALIGNED)
+        w, _ = Display.render_text(Language.games(),x_offset, center_of_bar,  games_color, FontPurpose.GRID_ONE_ROW, RenderMode.MIDDLE_LEFT_ALIGNED)
         x_offset += w +text_padding
-        w, h = Display.render_text(Language.apps(),x_offset, center_of_bar,  apps_color, FontPurpose.GRID_ONE_ROW, RenderMode.MIDDLE_LEFT_ALIGNED)
+        w, _ = Display.render_text(Language.apps(),x_offset, center_of_bar,  apps_color, FontPurpose.GRID_ONE_ROW, RenderMode.MIDDLE_LEFT_ALIGNED)
         x_offset += w +text_padding
-        w, h = Display.render_text(Language.settings(),x_offset, center_of_bar,  settings_color, FontPurpose.GRID_ONE_ROW, RenderMode.MIDDLE_LEFT_ALIGNED)
+        w, _ = Display.render_text(Language.settings(),x_offset, center_of_bar,  settings_color, FontPurpose.GRID_ONE_ROW, RenderMode.MIDDLE_LEFT_ALIGNED)
         x_offset += w +text_padding
 
         battery_percent = Device.get_device().get_battery_percent()
@@ -52,12 +51,12 @@ class TopBar:
         #Battery Text
         x_offset = Device.get_device().screen_width() - img_padding
         if(Theme.display_battery_percent()):
-            w, h = Display.render_text(str(battery_percent)+"%",x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
+            w, _ = Display.render_text(str(battery_percent)+"%",x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
             x_offset = x_offset - w - img_padding
 
         if(Theme.display_battery_icon()):
             #Battery Icon
-            w, h = Display.render_image(
+            w, _ = Display.render_image(
                 battery_icon ,x_offset,center_of_bar,RenderMode.MIDDLE_RIGHT_ALIGNED)
             x_offset = x_offset - w - img_padding
 
@@ -65,15 +64,15 @@ class TopBar:
         if(Device.get_device().supports_wifi() and Device.get_device().is_wifi_enabled()):
             wifi_status = Device.get_device().get_wifi_status()
             wifi_icon = Theme.get_wifi_icon(wifi_status)
-            w, h = Display.render_image(wifi_icon,x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
+            w, _ = Display.render_image(wifi_icon,x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
             x_offset = x_offset - w - img_padding
  
         #Volume
         if(time.time() - self.volume_changed_time < 3 and Device.get_device().supports_volume()):
             if(Theme.display_volume_numbers()):
-                w, h = Display.render_text(str(self.volume),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
+                w, _ = Display.render_text(str(self.volume),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
                 x_offset = x_offset - w  #Don't padd the number from the icon
-            w, h = Display.render_image(Theme.get_volume_indicator(self.volume),x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
+            w, _ = Display.render_image(Theme.get_volume_indicator(self.volume),x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
             x_offset = x_offset - w - img_padding
 
 
@@ -111,30 +110,30 @@ class TopBar:
         if(not hide_top_bar_icons):
             if(Theme.display_battery_percent()):
                 #Battery Text
-                w, h = Display.render_text(str(battery_percent),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
+                w, _ = Display.render_text(str(battery_percent),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
                 x_offset = x_offset - w - padding
 
             if(Theme.display_battery_icon()):
                 #Battery Icon
-                w, h = Display.render_image(
+                w, _ = Display.render_image(
                     battery_icon ,x_offset,center_of_bar,RenderMode.MIDDLE_RIGHT_ALIGNED)
                 x_offset = x_offset - w - padding
 
             if(wifi_icon is not None):
                 #Wifi
-                w, h = Display.render_image(wifi_icon,x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
+                w, _ = Display.render_image(wifi_icon,x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
                 x_offset = x_offset - w - padding
                 #Volume
             if(time.time() - self.volume_changed_time < 3):
                 if(Theme.display_volume_numbers()):
-                    w, h = Display.render_text(str(self.volume),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
+                    w, _ = Display.render_text(str(self.volume),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_RIGHT_ALIGNED)
                     x_offset = x_offset - w - padding
-                w,h = Display.render_image(Theme.get_volume_indicator(self.volume),x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
+                w,_ = Display.render_image(Theme.get_volume_indicator(self.volume),x_offset,center_of_bar, RenderMode.MIDDLE_RIGHT_ALIGNED)
                 x_offset = x_offset - w - padding
 
             if(Theme.show_clock()):   
                 x_offset = Theme.get_top_bar_initial_x_offset()
-                w, h = Display.render_text(str(self.get_current_time_hhmm()),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_LEFT_ALIGNED)
+                w, _ = Display.render_text(str(self.get_current_time_hhmm()),x_offset, center_of_bar,  Theme.text_color(FontPurpose.BATTERY_PERCENT), FontPurpose.BATTERY_PERCENT, RenderMode.MIDDLE_LEFT_ALIGNED)
                 x_offset += w +padding
 
         if(Theme.show_top_bar_text()):
@@ -147,7 +146,7 @@ class TopBar:
         
     #TODO make this part of a user config class w/ options for 12 or 24 hour    
     def get_current_time_hhmm(self):
-        local_time = datetime.fromtimestamp(time.time())  # Uses system clock & local TZ
+        local_time = datetime.fromtimestamp(time.time(), tz=datetime.now().astimezone().tzinfo)
         if(PyUiConfig.use_24_hour_clock()):
             return local_time.strftime("%H:%M")
         elif(PyUiConfig.show_am_pm()):

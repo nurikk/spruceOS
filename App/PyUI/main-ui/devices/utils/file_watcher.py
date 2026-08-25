@@ -3,7 +3,8 @@ import threading
 
 from utils.logger import PyUiLogger
 
-class FileWatcher():
+
+class FileWatcher:
 
     def watch_file(self, path, callback, interval, repeat_trigger_for_mtime_granularity_issues, stop_event=None):
         stop_event = stop_event or threading.Event()

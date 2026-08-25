@@ -4,6 +4,7 @@ import sys
 import time
 from glob import glob
 from pathlib import Path
+from typing import ClassVar
 
 from audio.audio_player_none import AudioPlayerNone
 from controller.simulator_controller_interface import SimulatorControllerInterface
@@ -39,7 +40,7 @@ class SimulatorWiFiScanner(WiFiScanner):
 
 class TG4040Simulator(TrimUIBrickPro):
     SYSTEM_CONFIG_PATH = "/mnt/SDCARD/Saves/tg4040-simulator-system.json"
-    CORE_NAMES = {
+    CORE_NAMES: ClassVar[dict] = {
         "GB": ("gambatte",),
         "GBC": ("gambatte",),
         "GBA": ("mgba",),

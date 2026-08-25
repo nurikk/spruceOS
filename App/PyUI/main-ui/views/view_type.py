@@ -1,5 +1,6 @@
 from enum import Enum, auto
 
+
 class ViewType(Enum):
     ICON_AND_DESC = auto()
     FULLSCREEN_GRID = auto()
@@ -9,8 +10,8 @@ class ViewType(Enum):
     POPUP = auto()
     CAROUSEL = auto()
 
-def get_next_view_type(current_view_type: ViewType, direction: int, exclude: list[ViewType] = [ViewType.POPUP]) -> ViewType:
-    exclude = exclude or []
+def get_next_view_type(current_view_type: ViewType, direction: int, exclude: list[ViewType] | None = None) -> ViewType:
+    exclude = [ViewType.POPUP] if exclude is None else exclude
 
     # Build the filtered list of allowed view types
     view_types = [vt for vt in ViewType if vt not in exclude]

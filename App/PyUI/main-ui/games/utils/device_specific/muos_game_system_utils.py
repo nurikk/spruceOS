@@ -1,12 +1,14 @@
 
 
 import os
+
 from games.game_system_utils import GameSystemUtils
-from games.utils.game_system import GameSystem 
+from games.utils.game_system import GameSystem
 from games.utils.rom_utils import RomUtils
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.games.muos_game_system_config import MuosGameSystemConfig
 from utils.logger import PyUiLogger
+
 
 class MuosGameSystemUtils(GameSystemUtils):
     def __init__(self, muos_systems):
@@ -46,7 +48,7 @@ class MuosGameSystemUtils(GameSystemUtils):
                 elif folder.upper() in self.muos_systems:
                     game_system_config = MuosGameSystemConfig(folder,self.muos_systems[folder.upper()])
 
-            except Exception as e:
+            except (OSError, ValueError, KeyError, TypeError):
                 pass
             
             if(game_system_config is not None):

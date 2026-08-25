@@ -1,6 +1,8 @@
 
 import os
-import subprocess
+from abc import ABC, abstractmethod
+from collections.abc import Sequence
+
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -20,8 +22,6 @@ from utils.py_ui_state import PyUiState
 from views.grid_or_list_entry import GridOrListEntry
 from views.rom_grid_or_list_entry import RomGridOrListEntry
 from views.selection import Selection
-from abc import ABC, abstractmethod
-
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
@@ -36,9 +36,9 @@ class RomsMenuCommon(ABC):
     def _remove_extension(self,file_name):
         return os.path.splitext(file_name)[0]
     
-    def _get_image_path(self, rom_path):
+    def _get_image_path(self, rom_info: RomInfo) -> str | None:
         # Get the base filename without extension (e.g., "DKC")
-        return get_rom_select_options_builder().get_image_path(rom_path, prefer_savestate_screenshot=self.prefer_savestate_screenshot())
+        return get_rom_select_options_builder().get_image_path(rom_info, prefer_savestate_screenshot=self.prefer_savestate_screenshot())
         
     def _extract_game_system(self, rom_path):
         rom_path = os.path.abspath(os.path.normpath(rom_path))
@@ -47,19 +47,26 @@ class RomsMenuCommon(ABC):
             roms_index = [p.lower() for p in parts].index("roms")
             return parts[roms_index + 1]
         except (ValueError, IndexError) as e:
-            PyUiLogger.get_logger().error(f"Error extracting subdirectory after 'Roms' for {rom_path}: {e}")
+            logger = PyUiLogger.get_logger()
+            if logger is not None:
+                logger.error(f"Error extracting subdirectory after 'Roms' for {rom_path}: {e}")
         return None  # "Roms" not found or no subdirectory after it
     
     @abstractmethod
-    def _get_rom_list(self) -> list[GridOrListEntry]:
+    def _get_rom_list(self) -> Sequence[GridOrListEntry | RomGridOrListEntry]:
+        pass
+
+    @abstractmethod
+    def prefer_savestate_screenshot(self) -> bool:
         pass
     
     def _run_subfolder_menu(self, rom_info : RomInfo) -> list[GridOrListEntry]:
         from menus.games.game_select_menu import GameSelectMenu
-        return GameSelectMenu().run_rom_selection(rom_info.game_system, rom_info.rom_file_path)
+        rom_list = GameSelectMenu().run_rom_selection(rom_info.game_system, rom_info.rom_file_path)
+        return [] if rom_list is None else rom_list
 
 
-    def _load_collection_menu(self, rom_info : RomInfo) -> list[GridOrListEntry]:
+    def _load_collection_menu(self, rom_info: RomInfo) -> None:
         self.current_collection = rom_info.rom_file_path
         PyUiState.set_in_game_selection_screen(True)
         rom_list = self.build_rom_selection_for_collection(self.current_collection)
@@ -151,13 +158,11 @@ class RomsMenuCommon(ABC):
 
         filtered_roms = []
         for rom_info_ui_entry in rom_list:
-            if(verify_system and rom_info_ui_entry.game_system.game_system_config):
+            if isinstance(rom_info_ui_entry, RomGridOrListEntry) and verify_system:
                 devices = rom_info_ui_entry.game_system.game_system_config.get_devices()
-                supported_device = Device.supports_device(devices)
-                if supported_device:
+                if Device.supports_device(devices):
                     filtered_roms.append(rom_info_ui_entry)
             else:
-                # Collections are fake without a system
                 filtered_roms.append(rom_info_ui_entry)
 
         return filtered_roms
@@ -204,7 +209,9 @@ class RomsMenuCommon(ABC):
             getattr(self, 'subfolder', '') != '' and
             os.path.isdir(last_subfolder)
         ):
-            PyUiLogger.get_logger().info(f"Subfolder does not match {last_subfolder} vs {getattr(self, 'subfolder', '') }")
+            logger = PyUiLogger.get_logger()
+            if logger is not None:
+                logger.info(f"Subfolder does not match {last_subfolder} vs {getattr(self, 'subfolder', '') }")
             rom_info_subfolder = RomInfo(game_system=rom_list[0].get_value().game_system,rom_file_path=last_subfolder)
             return_value = self._run_subfolder_menu(rom_info_subfolder)
             if(return_value is not None and return_value != ControllerInput.B):
@@ -237,7 +244,9 @@ class RomsMenuCommon(ABC):
                 rom_list = refresh_rom_list()
                 selected = self._keep_selection_on_refresh(rom_list, selected)
                 view = self.create_view(page_name,rom_list,selected)
-                PyUiLogger.get_logger().info(f"Refreshed rom list for {page_name}")
+                logger = PyUiLogger.get_logger()
+                if logger is not None:
+                    logger.info(f"Refreshed rom list for {page_name}")
 
             Display.set_page_bg(page_name)
             if(view is None):
@@ -296,7 +305,12 @@ class RomsMenuCommon(ABC):
                         RecentsManager.add_game(selected.get_selection().get_value())
                         self.run_game(selected.get_selection().get_value())
                 elif(ControllerInput.X == selected.get_input() and not self.support_only_game_launching):
-                    gen_additional_game_options = lambda selected=selected.get_selection().get_value(), rom_list=rom_list, self=self: self._get_menu_button_game_options(selected, rom_list)
+                    def game_options_callback(game, current_rom_list):
+                        def callback():
+                            return self._get_menu_button_game_options(game, current_rom_list)
+                        return callback
+
+                    gen_additional_game_options = game_options_callback(selected.get_selection().get_value(), rom_list)
                     GameConfigMenu(
                         selected.get_selection().get_value().game_system, 
                         selected.get_selection().get_value(), 
@@ -352,17 +366,21 @@ class RomsMenuCommon(ABC):
         Display.restore_bg()
         
     def run_game(self, game_path):
-        PyUiLogger.get_logger().info("run_game(" + game_path.rom_file_path +")")
+        logger = PyUiLogger.get_logger()
+        if logger is not None:
+            logger.info("run_game(" + game_path.rom_file_path + ")")
         #recents is handled one level up to account for launched_via_special_case
 
-        game_thread: subprocess.Popen = Device.get_device().run_game(game_path)
+        game_thread = Device.get_device().run_game(game_path)
         if (game_thread is not None):
             self.in_game_menu_listener.game_launched(
                 game_thread, game_path)
             Controller.clear_input_queue()
 
         Display.reinitialize()
-        PyUiLogger.get_logger().info("Finished run_game(" + game_path.rom_file_path +")")
+        logger = PyUiLogger.get_logger()
+        if logger is not None:
+            logger.info("Finished run_game(" + game_path.rom_file_path + ")")
 
 
     def launched_via_special_case(self, rom_info : RomInfo):

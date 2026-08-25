@@ -1,11 +1,10 @@
 
 from display.display import Display
+from menus.language.language import Language
 from menus.settings.theme.theme_settings_menu_common import ThemeSettingsMenuCommon
 from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 
-
-from menus.language.language import Language
 
 class ThemeSettingsTopAndBottomBar(ThemeSettingsMenuCommon):
     def __init__(self):

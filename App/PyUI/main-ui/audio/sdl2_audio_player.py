@@ -1,26 +1,28 @@
-from pathlib import Path
 import os
-import subprocess
-import sdl2
-import sdl2.sdlmixer as sdlmixer
-import threading
 import queue
-from typing import Optional
+import subprocess
+import threading
+from pathlib import Path
+
+import sdl2
+from sdl2 import sdlmixer
+
 from utils.logger import PyUiLogger
 from utils.time_logger import log_timing
 
+
 # Commands for the worker
 class _Cmd:
-    def __init__(self, name, args=(), kwargs=None, resp_q: Optional[queue.Queue]=None):
+    def __init__(self, name: str, args: tuple[object, ...] = (), kwargs: dict | None = None, resp_q: queue.Queue[object] | None = None):
         self.name = name
         self.args = args
-        self.kwargs = kwargs or {}
+        self.kwargs = {} if kwargs is None else kwargs
         self.resp_q = resp_q
 
 class Sdl2AudioPlayer:
     # Worker state
-    _worker_thread: Optional[threading.Thread] = None
-    _cmd_q: Optional[queue.Queue] = None
+    _worker_thread: threading.Thread | None = None
+    _cmd_q: queue.Queue[_Cmd] | None = None
     _running = False
 
     # Public state
@@ -45,14 +47,23 @@ class Sdl2AudioPlayer:
         PyUiLogger.get_logger().info("Sdl2AudioPlayer worker thread started.")
 
     @staticmethod
+    def _get_command_queue() -> queue.Queue[_Cmd]:
+        command_queue = Sdl2AudioPlayer._cmd_q
+        if command_queue is None:
+            raise RuntimeError("Sdl2AudioPlayer worker is not initialized")
+        return command_queue
+
+    @staticmethod
     def _send_cmd(cmd_name, *args, expect_reply=False, **kwargs):
         Sdl2AudioPlayer._ensure_worker()
-        resp_q = queue.Queue(maxsize=1) if expect_reply else None
+        resp_q: queue.Queue[object] | None = queue.Queue(maxsize=1) if expect_reply else None
         cmd = _Cmd(cmd_name, args=args, kwargs=kwargs, resp_q=resp_q)
-        Sdl2AudioPlayer._cmd_q.put(cmd)
+        Sdl2AudioPlayer._get_command_queue().put(cmd)
         if expect_reply:
             try:
-                return resp_q.get(timeout=2.0)
+                if resp_q is not None:
+                    return resp_q.get(timeout=2.0)
+                return None
             except queue.Empty:
                 return None
         return None
@@ -88,7 +99,7 @@ class Sdl2AudioPlayer:
         Sdl2AudioPlayer._send_cmd("start_loop_wav", file_path)
 
     @staticmethod
-    def mp3_to_safe_ogg(mp3_path: str) -> Optional[str]:
+    def mp3_to_safe_ogg(mp3_path: str) -> str | None:
         """
         Convert MP3 to OGG once. Returns path to OGG or None on failure.
         """
@@ -118,6 +129,7 @@ class Sdl2AudioPlayer:
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=10,
+                check=False,
             )
             if result.returncode != 0:
                 PyUiLogger.get_logger().warning(f"FFmpeg failed converting {src}")
@@ -125,8 +137,8 @@ class Sdl2AudioPlayer:
 
             return str(safe_path)
 
-        except Exception as e:
-            PyUiLogger.get_logger().warning(f"MP3 conversion exception for {src}: {e}")
+        except (OSError, subprocess.TimeoutExpired) as error:
+            PyUiLogger.get_logger().warning(f"MP3 conversion failed for {src}: {error}")
             return None           
          
     @staticmethod
@@ -174,8 +186,8 @@ class Sdl2AudioPlayer:
             if resp_q:
                 try:
                     resp_q.put(ok, timeout=0.5)
-                except Exception:
-                    pass
+                except queue.Full:
+                    return
 
         # Helper wrappers (worker-only)
         def worker_init():
@@ -201,8 +213,8 @@ class Sdl2AudioPlayer:
                             break
                         else:
                             PyUiLogger.get_logger().warning(f"Mix_OpenAudio({freq}) failed: {sdlmixer.Mix_GetError().decode()}")
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"Mix_OpenAudio exception: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Mix_OpenAudio failed: {error}")
                 if not opened:
                     return False
                 sdlmixer.Mix_AllocateChannels(8)
@@ -210,8 +222,8 @@ class Sdl2AudioPlayer:
                 sdlmixer.Mix_Volume(-1, Sdl2AudioPlayer._current_volume)
                 sdlmixer.Mix_VolumeMusic(Sdl2AudioPlayer._current_volume)
                 return True
-            except Exception as e:
-                PyUiLogger.get_logger().warning(f"worker_init exception: {e}")
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"SDL audio initialization failed: {error}")
                 return False
 
         def safe_load_chunk(path):
@@ -224,8 +236,8 @@ class Sdl2AudioPlayer:
                     return None
                 chunk_map[path] = c
                 return c
-            except Exception as e:
-                PyUiLogger.get_logger().warning(f"Mix_LoadWAV exception for {path}: {e}")
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"Mix_LoadWAV failed for {path}: {error}")
                 return None
 
         def safe_load_music(path):
@@ -238,8 +250,8 @@ class Sdl2AudioPlayer:
                     return None
                 music_map[path] = m
                 return m
-            except Exception as e:
-                PyUiLogger.get_logger().warning(f"Mix_LoadMUS exception for {path}: {e}")
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"Mix_LoadMUS failed for {path}: {error}")
                 return None
 
         def reinit_audio():
@@ -254,23 +266,23 @@ class Sdl2AudioPlayer:
             for p, cptr in list(chunk_map.items()):
                 try:
                     sdlmixer.Mix_FreeChunk(cptr)
-                except Exception:
-                    pass
+                except (OSError, RuntimeError, TypeError, ValueError) as error:
+                    PyUiLogger.get_logger().warning(f"Could not free audio chunk during reinitialization: {error}")
             chunk_map.clear()
             for p, mptr in list(music_map.items()):
                 try:
                     sdlmixer.Mix_FreeMusic(mptr)
-                except Exception:
-                    pass
+                except (OSError, RuntimeError, TypeError, ValueError) as error:
+                    PyUiLogger.get_logger().warning(f"Could not free audio music during reinitialization: {error}")
             music_map.clear()
             try:
                 sdlmixer.Mix_CloseAudio()
-            except Exception:
-                pass
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"Could not close audio during reinitialization: {error}")
             try:
                 sdl2.SDL_QuitSubSystem(sdl2.SDL_INIT_AUDIO)
-            except Exception:
-                pass
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"Could not quit SDL audio subsystem during reinitialization: {error}")
             ok = worker_init()
             if ok:
                 PyUiLogger.get_logger().info("SDL2 audio reinit succeeded.")
@@ -289,15 +301,15 @@ class Sdl2AudioPlayer:
                     sdlmixer.Mix_HaltChannel(loop_channel)
                 if loop_music_path:
                     sdlmixer.Mix_HaltMusic()
-            except Exception as e:
-                PyUiLogger.get_logger().warning(f"stop_loop_internal: Mix_Halt exception: {e}")
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"Could not stop audio loop: {error}")
 
             # Wait for channels to settle
             for _ in range(50):
                 # check playing channel (if any)
                 try:
                     playing = sdlmixer.Mix_Playing(loop_channel) if loop_channel is not None else 0
-                except Exception:
+                except (OSError, RuntimeError, TypeError, ValueError):
                     playing = 0
                 if not playing:
                     break
@@ -318,7 +330,7 @@ class Sdl2AudioPlayer:
         # main worker loop
         while Sdl2AudioPlayer._running:
             try:
-                cmd: _Cmd = Sdl2AudioPlayer._cmd_q.get(timeout=0.2)
+                cmd = Sdl2AudioPlayer._get_command_queue().get(timeout=0.2)
             except queue.Empty:
                 # Check if device requested audio reinit (e.g. A30 after sleep/wake)
                 if os.path.exists("/tmp/audio_reinit_needed"):
@@ -331,14 +343,20 @@ class Sdl2AudioPlayer:
                 if name == "init":
                     reply_ok(cmd.resp_q, init_ok)
                 elif name == "set_volume":
+                    if not cmd.args or not isinstance(cmd.args[0], int):
+                        reply_ok(cmd.resp_q, False)
+                        continue
                     vol = cmd.args[0]
                     try:
                         sdlmixer.Mix_Volume(-1, vol)
                         sdlmixer.Mix_VolumeMusic(vol)
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"set_volume exception: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not set audio volume: {error}")
                     reply_ok(cmd.resp_q, True)
                 elif name == "preload_wav":
+                    if not cmd.args or not isinstance(cmd.args[0], str):
+                        reply_ok(cmd.resp_q, False)
+                        continue
                     path = cmd.args[0]
                     if path in chunk_map:
                         reply_ok(cmd.resp_q, True)
@@ -352,10 +370,13 @@ class Sdl2AudioPlayer:
                         chunk_map[path] = c
                         PyUiLogger.get_logger().info(f"preload_wav: {path} loaded successfully")
                         reply_ok(cmd.resp_q, True)
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"preload_wav exception for {path}: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not preload WAV {path}: {error}")
                         reply_ok(cmd.resp_q, False)
                 elif name == "play_wav_once":
+                    if not cmd.args or not isinstance(cmd.args[0], str):
+                        reply_ok(cmd.resp_q, False)
+                        continue
                     path = cmd.args[0]
                     c = chunk_map.get(path)
                     if not c:
@@ -371,10 +392,13 @@ class Sdl2AudioPlayer:
                             reply_ok(cmd.resp_q, False)
                             continue
                         reply_ok(cmd.resp_q, True)
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"play_wav_once exception: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not play WAV {path}: {error}")
                         reply_ok(cmd.resp_q, False)
                 elif name == "start_loop_wav":
+                    if not cmd.args or not isinstance(cmd.args[0], str):
+                        reply_ok(cmd.resp_q, False)
+                        continue
                     path = cmd.args[0]
                     # stop any existing loop
                     stop_loop_internal()
@@ -392,10 +416,13 @@ class Sdl2AudioPlayer:
                         loop_channel = ch
                         loop_chunk_path = path
                         reply_ok(cmd.resp_q, True)
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"start_loop_wav exception: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not loop WAV {path}: {error}")
                         reply_ok(cmd.resp_q, False)
                 elif name == "start_loop_music":
+                    if not cmd.args or not isinstance(cmd.args[0], str):
+                        reply_ok(cmd.resp_q, False)
+                        continue
                     original_path = cmd.args[0]
 
                     # Stop anything currently playing
@@ -428,8 +455,8 @@ class Sdl2AudioPlayer:
                         loop_music_path = safe_path
                         reply_ok(cmd.resp_q, True)
 
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"start_loop_music exception: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not loop music {safe_path}: {error}")
                         reply_ok(cmd.resp_q, False)
                 elif name == "stop_loop":
                     stop_loop_internal()
@@ -441,33 +468,33 @@ class Sdl2AudioPlayer:
                     try:
                         sdlmixer.Mix_HaltChannel(-1)
                         sdlmixer.Mix_HaltMusic()
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"cleanup: halt exception: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not halt audio during cleanup: {error}")
                     sdl2.SDL_Delay(80)
                     # free all chunks and musics safely
                     for p, cptr in list(chunk_map.items()):
                         try:
                             sdlmixer.Mix_FreeChunk(cptr)
-                        except Exception as e:
-                            PyUiLogger.get_logger().warning(f"cleanup: Mix_FreeChunk exception for {p}: {e}")
+                        except (OSError, RuntimeError, TypeError, ValueError) as error:
+                            PyUiLogger.get_logger().warning(f"Could not free audio chunk {p}: {error}")
                         finally:
                             chunk_map.pop(p, None)
                     for p, mptr in list(music_map.items()):
                         try:
                             sdlmixer.Mix_FreeMusic(mptr)
-                        except Exception as e:
-                            PyUiLogger.get_logger().warning(f"cleanup: Mix_FreeMusic exception for {p}: {e}")
+                        except (OSError, RuntimeError, TypeError, ValueError) as error:
+                            PyUiLogger.get_logger().warning(f"Could not free audio music {p}: {error}")
                         finally:
                             music_map.pop(p, None)
                     # close audio
                     try:
                         sdlmixer.Mix_CloseAudio()
-                    except Exception as e:
-                        PyUiLogger.get_logger().warning(f"cleanup: Mix_CloseAudio exception: {e}")
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not close audio during cleanup: {error}")
                     try:
                         sdl2.SDL_QuitSubSystem(sdl2.SDL_INIT_AUDIO)
-                    except Exception:
-                        pass
+                    except (OSError, RuntimeError, TypeError, ValueError) as error:
+                        PyUiLogger.get_logger().warning(f"Could not quit SDL audio subsystem during cleanup: {error}")
                     # stop worker
                     Sdl2AudioPlayer._running = False
                     reply_ok(cmd.resp_q, True)
@@ -476,8 +503,9 @@ class Sdl2AudioPlayer:
                 else:
                     PyUiLogger.get_logger().warning(f"Unknown worker command: {name}")
                     reply_ok(cmd.resp_q, False)
-            except Exception as e:
-                PyUiLogger.get_logger().warning(f"worker loop exception for cmd {cmd.name}: {e}")
+            # The worker command loop is the boundary for arbitrary SDL backend failures.
+            except Exception as error:  # noqa: BLE001
+                PyUiLogger.get_logger().warning(f"Audio worker command {cmd.name} failed: {error}")
                 reply_ok(cmd.resp_q, False)
 
         # ensure final cleanup (if any left)
@@ -486,24 +514,25 @@ class Sdl2AudioPlayer:
             for p, cptr in list(chunk_map.items()):
                 try:
                     sdlmixer.Mix_FreeChunk(cptr)
-                except Exception:
-                    pass
+                except (OSError, RuntimeError, TypeError, ValueError) as error:
+                    PyUiLogger.get_logger().warning(f"Could not free audio chunk on worker exit: {error}")
                 chunk_map.pop(p, None)
             for p, mptr in list(music_map.items()):
                 try:
                     sdlmixer.Mix_FreeMusic(mptr)
-                except Exception:
-                    pass
+                except (OSError, RuntimeError, TypeError, ValueError) as error:
+                    PyUiLogger.get_logger().warning(f"Could not free audio music on worker exit: {error}")
                 music_map.pop(p, None)
             try:
                 sdlmixer.Mix_CloseAudio()
-            except Exception:
-                pass
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"Could not close audio on worker exit: {error}")
             try:
                 sdl2.SDL_QuitSubSystem(sdl2.SDL_INIT_AUDIO)
-            except Exception:
-                pass
-        except Exception:
-            pass
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"Could not quit SDL audio subsystem on worker exit: {error}")
+        # Final worker cleanup must contain arbitrary backend failures during thread teardown.
+        except Exception:  # noqa: BLE001
+            PyUiLogger.get_logger().warning("Audio worker cleanup failed", exc_info=True)
 
         PyUiLogger.get_logger().info("Sdl2AudioPlayer worker exiting.")

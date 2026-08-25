@@ -1,43 +1,42 @@
 import time
-from controller.controller_inputs import ControllerInput
-from devices.device import Device
+from collections.abc import Callable
+from typing import ClassVar
 
+from controller.controller_inputs import ControllerInput
+from controller.controller_interface import ControllerInterface
+from devices.device import Device
 from themes.theme import Theme
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
+
 class Controller:
-    controller = None
-    index = None
-    name = None
-    mapping = None
-    # Every clock reading in here measures how long something has been going on,
-    # never what time of day it is, so they all use time.monotonic(). time.time()
-    # jumps when the user sets the clock in settings, and a jump forward used to
-    # look like a long idle and kick the screensaver on mid-edit.
-    last_input_time = 0
-    screensaver_input_tracking_time = time.monotonic()
-    hold_delay = 0
-    additional_button_watchers = []
-    is_check_for_hotkey = False
-    non_sdl_input = None
-    hold_buttons = {ControllerInput.POWER_BUTTON}
-    #Used to track certain inputs
-    last_press_time_map = {}
-    special_non_sdl_event = False
-    render_required_callback = None
-    last_controller_input = None
-    _input_history = []
-    gs_triggered = False
-    first_check_after_gs_triggered = False
-    controller_interface = None
-    _watch_for_secret_code = False
-    _screensaver_active = False
-    _screensaver_ignore_input_until = 0
-    _game_running = False
+    controller: ClassVar[object | None] = None
+    index: ClassVar[int | None] = None
+    name: ClassVar[str | None] = None
+    mapping: ClassVar[str | None] = None
+    last_input_time: ClassVar[float] = 0.0
+    screensaver_input_tracking_time: ClassVar[float] = time.monotonic()
+    hold_delay: ClassVar[float] = 0.0
+    additional_button_watchers: ClassVar[list[Callable[[], None]]] = []
+    is_check_for_hotkey: ClassVar[bool] = False
+    non_sdl_input: ClassVar[ControllerInput | None] = None
+    hold_buttons: ClassVar[set[ControllerInput]] = {ControllerInput.POWER_BUTTON}
+    last_press_time_map: ClassVar[dict[ControllerInput, float]] = {}
+    special_non_sdl_event: ClassVar[bool] = False
+    render_required_callback: ClassVar[Callable[[], None] | None] = None
+    last_controller_input: ClassVar[ControllerInput | None] = None
+    _input_history: ClassVar[list[ControllerInput]] = []
+    gs_triggered: ClassVar[bool] = False
+    first_check_after_gs_triggered: ClassVar[bool] = False
+    controller_interface: ClassVar[ControllerInterface | None] = None
+    _watch_for_secret_code: ClassVar[bool] = False
+    _screensaver_active: ClassVar[bool] = False
+    _screensaver_ignore_input_until: ClassVar[float] = 0.0
+    _game_running: ClassVar[bool] = False
 
     # The sequence we want to detect
-    _SECRET_CODE = [
+    _SECRET_CODE: ClassVar[list] = [
         ControllerInput.DPAD_UP,
         ControllerInput.DPAD_UP,
         ControllerInput.DPAD_DOWN,
@@ -51,7 +50,7 @@ class Controller:
         ControllerInput.START,
         ControllerInput.SELECT,
     ]
-    _SECRET_CODE_PREFIX = [
+    _SECRET_CODE_PREFIX: ClassVar[list] = [
         ControllerInput.DPAD_UP,
         ControllerInput.DPAD_UP,
         ControllerInput.DPAD_DOWN,
@@ -66,18 +65,24 @@ class Controller:
 
 
     @staticmethod
-    def init():
+    def init() -> None:
         Controller.controller_interface = Device.get_device().get_controller_interface()
         Controller._watch_for_secret_code = Device.get_device().get_system_config().game_selection_only_mode_enabled() or Device.get_device().get_system_config().simple_mode_enabled()
 
     @staticmethod
+    def _get_interface() -> ControllerInterface:
+        if Controller.controller_interface is None:
+            raise RuntimeError("Controller.init() has not been called")
+        return Controller.controller_interface
+
+    @staticmethod
     def init_controller():
-        Controller.controller_interface.init_controller()
+        Controller._get_interface().init_controller()
 
 
     @staticmethod
     def re_init_controller():
-        Controller.controller_interface.re_init_controller()
+        Controller._get_interface().re_init_controller()
 
     @staticmethod
     def new_bt_device_paired():
@@ -85,18 +90,18 @@ class Controller:
 
     @staticmethod
     def close():
-        Controller.controller_interface.close()
+        Controller._get_interface().close()
 
     @staticmethod
     def still_held_down():
-        return Controller.controller_interface.still_held_down()
+        return Controller._get_interface().still_held_down()
 
     @staticmethod
     def clear_last_input():
         #if(Controller.last_controller_input is not None):
         #    PyUiLogger.get_logger().info(f"Clearing last input")
         Controller.last_controller_input = None
-        Controller.controller_interface.clear_input()
+        Controller._get_interface().clear_input()
 
     @staticmethod
     def _matches_secret_prefix():
@@ -107,8 +112,8 @@ class Controller:
         if len(h) < plen:
             return False
 
-        return h[-plen:] == p     
-       
+        return h[-plen:] == p
+
     @staticmethod
     def set_last_input(last_input):
         if(last_input == ControllerInput.LEFT_STICK_UP):
@@ -124,7 +129,7 @@ class Controller:
 
         if(Controller._watch_for_secret_code and last_input is not None):
             if(Controller._matches_secret_prefix() and Controller.last_controller_input == ControllerInput.A):
-                PyUiLogger().get_logger().info(f"Prefix matched so blocking A press")
+                PyUiLogger().get_logger().info("Prefix matched so blocking A press")
                 Controller.last_controller_input = None
                 return
 
@@ -138,14 +143,14 @@ class Controller:
 
             # Check for match
             if Controller._input_history == Controller._SECRET_CODE:
-                PyUiLogger().get_logger().info(f"Secret code entered")
+                PyUiLogger().get_logger().info("Secret code entered")
                 Device.get_device().get_system_config().set_game_selection_only_mode_enabled(False)
                 Device.get_device().get_system_config().set_simple_mode_enabled(False)
                 Device.get_device().exit_pyui()
 
 
             if(Controller._matches_secret_prefix()):
-                PyUiLogger().get_logger().info(f"Prefix matched so blocking A press")
+                PyUiLogger().get_logger().info("Prefix matched so blocking A press")
                 Controller.last_controller_input = None
 
 
@@ -187,18 +192,18 @@ class Controller:
             from display.screensaver import ScreenSaver
             while True:
                 ScreenSaver.render_if_needed()
-                Controller.controller_interface.force_refresh()
+                Controller._get_interface().force_refresh()
                 if Controller.still_held_down():
                     time.sleep(POLL_INTERVAL_SECONDS)
                     continue
                 ms = int(POLL_INTERVAL_SECONDS * 1000)
-                inp = Controller.controller_interface.get_input(ms)
+                inp = Controller._get_interface().get_input(ms)
                 if inp is not None and time.monotonic() < Controller._screensaver_ignore_input_until:
-                    Controller.controller_interface.clear_input_queue()
+                    Controller._get_interface().clear_input_queue()
                     continue
                 if inp is not None:
                     Controller.set_last_input(inp)
-                    Controller.controller_interface.clear_input_queue()
+                    Controller._get_interface().clear_input_queue()
                     ScreenSaver.clear_cache()
                     Display.restore_from_blank()
                     Controller.last_input_time = time.monotonic()
@@ -227,16 +232,16 @@ class Controller:
 
         # Clear stale events if enough time has passed
         if time_since_last_input > INPUT_DEBOUNCE_SECONDS:
-            Controller.controller_interface.force_refresh()
+            Controller._get_interface().force_refresh()
             if not Controller.still_held_down():
                 Controller.clear_input_queue()
 
-        Controller.controller_interface.force_refresh()
+        Controller._get_interface().force_refresh()
         start_time = time.monotonic()
 
         # Wait if the input is being held down (anti-repeat logic)
         while Controller.still_held_down() and (time.monotonic() - start_time < Controller.hold_delay):
-            Controller.controller_interface.force_refresh()
+            Controller._get_interface().force_refresh()
             time.sleep(POLL_INTERVAL_SECONDS)
 
         was_hotkey = False
@@ -258,7 +263,7 @@ class Controller:
             while True:
 
                 ms_remaining = int(remaining_time * 1000)
-                input = Controller.controller_interface.get_input(ms_remaining)
+                input = Controller._get_interface().get_input(ms_remaining)
                 input = Device.get_device().check_for_button_remap(input)
                 Controller.set_last_input(input)
 
@@ -293,7 +298,7 @@ class Controller:
         #TODO i think this loop is in the wrong place
         # Wait if the input is being held down (anti-repeat logic)
         while started_held_down and Controller.still_held_down() and (time.monotonic() - start_time < Controller.hold_delay):
-            Controller.controller_interface.force_refresh()
+            Controller._get_interface().force_refresh()
             time.sleep(POLL_INTERVAL_SECONDS)
 
         if Controller.still_held_down():
@@ -333,7 +338,7 @@ class Controller:
         if time.monotonic() - Controller.screensaver_input_tracking_time < screensaver_timeout:
             return False
 
-        Controller.controller_interface.clear_input_queue()
+        Controller._get_interface().clear_input_queue()
         Display.blank_screen()
         Controller._screensaver_active = True
         Controller._screensaver_ignore_input_until = time.monotonic() + 0.5
@@ -346,7 +351,7 @@ class Controller:
 
     @staticmethod
     def clear_input_queue():
-        Controller.controller_interface.clear_input_queue()
+        Controller._get_interface().clear_input_queue()
 
     @staticmethod
     def last_input():
@@ -354,7 +359,7 @@ class Controller:
         #    PyUiLogger.get_logger().info(f"Returning last input: {Controller.last_controller_input}")
         return Controller.last_controller_input
 
-    @staticmethod 
+    @staticmethod
     def add_button_watcher(button_watcher):
         Controller.additional_button_watchers.append(button_watcher)
 
@@ -363,7 +368,7 @@ class Controller:
     def check_for_hotkey():
         Controller.is_check_for_hotkey = True
         cached_event = Controller.last_controller_input
-        Controller.controller_interface.cache_last_event()
+        Controller._get_interface().cache_last_event()
         Controller.clear_last_input()
 
         was_hotkey = False
@@ -373,18 +378,18 @@ class Controller:
             if(Controller.get_input(timeout=0.05, called_from_check_for_hotkey=True)):
                 Controller.perform_hotkey(Controller.last_input())
                 time.sleep(0.1)
-                was_hotkey = True 
+                was_hotkey = True
             elif(Controller.non_sdl_input is not None):
-                was_hotkey = True 
+                was_hotkey = True
                 Controller.perform_hotkey(Controller.non_sdl_input)
                 time.sleep(0.1)
 
         Controller.non_sdl_input = None
         Controller.set_last_input(cached_event)
-        Controller.controller_interface.restore_cached_event()
+        Controller._get_interface().restore_cached_event()
         Controller.is_check_for_hotkey = False
         return was_hotkey
-    
+
     @staticmethod
     def perform_hotkey(controller_input):
         PyUiLogger.get_logger().info(f"Performing hotkey for {controller_input}")
@@ -393,7 +398,7 @@ class Controller:
             Device.get_device().raise_lumination()
         elif(ControllerInput.VOLUME_DOWN == controller_input):
             Device.get_device().lower_lumination()
-        
+
     @staticmethod
     def non_sdl_input_event(controller_input, is_down):
         TRIGGER_TIME_FOR_HOLD_BUTTONS = 2
@@ -401,7 +406,7 @@ class Controller:
         if(is_down):
             if(controller_input in Controller.hold_buttons):
                 if controller_input not in Controller.last_press_time_map:
-                    Controller.last_press_time_map[controller_input] = time.monotonic()   
+                    Controller.last_press_time_map[controller_input] = time.monotonic()
                 else:
                     last_press_time_length = time.monotonic() - Controller.last_press_time_map[controller_input]
                     if(last_press_time_length > TRIGGER_TIME_FOR_HOLD_BUTTONS):

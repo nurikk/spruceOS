@@ -1,19 +1,30 @@
+from typing import ClassVar
+
 from display.x_render_option import XRenderOption
 from display.y_render_option import YRenderOption
 
-class RenderMode():
+
+class RenderMode:
+    TOP_LEFT_ALIGNED: ClassVar["RenderMode"]
+    TOP_RIGHT_ALIGNED: ClassVar["RenderMode"]
+    TOP_CENTER_ALIGNED: ClassVar["RenderMode"]
+    MIDDLE_LEFT_ALIGNED: ClassVar["RenderMode"]
+    MIDDLE_RIGHT_ALIGNED: ClassVar["RenderMode"]
+    MIDDLE_CENTER_ALIGNED: ClassVar["RenderMode"]
+    BOTTOM_LEFT_ALIGNED: ClassVar["RenderMode"]
+    BOTTOM_RIGHT_ALIGNED: ClassVar["RenderMode"]
+    BOTTOM_CENTER_ALIGNED: ClassVar["RenderMode"]
     def __init__(self, x_mode : XRenderOption, y_mode: YRenderOption):
         self._x_mode = x_mode
         self._y_mode = y_mode
 
     @property
-    def x_mode(self):
+    def x_mode(self) -> XRenderOption:
         return self._x_mode
 
     @property
-    def y_mode(self):
+    def y_mode(self) -> YRenderOption:
         return self._y_mode
-    
 RenderMode.TOP_LEFT_ALIGNED = RenderMode(XRenderOption.LEFT, YRenderOption.TOP)
 RenderMode.TOP_RIGHT_ALIGNED = RenderMode(XRenderOption.RIGHT, YRenderOption.TOP)
 RenderMode.TOP_CENTER_ALIGNED = RenderMode(XRenderOption.CENTER, YRenderOption.TOP)

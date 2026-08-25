@@ -1,13 +1,12 @@
-import subprocess
 import json
-import time
+import subprocess
 import threading
 from dataclasses import dataclass
-from typing import List, Set
 
 from devices.device import Device
 from devices.utils.process_runner import ProcessRunner
 from utils.logger import PyUiLogger
+
 
 @dataclass
 class WiFiNetwork:
@@ -30,9 +29,9 @@ class ConnmanWiFiScanner:
 
         # Shared scan results
         self._lock = threading.Lock()
-        self._known_ssids: Set[str] = set()
-        self._known_id_str: Set[str] = set()
-        self._networks: List[WiFiNetwork] = []
+        self._known_ssids: set[str] = set()
+        self._known_id_str: set[str] = set()
+        self._networks: list[WiFiNetwork] = []
 
     # ----------------------------
     # Worker thread
@@ -45,7 +44,7 @@ class ConnmanWiFiScanner:
         while not self._stop_event.is_set():
             try:
                 self._scan_once_internal()
-            except Exception:
+            except Exception:  # noqa: BLE001 - scan worker must survive arbitrary hardware backend failures
                 log.exception("WiFi scan worker error")
 
             # Cooperative sleep so stop() reacts immediately
@@ -71,10 +70,10 @@ class ConnmanWiFiScanner:
             return
 
         jdata = self._get_connman_services()
-        new_networks: List[WiFiNetwork] = []
+        new_networks: list[WiFiNetwork] = []
 
         for service in jdata:
-            if 'Name' in service[1].keys():
+            if 'Name' in service[1]:
                 ssid = service[1]['Name']['data']
             else:
                 continue
@@ -104,7 +103,7 @@ class ConnmanWiFiScanner:
     # Public API
     # ----------------------------
 
-    def scan_networks(self) -> List[WiFiNetwork]:
+    def scan_networks(self) -> list[WiFiNetwork]:
         """
         Non-blocking.
         Starts the worker thread if not already running and

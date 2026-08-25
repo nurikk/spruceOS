@@ -1,12 +1,14 @@
 import json
 import shlex
 import subprocess
+from typing import ClassVar
 
 from utils.logger import PyUiLogger
 
-class CfwSystemConfig():
-    _data = {}
-    _config_path = None
+
+class CfwSystemConfig:
+    _data: ClassVar[dict] = {}
+    _config_path: ClassVar[str | None] = None
 
     @classmethod
     def init(cls, config_path):
@@ -19,12 +21,14 @@ class CfwSystemConfig():
             if(cls._config_path is not None):
                 with open(cls._config_path, 'r', encoding='utf-8') as f:
                     cls._data = json.load(f)
-        except Exception:
+        except (OSError, json.JSONDecodeError):
             cls._data = {}
 
     @classmethod
     def save_config(cls):
         """Save the current _data back to the JSON file."""
+        if cls._config_path is None:
+            raise RuntimeError("CfwSystemConfig.init() has not been called")
         with open(cls._config_path, 'w', encoding='utf-8') as f:
             json.dump(cls._data, f, indent=4)
 
@@ -64,7 +68,7 @@ class CfwSystemConfig():
                 try:
                     command = shlex.split(change_cmd)
                     subprocess.run(command + [str(selected_value)], check=True)
-                except Exception as e:
+                except (OSError, subprocess.CalledProcessError) as e:
                     PyUiLogger.get_logger().error(f"Command failed: {change_cmd} -> {e}")
             cls.reload_config()
         else:

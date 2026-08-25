@@ -1,5 +1,5 @@
 class ImageSearcher:
-    __slots__ = ("rom_info", "game_entry", "prefer_savestate", "get_image_path_func")
+    __slots__ = ("game_entry", "get_image_path_func", "prefer_savestate", "rom_info")
 
     def __init__(self, rom_info, game_entry, prefer_savestate, get_image_path_func):
         self.rom_info = rom_info

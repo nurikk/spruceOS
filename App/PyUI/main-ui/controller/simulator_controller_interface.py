@@ -1,6 +1,7 @@
+import time
 from collections import deque
 from ctypes import byref
-import time
+from typing import ClassVar
 
 import sdl2  # type: ignore[import-not-found]
 
@@ -10,7 +11,7 @@ from utils.logger import PyUiLogger
 
 
 class SimulatorControllerInterface(ControllerInterface):
-    KEYBOARD_INPUTS = {
+    KEYBOARD_INPUTS: ClassVar[dict] = {
         sdl2.SDLK_UP: ControllerInput.DPAD_UP,
         sdl2.SDLK_DOWN: ControllerInput.DPAD_DOWN,
         sdl2.SDLK_LEFT: ControllerInput.DPAD_LEFT,
@@ -31,7 +32,7 @@ class SimulatorControllerInterface(ControllerInterface):
         sdl2.SDLK_h: ControllerInput.HOME,
     }
 
-    CONTROLLER_INPUTS = {
+    CONTROLLER_INPUTS: ClassVar[dict] = {
         sdl2.SDL_CONTROLLER_BUTTON_A: ControllerInput.A,
         sdl2.SDL_CONTROLLER_BUTTON_B: ControllerInput.B,
         sdl2.SDL_CONTROLLER_BUTTON_X: ControllerInput.X,
@@ -49,7 +50,7 @@ class SimulatorControllerInterface(ControllerInterface):
         sdl2.SDL_CONTROLLER_BUTTON_RIGHTSTICK: ControllerInput.R3,
     }
 
-    TRIGGER_INPUTS = {
+    TRIGGER_INPUTS: ClassVar[dict] = {
         sdl2.SDL_CONTROLLER_AXIS_TRIGGERLEFT: ControllerInput.L2,
         sdl2.SDL_CONTROLLER_AXIS_TRIGGERRIGHT: ControllerInput.R2,
     }
@@ -82,7 +83,7 @@ class SimulatorControllerInterface(ControllerInterface):
             sdl2.SDL_GameControllerClose(self.controller)
             self.controller = None
 
-    def still_held_down(self):  # type: ignore[override]
+    def still_held_down(self):
         keyboard_state = sdl2.SDL_GetKeyboardState(None)
         for controller_input, scancode in tuple(self.held_scancodes.items()):
             if keyboard_state[scancode]:
@@ -101,7 +102,7 @@ class SimulatorControllerInterface(ControllerInterface):
     def force_refresh(self):
         sdl2.SDL_PumpEvents()
 
-    def get_input(self, timeout):  # type: ignore[override]
+    def get_input(self, timeout: float):
         if self.queued_inputs:
             self.last_input = self.queued_inputs.popleft()
             return self.last_input
@@ -118,7 +119,7 @@ class SimulatorControllerInterface(ControllerInterface):
             if time.monotonic() >= deadline:
                 return None
 
-    def clear_input(self, timeout=None):
+    def clear_input(self):
         self.last_input = None
 
     def cache_last_event(self):
@@ -146,42 +147,42 @@ class SimulatorControllerInterface(ControllerInterface):
         if event.type in (sdl2.SDL_KEYDOWN, sdl2.SDL_KEYUP):
             controller_input = self.KEYBOARD_INPUTS.get(event.key.keysym.sym)
             if controller_input is None:
-                return None
+                return
             if event.type == sdl2.SDL_KEYUP:
                 self.held_inputs.discard(controller_input)
                 self.held_scancodes.pop(controller_input, None)
-                return None
+                return
             if event.key.repeat or controller_input in self.held_inputs:
-                return None
+                return
             self.held_inputs.add(controller_input)
             self.held_scancodes[controller_input] = event.key.keysym.scancode
             if queue_press:
                 self.queued_inputs.append(controller_input)
-            return None
+            return
 
         if event.type in (sdl2.SDL_CONTROLLERBUTTONDOWN, sdl2.SDL_CONTROLLERBUTTONUP):
             controller_input = self.CONTROLLER_INPUTS.get(event.cbutton.button)
             if controller_input is None:
-                return None
+                return
             if event.type == sdl2.SDL_CONTROLLERBUTTONUP:
                 self.held_inputs.discard(controller_input)
-                return None
+                return
             if controller_input in self.held_inputs:
-                return None
+                return
             self.held_inputs.add(controller_input)
             if queue_press:
                 self.queued_inputs.append(controller_input)
-            return None
+            return
 
         if event.type == sdl2.SDL_CONTROLLERAXISMOTION:
             controller_input = self.TRIGGER_INPUTS.get(event.caxis.axis)
             if controller_input is None:
-                return None
+                return
             if event.caxis.value > 16000:
                 was_held = controller_input in self.held_inputs
                 self.held_inputs.add(controller_input)
                 if queue_press and not was_held:
                     self.queued_inputs.append(controller_input)
-                return None
+                return
             self.held_inputs.discard(controller_input)
-        return None
+        return

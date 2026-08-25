@@ -1,23 +1,26 @@
 import json
+import os
 import subprocess
+
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from controller.controller_inputs import ControllerInput
 from devices.charge.charge_status import ChargeStatus
-import os
 from devices.device_common import DeviceCommon
+from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.miyoo_trim_game_system_utils import (
+    MiyooTrimGameSystemUtils,
+)
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
 from utils import throttle
 from utils.logger import PyUiLogger
 
-from devices.device_common import DeviceCommon
-
 
 class RocknixDevice(DeviceCommon):
+    miyoo_games_file_parser: MiyooGamesFileParser
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
         self.muos_systems = self.load_assign_json()
@@ -67,7 +70,7 @@ class RocknixDevice(DeviceCommon):
     def get_volume(self):
         return self.system_config.get_volume()
 
-    def run_game(self, rom_info: RomInfo) -> subprocess.Popen:
+    def run_game(self, rom_info: RomInfo) -> subprocess.Popen[bytes] | None:
         from controller.controller import Controller
         menu_options = rom_info.game_system.game_system_config.get_menu_options()
         selected_core = self.get_selected_emulator(menu_options)
@@ -90,19 +93,19 @@ class RocknixDevice(DeviceCommon):
         directory = "/mnt/SDCARD/RetroArch/"
         PyUiLogger.get_logger().debug(f"About to launch {cmds} from dir {directory}")
         Display.deinit_display()
-        subprocess.run(cmds, cwd = directory)
+        subprocess.run(cmds, cwd = directory, check=False)
         Display.init()
 
         Controller.clear_input_queue()
 
     def run_cmd(self, args, dir = None, is_power_cmd = False):
         PyUiLogger.get_logger().debug(f"About to launch app {args} from dir {dir}")
-        subprocess.run(args, cwd = dir)
+        subprocess.run(args, cwd = dir, check=False)
     
     def run_app(self, folder,launch):
         directory = os.path.dirname(launch)
         PyUiLogger.get_logger().debug(f"About to launch app {launch} from dir {directory}")
-        subprocess.run([launch], cwd = directory)
+        subprocess.run([launch], cwd = directory, check=False)
 
     
     def map_digital_input(self, sdl_input):

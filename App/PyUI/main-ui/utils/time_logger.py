@@ -1,6 +1,7 @@
 import time
 from contextlib import contextmanager
 
+
 @contextmanager
 def log_timing(label, logger, log_enabled=True):
     if(log_enabled):

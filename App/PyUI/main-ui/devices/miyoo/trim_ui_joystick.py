@@ -1,7 +1,6 @@
-import time
 import threading
+import time
 
-from utils.logger import PyUiLogger
 
 class TrimUIJoystick:
     SYSTEM_SUSPEND_FLAG = "/tmp/system_suspend"
@@ -45,9 +44,11 @@ class TrimUIJoystick:
             self.serial.close()
     
     def _poll_thread(self):
+        serial = self.serial
+        if serial is None:
+            return
         while self.running:
-            # read exactly TRIMUI_PAD_FRAME_LEN bytes
-            frame = self.serial.read(self.TRIMUI_PAD_FRAME_LEN)
+            frame = serial.read(self.TRIMUI_PAD_FRAME_LEN)
             
             if len(frame) != self.TRIMUI_PAD_FRAME_LEN:
                 # incomplete frame, skip

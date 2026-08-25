@@ -3,7 +3,9 @@
 import inspect
 import os
 import subprocess
+
 from utils.logger import PyUiLogger
+
 
 def get_caller_info(skip=2):
     frame = inspect.stack()[skip]
@@ -39,14 +41,15 @@ class ProcessRunner:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
-                timeout=10
+                timeout=10,
+                check=False,
             )
             if proc.stdout and log_stdout:
                 PyUiLogger.get_logger().info(f"{caller}(cmd): {proc.stdout.strip()}")
             return proc.stdout or ""
         except subprocess.TimeoutExpired:
             PyUiLogger.get_logger().info(f"{caller}: command timed out: {' '.join(cmd)}")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().info(f"{caller}: command failed: {e}")
 
         return ""

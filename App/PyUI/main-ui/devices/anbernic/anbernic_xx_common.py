@@ -1,43 +1,41 @@
-from pathlib import Path
-import re
+import os
 import shutil
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from controller.controller_inputs import ControllerInput
+from controller.key_state import KeyState
+from controller.key_watcher import KeyWatcher
+from controller.key_watcher_controller import (
+    DictKeyMappingProvider,
+    KeyWatcherController,
+)
+from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
-import os
 from devices.device_common import DeviceCommon
+from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
-from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBinaryHelper
+from devices.std_in_based_send_event_binary_helper import (
+    StdInBasedSendEventBinaryHelper,
+)
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
-from devices.wifi.wifi_status import WifiStatus
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.miyoo_trim_game_system_utils import (
+    MiyooTrimGameSystemUtils,
+)
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
 from utils import throttle
-from utils.logger import PyUiLogger
-from controller.controller_inputs import ControllerInput
-from controller.key_state import KeyState
-from controller.key_watcher import KeyWatcher
-from controller.key_watcher_controller import DictKeyMappingProvider, KeyWatcherController
-from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
-from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
-from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
-from devices.utils.process_runner import ProcessRunner
-from utils import throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
-
-from devices.device_common import DeviceCommon
 
 # Family token every Anbernic RG XX model answers to in addition to its own
 # model name. The XX line is one hardware platform in every way that decides
@@ -50,6 +48,7 @@ ANBERNIC_XX_FAMILY = "ANBERNIC_RGXX"
 
 
 class AnbernicXXCommon(DeviceCommon):
+    device_name: str
     def __init__(self, main_ui_mode):
         # device_name is set by the subclass before it calls up here. This used
         # to assign a model name unconditionally, which ran *after* the subclass
@@ -211,7 +210,7 @@ class AnbernicXXCommon(DeviceCommon):
             directory = "/mnt/SDCARD/RetroArch/"
             PyUiLogger.get_logger().debug(f"About to launch {cmds} from dir {directory}")
             Display.deinit_display()
-            subprocess.run(cmds, cwd = directory)
+            subprocess.run(cmds, cwd = directory, check=False)
             Display.init()
 
             Controller.clear_input_queue()
@@ -227,7 +226,7 @@ class AnbernicXXCommon(DeviceCommon):
             directory = os.path.dirname(launch)
             Display.deinit_display()
             PyUiLogger.get_logger().debug(f"About to launch app {launch} from dir {directory}")
-            subprocess.run([launch], cwd = directory)
+            subprocess.run([launch], cwd = directory, check=False)
             Display.init()
             Controller.clear_input_queue()
     
@@ -253,12 +252,9 @@ class AnbernicXXCommon(DeviceCommon):
             else:
                 self.prompt_power_down()
         elif(ControllerInput.VOLUME_UP == controller_input):
-            self.volume_up(5)
+            self.volume_up()
         elif(ControllerInput.VOLUME_DOWN == controller_input):
-            self.volume_up(-5)
-
-    def is_wifi_enabled(self):
-        return self.system_config.is_wifi_enabled()
+            self.volume_down()
 
     @throttle.limit_refresh(5)
     def get_charge_status(self):
@@ -269,7 +265,7 @@ class AnbernicXXCommon(DeviceCommon):
                 return ChargeStatus.CHARGING
             else:
                 return ChargeStatus.DISCONNECTED
-        except:
+        except OSError:
             # battery info not available
             return ChargeStatus.DISCONNECTED    
         
@@ -442,7 +438,7 @@ class AnbernicXXCommon(DeviceCommon):
             with open("/sys/class/power_supply/axp2202-battery/hallkey", "r") as f:
                 value = f.read().strip()
                 return "0" == value 
-        except (FileNotFoundError, IOError) as e:
+        except (OSError, FileNotFoundError):
             return False
 
     @throttle.limit_refresh(5)
@@ -465,10 +461,10 @@ class AnbernicXXCommon(DeviceCommon):
             return None
         
     def capture_framebuffer(self):
-        ProcessRunner.run(["dd", "if=/dev/fb0", f"of=/tmp/fb_backup.raw", "bs=4096"])
+        ProcessRunner.run(["dd", "if=/dev/fb0", "of=/tmp/fb_backup.raw", "bs=4096"])
 
     def restore_framebuffer(self):
-        ProcessRunner.run(["dd", f"if=/tmp/fb_backup.raw", "of=/dev/fb0", "bs=4096"])
+        ProcessRunner.run(["dd", "if=/tmp/fb_backup.raw", "of=/dev/fb0", "bs=4096"])
 
     def clear_framebuffer(self):
         ProcessRunner.run(["dd", "if=/dev/zero", "of=/dev/fb0", "bs=4096"])
@@ -556,14 +552,14 @@ class AnbernicXXCommon(DeviceCommon):
                 link_quality=link_quality
             )
 
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
             PyUiLogger.get_logger().error(f"An error occurred {e}")
             return WiFiConnectionQualityInfo(noise_level=0, signal_level=0, link_quality=0)
 
     @throttle.limit_refresh(10)
     def _get_ip_addr_text(self):
-        import socket
         import fcntl
+        import socket
         import struct
 
         try:
@@ -577,7 +573,7 @@ class AnbernicXXCommon(DeviceCommon):
             return socket.inet_ntoa(ip)
         except OSError:
             return "Connecting"
-        except Exception:
+        except (OSError, struct.error):
             return "Error"
         
     def get_ip_addr_text(self):
@@ -620,10 +616,10 @@ class AnbernicXXCommon(DeviceCommon):
             ])
             time.sleep(0.5)  # Wait for it to initialize
             PyUiLogger.get_logger().info("udhcpc started.")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"Error starting udhcpc: {e}")
 
-    def start_wifi_services(self):
+    def start_wifi_services(self, foreground_call=False):
         pass
 
     def is_wifi_enabled(self):
@@ -684,7 +680,7 @@ class AnbernicXXCommon(DeviceCommon):
             # starting wpa_supplicant" and started no DHCP client at all.
             self.start_udhcpc()
 
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"Error starting wifi: {e}")
 
     def uses_deinit_v2(self):

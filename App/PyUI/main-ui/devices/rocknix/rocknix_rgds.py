@@ -1,15 +1,20 @@
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
+
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
-from controller.key_watcher_controller import DictKeyMappingProvider, KeyWatcherController
+from controller.key_watcher_controller import (
+    DictKeyMappingProvider,
+    KeyWatcherController,
+)
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.rocknix.rocknix_device import RocknixDevice
 from utils import throttle
 from utils.logger import PyUiLogger
+
 
 class RocknixRgds(RocknixDevice):
 

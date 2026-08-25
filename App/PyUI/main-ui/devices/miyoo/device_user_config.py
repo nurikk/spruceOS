@@ -7,6 +7,7 @@ from utils.consts import GAME_SWITCHER, RECENTS
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
+
 class DeviceUserConfig:
     def __init__(self, filepath):
         self._lock = threading.Lock()
@@ -40,7 +41,7 @@ class DeviceUserConfig:
 
                 os.replace(tempname, self.filepath) 
 
-            except Exception as e:
+            except (OSError, TypeError) as e:
                 raise RuntimeError(f"Failed to save config: {e}")
         
     def get_volume(self):
@@ -84,9 +85,6 @@ class DeviceUserConfig:
     @property
     def hue(self):
         return self.config.get("hue", 10)
-
-    def get_hue(self):
-        return self.config.get("hue")
 
     def set_hue(self, value):
         self.config["hue"] = value
@@ -223,8 +221,7 @@ class DeviceUserConfig:
         self.save_config()
 
     def set_game_switcher_game_count(self, value):
-        if(value < 1):
-            value = 1
+        value = max(value, 1)
         self.config["gameSwitcherGameCount"] = value
         self.save_config()
 
@@ -240,10 +237,10 @@ class DeviceUserConfig:
     
     def set_button_mapping(self, mapping):
         if not isinstance(mapping, dict):
-            raise ValueError("Mapping must be a dictionary.")
+            raise TypeError("Mapping must be a dictionary.")
         for k, v in mapping.items():
             if not isinstance(k, ControllerInput) or not isinstance(v, ControllerInput):
-                raise ValueError("Keys and values must be ControllerInput enums")
+                raise TypeError("Keys and values must be ControllerInput enums")
 
         serialized = {str(k.value): v.value for k, v in mapping.items()}
         self.config["button_mapping"] = serialized        

@@ -1,0 +1,57 @@
+name: Python quality
+
+on:
+  pull_request:
+    paths:
+      - "App/PyUI/main-ui/**/*.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      - ".github/workflows/python-quality.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "App/PyUI/main-ui/**/*.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      - ".github/workflows/python-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv and Python 3.10
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.12.6"
+          python-version: "3.10"
+          enable-cache: false
+
+      - name: Verify lockfile
+        run: uv lock --check
+
+      - name: Synchronize quality environment
+        run: uv sync --frozen
+
+      - name: Ruff
+        run: uv run --frozen ruff check --output-format github App/PyUI/main-ui
+
+      - name: ty
+        run: uv run --frozen ty check --error-on-warning --output-format github App/PyUI/main-ui

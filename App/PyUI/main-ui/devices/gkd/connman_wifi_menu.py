@@ -1,20 +1,36 @@
-from asyncio import subprocess
-from pathlib import Path
 import configparser
+import subprocess
 import time
+from pathlib import Path
+from typing import Protocol, TypeGuard
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from devices.gkd.connman_wifi_scanner import WiFiNetwork
 from devices.utils.process_runner import ProcessRunner
 from display.display import Display
 from display.on_screen_keyboard import OnScreenKeyboard
+from menus.language.language import Language
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
-from menus.language.language import Language
+
+class CaseSensitiveRawConfigParser(configparser.RawConfigParser):
+    def optionxform(self, optionstr: str) -> str:
+        return optionstr
+
+
+class SelectableView(Protocol):
+    def get_selection(self, select_controller_inputs: list[ControllerInput]) -> Selection | None:
+        pass
+
+
+def is_selectable_view(view: object) -> TypeGuard[SelectableView]:
+    return hasattr(view, "get_selection")
+
 
 class ConnmanWifiMenu:
     def __init__(self):
@@ -31,8 +47,7 @@ class ConnmanWifiMenu:
         config_folder = Path("/storage/.cache/connman")
 
         # Build config options
-        config = configparser.RawConfigParser()
-        config.optionxform = lambda option: option
+        config = CaseSensitiveRawConfigParser()
 
         config.add_section("Settings")
         config["Settings"]["AutoConnect"] = "true"
@@ -52,11 +67,11 @@ class ConnmanWifiMenu:
                 config.write(f)
 
             PyUiLogger.get_logger().info(
-                f"Installed network '{network.ssid}' into {str(full_path)}"
+                f"Installed network '{network.ssid}' into {full_path!s}"
             )
 
         except OSError as e:
-            PyUiLogger.get_logger().error(f"Failed writing {str(full_path)}: {e}")
+            PyUiLogger.get_logger().error(f"Failed writing {full_path!s}: {e}")
 
 
     def connman_connect(self, id_str: str):
@@ -210,6 +225,8 @@ class ConnmanWifiMenu:
                 )
 
                 # Single non-blocking poll
+                if not is_selectable_view(list_view):
+                    raise RuntimeError("ViewCreator returned a non-selectable view")
                 selected = list_view.get_selection(accepted_inputs)
 
                 if selected is None:

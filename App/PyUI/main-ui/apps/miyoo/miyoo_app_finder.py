@@ -4,6 +4,7 @@ import os
 from apps.miyoo.miyoo_app_config import MiyooAppConfig
 from utils.cached_exists import CachedExists
 
+
 class MiyooAppFinder:
 
     def __init__(self, app_dir= "/mnt/SDCARD/App/"):
@@ -22,8 +23,8 @@ class MiyooAppFinder:
                     if entry.is_dir() and os.path.isfile(config_path):
                         try:
                             config = MiyooAppConfig(config_path)
+                        except (OSError, ValueError, AttributeError):
+                            config = None
+                        if config is not None:
                             app_configs.append(config)
-                        except Exception as e:
-                            # Optional: log or print error if needed
-                            continue
         return app_configs

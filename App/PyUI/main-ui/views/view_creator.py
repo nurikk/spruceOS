@@ -1,22 +1,25 @@
 
-from typing import List
+
+from collections.abc import Sequence
+
 from devices.device import Device
 from display.display import Display
 from display.render_mode import RenderMode
 from themes.theme import Theme
+from utils.logger import PyUiLogger
 from views.carousel_view import CarouselView
 from views.descriptive_list_view import DescriptiveListView
 from views.empty_view import EmptyView
 from views.full_screen_grid_view import FullScreenGridView
-from views.grid_or_list_entry import GridOrListEntry
 from views.grid_view import GridView
 from views.image_list_view import ImageListView
 from views.non_descriptive_list_view import NonDescriptiveListView
 from views.popup_text_list_view import PopupTextListView
 from views.text_list_view import TextListView
 from views.text_to_image_relationship import TextToImageRelationship
+from views.view import SelectableView, ViewOption
 from views.view_type import ViewType
-from utils.logger import PyUiLogger
+
 
 class ViewCreator:
 
@@ -26,12 +29,12 @@ class ViewCreator:
 
     @staticmethod
     def create_view(view_type: ViewType,
-                    options: List[GridOrListEntry],
-                    top_bar_text,
-                    selected_index: int = None,
-                    carousel_cols=None,
-                    cols=None,
-                    rows=None,
+                    options: Sequence[ViewOption],
+                    top_bar_text: str,
+                    selected_index: int | None = None,
+                    carousel_cols: int | None = None,
+                    cols: int | None = None,
+                    rows: int | None = None,
                     use_mutli_row_grid_select_as_backup_for_single_row_grid_select=False,
                     hide_grid_bg=False,
                     show_grid_text=True,
@@ -51,20 +54,24 @@ class ViewCreator:
                     full_screen_grid_resize_type=None,
                     full_screen_grid_render_text_overlay=None,
                     image_resize_height_multiplier=None,
-                    carousel_x_pad = None,
-                    carousel_x_offset = None,
-                    carousel_fixed_width = None,
-                    carousel_fixed_selected_width = None,
-                    carousel_additional_y_offset = None,
-                    carousel_selected_offset = None,
+                    carousel_x_pad=None,
+                    carousel_x_offset=None,
+                    carousel_fixed_width=None,
+                    carousel_fixed_selected_width=None,
+                    carousel_additional_y_offset=None,
+                    carousel_selected_offset=None,
                     carousel_use_selected_image_in_animation=None,
                     carousel_resize_type=None,
                     grid_view_wrap_around_single_row=None,
                     icon_and_desc_use_image_in_place_of_icon=None,
-                    veritcal_carousel=None) -> object:
+                    veritcal_carousel=None) -> SelectableView:
         
         if(len(options) == 0):
             return EmptyView()
+
+        if selected_index is None:
+            selected_index = 0
+
 
         if(ViewType.POPUP == view_type and not Device.get_device().supports_popup_menu()):
             view_type = ViewType.TEXT_ONLY
@@ -178,6 +185,8 @@ class ViewCreator:
                 )
 
             case ViewType.GRID:
+                if cols is None or rows is None:
+                    raise ValueError("GRID requires rows and cols")
                 if(hide_grid_bg):
                     grid_selected_bg = None
                     grid_unselected_bg = None
@@ -205,6 +214,8 @@ class ViewCreator:
                 )
 
             case ViewType.FULLSCREEN_GRID:
+                if cols is None or rows is None:
+                    raise ValueError("FULLSCREEN_GRID requires rows and cols")
                 if(hide_grid_bg):
                     grid_selected_bg = None
                     grid_unselected_bg = None
@@ -226,6 +237,8 @@ class ViewCreator:
                     image_resize_height_multiplier=image_resize_height_multiplier
                 )
             case ViewType.CAROUSEL:
+                if carousel_cols is None:
+                    raise ValueError("CAROUSEL requires carousel_cols")
                 return CarouselView(
                     top_bar_text=top_bar_text,
                     options=options,
@@ -251,3 +264,4 @@ class ViewCreator:
 
             case _:
                 PyUiLogger.get_logger().error(f"Error: unrecognized view_type {view_type}")
+                raise ValueError(f"Unrecognized view type: {view_type}")

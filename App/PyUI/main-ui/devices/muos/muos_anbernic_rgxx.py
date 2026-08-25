@@ -1,8 +1,12 @@
 import threading
+
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
-from controller.key_watcher_controller import DictKeyMappingProvider, KeyWatcherController
+from controller.key_watcher_controller import (
+    DictKeyMappingProvider,
+    KeyWatcherController,
+)
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
@@ -12,6 +16,7 @@ from utils import throttle
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+
 
 class MuosAnbernicRGXX(MuosDevice):
 
@@ -101,7 +106,7 @@ class MuosAnbernicRGXX(MuosDevice):
             with open("/sys/class/power_supply/axp2202-battery/hallkey", "r") as f:
                 value = f.read().strip()
                 return "0" == value 
-        except (FileNotFoundError, IOError) as e:
+        except (OSError, FileNotFoundError):
             return False
 
     @throttle.limit_refresh(5)
@@ -121,10 +126,10 @@ class MuosAnbernicRGXX(MuosDevice):
             return None
         
     def capture_framebuffer(self):
-        ProcessRunner.run(["dd", "if=/dev/fb0", f"of=/tmp/fb_backup.raw", "bs=4096"])
+        ProcessRunner.run(["dd", "if=/dev/fb0", "of=/tmp/fb_backup.raw", "bs=4096"])
 
     def restore_framebuffer(self):
-        ProcessRunner.run(["dd", f"if=/tmp/fb_backup.raw", "of=/dev/fb0", "bs=4096"])
+        ProcessRunner.run(["dd", "if=/tmp/fb_backup.raw", "of=/dev/fb0", "bs=4096"])
 
     def clear_framebuffer(self):
         ProcessRunner.run(["dd", "if=/dev/zero", "of=/dev/fb0", "bs=4096"])

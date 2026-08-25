@@ -1,5 +1,6 @@
 from enum import Enum, auto
 
+
 class FontPurpose(Enum):
     TOP_BAR_TEXT = auto()
     BATTERY_PERCENT = auto()

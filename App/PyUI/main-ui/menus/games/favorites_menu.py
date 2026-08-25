@@ -6,16 +6,17 @@ from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.language.language import Language
 from utils.consts import FAVORITES
 from views.grid_or_list_entry import GridOrListEntry
-from menus.language.language import Language
 from views.rom_grid_or_list_entry import RomGridOrListEntry
+
 
 class FavoritesMenu(RomsMenuCommon):
     def __init__(self):
         super().__init__()
 
-    def _get_rom_list(self) -> list[GridOrListEntry]:
+    def _get_rom_list(self) -> list[GridOrListEntry | RomGridOrListEntry]:
         rom_list = []
         favorites : list[RomInfo] = FavoritesManager.get_favorites()
         get_image_path_fn = get_rom_select_options_builder().get_image_path

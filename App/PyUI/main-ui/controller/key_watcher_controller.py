@@ -1,12 +1,11 @@
 
 
-from collections import deque
 import errno
 import os
 import struct
 import threading
 import time
-from typing import OrderedDict
+from collections import OrderedDict, deque
 
 from controller.controller_interface import ControllerInterface
 from controller.key_state import KeyState
@@ -66,12 +65,7 @@ class KeyWatcherController(ControllerInterface):
     def still_held_down(self):
         
         with self.lock:
-            if(self.last_held_input is None):
-                return False
-            elif(self.last_held_input in self.held_controller_inputs):
-                return True
-            else:
-                return False
+            return self.last_held_input in self.held_controller_inputs
 
 
     def last_input(self):
@@ -143,7 +137,7 @@ class KeyWatcherController(ControllerInterface):
                     logger.error("Short read: got %d bytes, expected %d", len(data), self.event_size)
                     continue
 
-                tv_sec, tv_usec, event_type, code, value = struct.unpack(self.event_format, data)
+                _, _, event_type, code, value = struct.unpack(self.event_format, data)
 
                 key_event = KeyEvent(event_type, code, value)
 
@@ -166,34 +160,28 @@ class KeyWatcherController(ControllerInterface):
                     #logger.error("No mapping for event: %s", key_event)
                     pass
 
-            except Exception as e:
-                logger.exception("Error processing input: %s", e)
+            except Exception:
+                logger.exception("Error processing input")
 
     def key_change(self, controller_input, direction):
         if not self.print_key_changes:
             return
         # Check if the event matches the current held state
-        if direction == "PRESS" and controller_input not in self.held_controller_inputs:
-            print(f"KEY,{controller_input},{direction}")
-        elif direction == "RELEASE" and controller_input in self.held_controller_inputs:
+        if direction == "PRESS" and controller_input not in self.held_controller_inputs or direction == "RELEASE" and controller_input in self.held_controller_inputs:
             print(f"KEY,{controller_input},{direction}")
 
-    def get_input(self, timeoutInMilliseconds):
-        deadline = time.monotonic() + timeoutInMilliseconds / 1000.0
+    def get_input(self, timeout: float):
+        deadline = time.monotonic() + timeout / 1000.0
         with self.input_condition:
             while True:
-                # First, check the event queue
                 if self.input_queue:
                     value = self.input_queue.popleft()
                     self.last_held_input = value
                     return value
-
-                # Fallback: return the first currently held key
                 if self.held_controller_inputs:
                     value = next(iter(self.held_controller_inputs))
                     self.last_held_input = value
                     return value
-
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     self.last_held_input = None

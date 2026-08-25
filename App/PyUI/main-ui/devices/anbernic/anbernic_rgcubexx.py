@@ -1,5 +1,5 @@
+
 from devices.anbernic.anbernic_xx_common import AnbernicXXCommon
-import os
 
 
 class AnbernicRGCubeXX(AnbernicXXCommon):

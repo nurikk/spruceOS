@@ -1,6 +1,7 @@
 import queue
 import threading
 import time
+from typing import ClassVar
 
 from utils.logger import PyUiLogger
 
@@ -34,7 +35,7 @@ class RomListVerifier:
 
     _state_lock = threading.Lock()
     _generation = 0
-    _queued = set()
+    _queued: ClassVar[set] = set()
 
     @classmethod
     def generation(cls):
@@ -75,7 +76,8 @@ class RomListVerifier:
 
             try:
                 changed = verify()
-            except Exception as e:
+            # Scheduled verifier callbacks are arbitrary worker boundaries.
+            except Exception as e:  # noqa: BLE001
                 PyUiLogger.get_logger().error(f"Error verifying rom list for '{key}': {e}")
 
             with cls._state_lock:

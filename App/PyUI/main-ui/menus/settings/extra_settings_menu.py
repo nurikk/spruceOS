@@ -7,14 +7,16 @@ from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.animation_settings_menu import AnimationSettingsMenu
-from menus.settings.cfw_system_settings_menu_for_category import CfwSystemSettingsMenuForCategory
+from menus.settings.cfw_system_settings_menu_for_category import (
+    CfwSystemSettingsMenuForCategory,
+)
 from menus.settings.controller_settings_menu import ControllerSettingsMenu
 from menus.settings.display_settings_menu import DisplaySettingsMenu
 from menus.settings.game_art_display_settings_menu import GameArtDisplaySettingsMenu
 from menus.settings.game_select_settings_menu import GameSelectSettingsMenu
 from menus.settings.game_switcher_settings_menu import GameSwitcherSettingsMenu
-from menus.settings.language_menu import LanguageMenu
 from menus.settings.game_system_select_settings_menu import GameSystemSelectSettingsMenu
+from menus.settings.language_menu import LanguageMenu
 from menus.settings.time_settings_menu import TimeSettingsMenu
 from utils.cfw_system_config import CfwSystemConfig
 from utils.py_ui_config import PyUiConfig
@@ -35,14 +37,12 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
             TimeSettingsMenu().show_menu()
 
     def launch_game_system_select_settings(self,input):
-        if(ControllerInput.A == input):
-            if(GameSystemSelectSettingsMenu().show_menu()):
+        if ControllerInput.A == input and GameSystemSelectSettingsMenu().show_menu():
                 self.theme_changed = True
                 self.theme_ever_changed = True
 
     def launch_game_select_settings(self,input):
-        if(ControllerInput.A == input):
-            if(GameSelectSettingsMenu().show_menu()):
+        if ControllerInput.A == input and GameSelectSettingsMenu().show_menu():
                 self.theme_changed = True
                 self.theme_ever_changed = True
 
@@ -218,7 +218,7 @@ class ExtraSettingsMenu(settings_menu.SettingsMenu):
         for category in CfwSystemConfig.get_categories():
             menu_options = CfwSystemConfig.get_menu_options(category=category)
             contains_entry_for_device = False
-            for name, option in menu_options.items():
+            for option in menu_options.values():
                 devices = option.get('devices')
                 supported_device = Device.supports_device(devices)
                 if(supported_device):

@@ -4,7 +4,8 @@ import os
 from menus.language.language import Language
 from utils.logger import PyUiLogger
 
-class FileBasedGameSystemConfig():
+
+class FileBasedGameSystemConfig:
     def __init__(self, system_name, emu_folder = None):
         self.system_name = system_name
         self.emu_folder = emu_folder

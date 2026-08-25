@@ -1,5 +1,6 @@
 
 from pathlib import Path
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
@@ -8,10 +9,10 @@ from menus.games.collections_menu import CollectionsMenu
 from menus.games.favorites_menu import FavoritesMenu
 from menus.games.game_system_select_menu import GameSystemSelectMenu
 from menus.games.just_games_menu import JustGamesMenu
+from menus.games.recents_menu import RecentsMenu
 from menus.language.language import Language
 from menus.main_menu_popup import MainMenuPopup
 from menus.settings.basic_settings_menu import BasicSettingsMenu
-from menus.games.recents_menu import RecentsMenu
 from themes.theme import Theme
 from utils.logger import PyUiLogger
 from utils.py_ui_state import PyUiState
@@ -133,32 +134,32 @@ class MainMenu:
 
     def launch_selection(self, selection):
         if("Game" == selection):
-            PyUiLogger.get_logger().info(f"Launching Game Menu")
+            PyUiLogger.get_logger().info("Launching Game Menu")
             PyUiState.set_last_main_menu_selection("Game")
             self.system_select_menu.run_system_selection()
             PyUiState.set_last_main_menu_selection(None)
         elif("App" == selection):
-            PyUiLogger.get_logger().info(f"Launching App Menu")
+            PyUiLogger.get_logger().info("Launching App Menu")
             PyUiState.set_last_main_menu_selection("App")
             self.app_menu.run_app_selection()
             PyUiState.set_last_main_menu_selection(None)
         elif("Favorite" == selection):
-            PyUiLogger.get_logger().info(f"Launching Favorite Menu")
+            PyUiLogger.get_logger().info("Launching Favorite Menu")
             PyUiState.set_last_main_menu_selection("Favorite")
             self.favorites_menu.run_rom_selection()
             PyUiState.set_last_main_menu_selection(None)
         elif("Collection" == selection):
-            PyUiLogger.get_logger().info(f"Launching Collection Menu")
+            PyUiLogger.get_logger().info("Launching Collection Menu")
             PyUiState.set_last_main_menu_selection("Collection")
             self.collections_menu.run_rom_selection()
             PyUiState.set_last_main_menu_selection(None)
         elif("Recent" == selection):
-            PyUiLogger.get_logger().info(f"Launching Recent Menu")
+            PyUiLogger.get_logger().info("Launching Recent Menu")
             PyUiState.set_last_main_menu_selection("Recent")
             self.recents_menu.run_rom_selection()
             PyUiState.set_last_main_menu_selection(None)
         elif("Setting" == selection):
-            PyUiLogger.get_logger().info(f"Launching Setting Menu")
+            PyUiLogger.get_logger().info("Launching Setting Menu")
             # Don't save state for settings
             self.settings_menu.show_menu()
 
@@ -240,7 +241,7 @@ class MainMenu:
                     if(ControllerInput.A == selected.get_input()): 
                         self.launch_selection(selected.get_selection().get_value())
                     elif(ControllerInput.MENU == selected.get_input()):
-                        PyUiLogger.get_logger().info(f"Launching Main Menu Popup")  
+                        PyUiLogger.get_logger().info("Launching Main Menu Popup")
                         self.popup_menu.run_popup_menu_selection()
 
                     if(selected.get_input() is not None):

@@ -1,26 +1,29 @@
-from pathlib import Path
-import os
 import subprocess
 import threading
+from pathlib import Path
+
 from audio.audio_player_delegate_sdl2 import AudioPlayerDelegateSdl2
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
-from controller.key_watcher_controller import DictKeyMappingProvider, KeyWatcherController
+from controller.key_watcher_controller import (
+    DictKeyMappingProvider,
+    KeyWatcherController,
+)
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
-from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
-from devices.gkd.gkd_device import GKDDevice
-from devices.gkd.connman_wifi_scanner import ConnmanWiFiScanner
 from devices.gkd.connman_wifi_menu import ConnmanWifiMenu
-from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBinaryHelper
+from devices.gkd.connman_wifi_scanner import ConnmanWiFiScanner
+from devices.gkd.gkd_device import GKDDevice
+from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
+from devices.std_in_based_send_event_binary_helper import (
+    StdInBasedSendEventBinaryHelper,
+)
 from devices.utils.file_watcher import FileWatcher
-from devices.utils.process_runner import ProcessRunner
 from menus.settings.timezone_menu import TimezoneMenu
 from utils import throttle
-
 from utils.ffmpeg_image_utils import FfmpegImageUtils
-from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+
 
 class GKDPixel2(GKDDevice):
     def __init__(self, device_name, main_ui_mode):
@@ -168,7 +171,7 @@ class GKDPixel2(GKDDevice):
         with open("/storage/.cache/timezone", "w") as f:
             f.write(f"TIMEZONE={timezone}\n")
 
-        os.system("systemctl restart tz-data.service")
+        subprocess.run(["systemctl", "restart", "tz-data.service"], check=False)
 
     def might_require_surface_format_conversion(self):
         return True # RA save state images don't seem to load w/o conversion?

@@ -4,13 +4,13 @@ from display.display import Display
 from display.font_purpose import FontPurpose
 
 
-class TextUtils():
-    def scroll_string(text, amt, text_available_width):
+class TextUtils:
+    def scroll_string(text: str, amt: int, text_available_width: int) -> str:
         if not text:
             return text
-        space_width, char_height = Display.get_space_dimensions()
+        space_width, _ = Display.get_space_dimensions()
 
-        text_width, char_height = Display.get_text_dimensions(
+        text_width, _ = Display.get_text_dimensions(
             FontPurpose.LIST, text)
         spaces_to_add = ((text_available_width - text_width) // space_width)
         spaces_to_add = max(spaces_to_add, 8)

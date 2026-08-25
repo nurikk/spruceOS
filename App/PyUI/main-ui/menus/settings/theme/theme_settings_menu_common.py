@@ -1,8 +1,9 @@
 
 
-from menus.language.language import Language
 from abc import abstractmethod
+
 from controller.controller_inputs import ControllerInput
+from menus.language.language import Language
 from menus.settings.settings_menu import SettingsMenu
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
@@ -39,6 +40,8 @@ class ThemeSettingsMenuCommon(SettingsMenu):
                     selected_index=selected.get_index())
                 self.theme_changed = False
             else:
+                if list_view is None:
+                    raise RuntimeError("Theme settings view was not created")
                 list_view.set_options(option_list)
 
             control_options = [ControllerInput.A, ControllerInput.DPAD_LEFT, ControllerInput.DPAD_RIGHT,

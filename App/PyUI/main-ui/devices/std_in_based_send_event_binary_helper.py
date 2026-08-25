@@ -17,7 +17,7 @@ class StdInBasedSendEventBinaryHelper:
                 check=False,
                 timeout=5,
             )
-        except Exception as e:
+        except (OSError, subprocess.TimeoutExpired) as e:
             PyUiLogger.get_logger().exception(
                 f"Failed to call sendevent : {e}"
             )

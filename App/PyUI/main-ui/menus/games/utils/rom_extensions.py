@@ -1,7 +1,10 @@
+from typing import ClassVar
+
+
 class RomFolders:
     """Mapping of folder names to expected ROM file extensions."""
 
-    FOLDER_TO_EXTENSIONS = {
+    FOLDER_TO_EXTENSIONS: ClassVar[dict] = {
         "Amstrad": [".dsk", ".amstrad"],
         "Arcade": [".zip", ".7z"],
         "Atari 2600": [".a26", ".bin"],

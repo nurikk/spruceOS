@@ -1,12 +1,29 @@
-from abc import ABC, abstractmethod
 import subprocess
+from abc import ABC, abstractmethod
 
+from controller.controller_inputs import ControllerInput
+from controller.controller_interface import ControllerInterface
 from devices.miyoo.device_user_config import DeviceUserConfig
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from utils.image_utils import ImageUtils
 
+
 class AbstractDevice(ABC):
+
+    system_config: DeviceUserConfig
+
+    def uses_deinit_v2(self):
+        raise NotImplementedError
+
+    def set_cpu_low_power(self):
+        raise NotImplementedError
+
+    def set_cpu_normal(self):
+        raise NotImplementedError
+
+    def get_charge_status(self):
+        raise NotImplementedError
  
     @abstractmethod
     def screen_width(self):
@@ -51,17 +68,43 @@ class AbstractDevice(ABC):
     @abstractmethod
     def get_app_finder(self):
         pass
-    
+
+
     @abstractmethod
-    def get_wifi_status(self):
+    def get_controller_interface(self) -> ControllerInterface:
         pass
     
     @abstractmethod
     def get_wifi_status(self):
         pass
 
+
+    def wifi_error_detected(self) -> None:
+        raise NotImplementedError
+
+    def fix_sleep_sound_bug(self) -> None:
+        pass
+
+    def set_wifi_power(self, value: int) -> None:
+        raise NotImplementedError
+
+    def get_running_processes(self) -> subprocess.CompletedProcess[str]:
+        raise NotImplementedError
+
+    def stop_wifi_services(self) -> None:
+        raise NotImplementedError
+
+    def start_wifi_services(self, foreground_call: bool = False) -> None:
+        raise NotImplementedError
+
+    def stop_network_services(self) -> None:
+        raise NotImplementedError
+
+    def start_network_services(self) -> None:
+        raise NotImplementedError
+
     @abstractmethod
-    def is_wifi_enabled(self):
+    def is_wifi_enabled(self) -> bool:
         pass
 
     @abstractmethod
@@ -89,7 +132,7 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
-    def run_game(self, rom_info) -> subprocess.Popen:
+    def run_game(self, rom_info: RomInfo) -> subprocess.Popen[bytes] | None:
         pass
 
     @abstractmethod
@@ -109,7 +152,7 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
-    def special_input(self, key_code, length_in_seconds):   
+    def special_input(self, controller_input: ControllerInput, length_in_seconds: float) -> None:
         pass
 
     @abstractmethod
@@ -232,25 +275,20 @@ class AbstractDevice(ABC):
     def get_ip_addr_text(self):
         pass
     
-    @staticmethod  
-    def launch_stock_os_menu(self):
-        pass
-    
-    @staticmethod  
-    def supports_analog_calibration(self):
-        pass
-        
-    @staticmethod  
-    def supports_image_resizing(self):
+    def launch_stock_os_menu(self) -> None:
         pass
 
-    @staticmethod  
-    def calibrate_sticks(self):
+    def supports_analog_calibration(self) -> bool:
+        return False
+
+    def supports_image_resizing(self) -> bool:
+        return False
+
+    def calibrate_sticks(self) -> None:
         pass
-    
-    @staticmethod  
-    def get_state_path(self):
-        pass
+
+    def get_state_path(self) -> str:
+        raise NotImplementedError
 
     @abstractmethod
     def remap_buttons(self):
@@ -393,8 +431,12 @@ class AbstractDevice(ABC):
         pass
 
     @abstractmethod
-    def get_device_name(self):
+    def get_device_name(self) -> str:
         pass
+
+
+    def get_device_names(self) -> list[str]:
+        return [self.get_device_name()]
 
     @abstractmethod
     def supports_qoi(self):
@@ -460,3 +502,26 @@ class AbstractDevice(ABC):
     @abstractmethod
     def get_saves_dir(self):
         pass
+    def supports_wifi(self) -> bool:
+        raise NotImplementedError
+
+    def supports_volume(self) -> bool:
+        raise NotImplementedError
+
+    def restore_saved_timezone(self) -> None:
+        raise NotImplementedError
+
+    def wifi_connect(self, ssid: str, password: str | None) -> None:
+        raise NotImplementedError
+
+    def capture_framebuffer(self) -> None:
+        raise NotImplementedError
+
+    def restore_framebuffer(self) -> None:
+        raise NotImplementedError
+
+    def get_roms_dir(self) -> str:
+        raise NotImplementedError
+
+    def get_game_system_utils(self):
+        raise NotImplementedError

@@ -1,5 +1,5 @@
 class IconSearcher:
-    __slots__ = ("rom_info", "get_icon_func")
+    __slots__ = ("get_icon_func", "rom_info")
 
     def __init__(self, rom_info, get_icon_func):
         self.rom_info = rom_info

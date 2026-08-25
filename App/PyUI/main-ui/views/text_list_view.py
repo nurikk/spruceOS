@@ -1,20 +1,22 @@
 import time
-from typing import List
+from collections.abc import Sequence
+
 from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from themes.theme import Theme
-from views.grid_or_list_entry import GridOrListEntry
 from views.non_descriptive_list_view import NonDescriptiveListView
+from views.view import ViewOption
+
 
 class TextListView(NonDescriptiveListView):
     SHOW_ICONS = True
     DONT_SHOW_ICONS = False
 
-    def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry], 
-                 selected_index : int, show_icons : bool, image_render_mode: RenderMode, selected_bg = None, usable_height = None,
-                 allow_scrolling=False):
+    def __init__(self, top_bar_text: str,
+                 options: Sequence[ViewOption],
+                 selected_index: int, show_icons: bool, image_render_mode: RenderMode, selected_bg: str | None = None, usable_height: int | None = None,
+                 allow_scrolling: bool = False):
         super().__init__(top_bar_text=top_bar_text,
                          options=options,
                          selected_index=selected_index,
@@ -60,7 +62,7 @@ class TextListView(NonDescriptiveListView):
                 color = Theme.text_color(FontPurpose.LIST)
 
             if(self.use_icons_to_calculate_line_height and imageTextPair.get_icon() is not None):
-                icon_width, icon_height = Display.render_image(imageTextPair.get_icon(),x_value, y_value)
+                icon_width, _ = Display.render_image(imageTextPair.get_icon(),x_value, y_value)
                 x_value += icon_width
             else:
                 pass

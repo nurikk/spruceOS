@@ -1,14 +1,14 @@
 
-import json
 import subprocess
+
 from devices.charge.charge_status import ChargeStatus
 from utils import throttle
 
 
-class OgMiniMethods():
+class OgMiniMethods:
     
-    @throttle.limit_refresh(5)
     @staticmethod
+    @throttle.limit_static_refresh(5)
     def get_charge_status():
         try:
             # Read GPIO 59 value
@@ -21,12 +21,12 @@ class OgMiniMethods():
                 return ChargeStatus.DISCONNECTED
             else:
                 return ChargeStatus.CHARGING
-        except Exception:
+        except (OSError, ValueError):
             return ChargeStatus.DISCONNECTED
 
 
-    @throttle.limit_refresh(15)
     @staticmethod
+    @throttle.limit_static_refresh(15)
     def get_battery_percent():
         try:
             result = subprocess.run(
@@ -34,9 +34,10 @@ class OgMiniMethods():
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 text=True,
-                timeout=2
+                timeout=2,
+                check=False,
             )
             value = int(result.stdout.strip())
             return value
-        except Exception:
+        except (OSError, subprocess.TimeoutExpired, ValueError):
             return 0

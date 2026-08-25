@@ -1,20 +1,19 @@
-from collections import defaultdict
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import List
+from collections import defaultdict
+from pathlib import Path
 
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
-
 from display.display import Display
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
+
 
 class OptionSelectUI:
 
@@ -47,8 +46,8 @@ class OptionSelectUI:
         try:
             with result_file.open("w", encoding="utf-8") as f:
                 f.write(result)
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"Error writing result to file: {e}")
+        except (OSError, UnicodeError) as error:
+            PyUiLogger.get_logger().error(f"Could not write result to file: {error}")
 
     @staticmethod
     def _make_option_list_from_menu(menu_dict, folder, is_root, exit_after_running, view_type, execute_immediately=False, descriptions=None):
@@ -58,7 +57,7 @@ class OptionSelectUI:
         def run_action(val):
             if exit_after_running:
                 Display.deinit_display()
-                subprocess.run(val, shell=True)
+                subprocess.run(val, shell=True, check=False)
                 sys.exit(0)
             elif execute_immediately:
                 Display.display_message(f"Executing: {val}")
@@ -170,7 +169,7 @@ class OptionSelectUI:
                 if isinstance(val, str):
                     if exit_after_running:
                         Display.deinit_display()
-                        subprocess.run(val, shell=True)
+                        subprocess.run(val, shell=True, check=False)
                         sys.exit(0)
                     elif execute_immediately:
                         Display.display_message(f"Executing: {val}")
@@ -194,7 +193,7 @@ class OptionSelectUI:
                         return result
 
     @staticmethod
-    def get_top_level_options_from_json(json_path: str | Path, view_type, exit_after_running=False, execute_immediately=False) -> List[GridOrListEntry]:
+    def get_top_level_options_from_json(json_path: str | Path, view_type, exit_after_running=False, execute_immediately=False) -> list[GridOrListEntry]:
         """
         Reads JSON, returns top-level GridOrListEntry list with .value lambdas.
         """
@@ -218,7 +217,7 @@ class OptionSelectUI:
         )
 
     @staticmethod
-    def display_menu_ui(title, menu_dict, folder, exit_after_running, view_type):
+    def display_menu_ui(title, menu_dict, folder, exit_after_running, view_type, descriptions=None):
         """
         Show menu starting from menu_dict.
         """
@@ -228,7 +227,8 @@ class OptionSelectUI:
             folder,
             exit_after_running,
             view_type=view_type,
-            is_root=False
+            is_root=False,
+            descriptions=descriptions
         )
 
     @staticmethod
@@ -239,7 +239,7 @@ class OptionSelectUI:
         with open(input_json, "r", encoding="utf-8") as f:
             data = json.load(f)
 
-        descriptions = data.get("descriptions", {})
+
         root_dict = OptionSelectUI._build_tree_from_flat_map(data)
         folder = str(Path(input_json).parent)
 
@@ -248,7 +248,8 @@ class OptionSelectUI:
             root_dict,
             folder,
             exit_after_running=exit_after_running,
-            view_type=ViewType.TEXT_AND_IMAGE
+            view_type=ViewType.TEXT_AND_IMAGE,
+            descriptions=data.get("descriptions", {})
         )
 
         if result is None:

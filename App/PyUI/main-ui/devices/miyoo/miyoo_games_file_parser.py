@@ -4,6 +4,7 @@ import os
 from games.utils.game_entry import GameEntry
 from utils.logger import PyUiLogger
 
+
 class MiyooGamesFileParser:
 
     def __init__(self, default_dir = "/mnt/SDCARD/Roms/"):
@@ -35,6 +36,6 @@ class MiyooGamesFileParser:
                                 entries.append(entry)
                         except (json.JSONDecodeError, UnicodeDecodeError) as e:
                             PyUiLogger.get_logger().error(f"Error parsing line: {line}\n{e}")
-        except (FileNotFoundError, IOError) as e:
+        except (OSError, FileNotFoundError) as e:
             PyUiLogger.get_logger().error(f"Could not read favorites file: {e}")
         return entries

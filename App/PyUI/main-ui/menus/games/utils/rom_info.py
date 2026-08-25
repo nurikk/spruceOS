@@ -1,7 +1,6 @@
 
 
 from dataclasses import dataclass
-import os
 
 from games.utils.game_system import GameSystem
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
@@ -9,7 +8,7 @@ from menus.games.utils.rom_file_name_utils import RomFileNameUtils
 
 @dataclass
 class RomInfo:
-    __slots__ = ("game_system", "rom_file_path", "is_collection", "display_name")
+    __slots__ = ("display_name", "game_system", "is_collection", "rom_file_path")
     
     game_system: "GameSystem"
     rom_file_path: str

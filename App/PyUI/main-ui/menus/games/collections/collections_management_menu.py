@@ -1,19 +1,19 @@
 
 
 import os
+
 from controller.controller_inputs import ControllerInput
 from menus.games.collections.collections_add_menu import CollectionsAddMenu
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.rom_info import RomInfo
+from menus.language.language import Language
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
 
-from menus.language.language import Language
-
-class CollectionsManagementMenu():
+class CollectionsManagementMenu:
     def __init__(self, rom_info : RomInfo):
         self.rom_info = rom_info
 
@@ -64,6 +64,8 @@ class CollectionsManagementMenu():
                     selected_index=selected.get_index())
                 refresh = False
             else:
+                if list_view is None:
+                    raise RuntimeError("Collection view was not created")
                 list_view.set_options(option_list)
     
             control_options = [ControllerInput.A]

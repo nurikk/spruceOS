@@ -1,10 +1,10 @@
-
-from dataclasses import dataclass
 import json
 import os
 import tempfile
 import threading
-from typing import List
+from dataclasses import dataclass
+from typing import ClassVar
+
 from devices.device import Device
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.roms_list_manager import RomsListEntry
@@ -14,13 +14,13 @@ from utils.logger import PyUiLogger
 @dataclass
 class CollectionEntry:
     collection_name: str
-    game_list: List[RomsListEntry] 
+    game_list: list[RomsListEntry]
     def __init__(self, collection_name, game_list):
         self.collection_name = collection_name
         self.game_list = game_list
         
 class CollectionsManager:
-    _collections: List[CollectionEntry] = []
+    _collections: ClassVar[list[CollectionEntry]] = []
     _collections_file_name = "collections.json"
     _init_event = threading.Event()  # signals when initialize() has been called
 
@@ -41,16 +41,16 @@ class CollectionsManager:
         return RomsListEntry(rom_info.rom_file_path, rom_info.game_system.system_name)
 
     @classmethod
-    def load_entries_as_rom_info(cls, game_list) -> List['RomInfo']:
+    def load_entries_as_rom_info(cls, game_list) -> list['RomInfo']:
         cls._wait_for_init()
-        rom_info_list: List['RomInfo'] = []
+        rom_info_list: list[RomInfo] = []
 
         for entry in game_list:
             try:
                 game_system = cls._game_system_utils.get_game_system_by_name(entry.game_system_name)
                 if game_system is not None:
                     rom_info_list.append(RomInfo(game_system, entry.rom_file_path))
-            except Exception as e:
+            except (OSError, ValueError, KeyError, TypeError) as e:
                 PyUiLogger.get_logger().error(
                     f"Unable to load config for {entry.game_system_name} so skipping entry {e}"
                 )
@@ -106,7 +106,7 @@ class CollectionsManager:
                             for game in coll["game_list"]
                         ]
                         cls._collections.append(CollectionEntry(coll["collection_name"], game_list))
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, KeyError, TypeError) as e:
             PyUiLogger.get_logger().error(f"Failed to load collections file: {e}")
             cls._collections = []
 
@@ -157,7 +157,7 @@ class CollectionsManager:
                     os.close(dir_fd)
             except OSError:
                 pass
-        except Exception as e:
+        except (OSError, TypeError) as e:
             PyUiLogger.get_logger().error(f"Failed to save collections file: {e}")
         finally:
             if tempname is not None:
@@ -230,7 +230,7 @@ class CollectionsManager:
         return []
     
     @classmethod
-    def get_collections_containing_rom(cls, rom_file_path: str) -> List[str]:
+    def get_collections_containing_rom(cls, rom_file_path: str) -> list[str]:
         cls._wait_for_init()
         matching_collections = []
         for coll in cls._collections:
@@ -239,7 +239,7 @@ class CollectionsManager:
         return matching_collections
     
     @classmethod
-    def get_collections_not_containing_rom(cls, rom_file_path: str) -> List[str]:
+    def get_collections_not_containing_rom(cls, rom_file_path: str) -> list[str]:
         cls._wait_for_init()
         matching_collections = []
         for coll in cls._collections:

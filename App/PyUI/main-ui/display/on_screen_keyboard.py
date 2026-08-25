@@ -52,7 +52,7 @@ class OnScreenKeyboard:
             next_y = Display.get_top_bar_height()
             entry_bar_text_x_offset = 10 #TODO get somewhere better
             if(title_text is not None):
-                title_w, title_h = Display.render_text(text=title_text,
+                _, title_h = Display.render_text(text=title_text,
                     x = entry_bar_text_x_offset,
                     y = next_y, 
                     purpose = FontPurpose.ON_SCREEN_KEYBOARD, 
@@ -60,7 +60,7 @@ class OnScreenKeyboard:
                     render_mode = RenderMode.TOP_LEFT_ALIGNED)
                 next_y += title_h
 
-            entry_bar_w, entry_bar_h = Display.render_image(
+            _, entry_bar_h = Display.render_image(
                 image_path = Theme.keyboard_entry_bg(),
                 x = 0,
                 y = next_y, 

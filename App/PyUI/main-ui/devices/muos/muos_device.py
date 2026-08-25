@@ -1,32 +1,30 @@
 import json
-from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
+
 from apps.muos.muos_app_finder import MuosAppFinder
 from controller.controller_inputs import ControllerInput
 from devices.charge.charge_status import ChargeStatus
-import os
 from devices.device_common import DeviceCommon
-from devices.miyoo.device_user_config import DeviceUserConfig
+from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
 from games.utils.device_specific.muos_game_system_utils import MuosGameSystemUtils
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
+from menus.language.language import Language
 from menus.settings.button_remapper import ButtonRemapper
 from utils import throttle
-from utils.config_copier import ConfigCopier
 from utils.logger import PyUiLogger
-
-from devices.device_common import DeviceCommon
 from views.grid_or_list_entry import GridOrListEntry
 
 
-from menus.language.language import Language
-
 class MuosDevice(DeviceCommon):
+    miyoo_games_file_parser: MiyooGamesFileParser
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
         self.muos_systems = self.load_assign_json()
@@ -94,12 +92,12 @@ class MuosDevice(DeviceCommon):
 
     def run_cmd(self, args, dir = None, is_power_cmd = False):
         PyUiLogger.get_logger().debug(f"About to launch app {args} from dir {dir}")
-        subprocess.run(args, cwd = dir)
+        subprocess.run(args, cwd = dir, check=False)
     
     def run_app(self, folder,launch):
         directory = os.path.dirname(launch)
         PyUiLogger.get_logger().debug(f"About to launch app {launch} from dir {directory}")
-        subprocess.run([launch], cwd = directory)
+        subprocess.run([launch], cwd = directory, check=False)
 
     
     def map_digital_input(self, sdl_input):
@@ -177,7 +175,7 @@ class MuosDevice(DeviceCommon):
             with open(location, "r") as f:
                 return int(f.read().strip())
 
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger.get_logger().error(f"Error executing to get value from {file_path} so returning 0s : {e}")
         
         return 0
@@ -188,7 +186,7 @@ class MuosDevice(DeviceCommon):
             with open(file_path, "r") as f:
                 return f.read().strip()
             
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Error reading value from {file_path} so returning 0s : {e}")
         
         return 0
@@ -203,7 +201,7 @@ class MuosDevice(DeviceCommon):
             else:
                 return ChargeStatus.DISCONNECTED
                 
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger.get_logger().error(f"Error reading battery percentage : {e}")
         
         return ChargeStatus.DISCONNECTED

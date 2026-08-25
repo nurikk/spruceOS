@@ -1,4 +1,5 @@
 from abc import abstractmethod
+from collections.abc import Sequence
 
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
@@ -7,14 +8,18 @@ from display.display import Display
 from themes.theme import Theme
 from views.selection import Selection
 from views.text_utils import TextUtils
-from views.view import View
+from views.view import View, ViewOption
 
 
 class ListView(View):
-    def __init__(self):
+    def __init__(self, top_bar_text: str, options: Sequence[ViewOption], selected_index: int) -> None:
         super().__init__()
+        self.top_bar_text = top_bar_text
+        self.options = list(options)
+        self.selected = selected_index
         self.current_top = 0
         self.current_bottom = 0
+        self.max_rows: int
         self.clear_display_each_render_cycle = True
         self.include_index_text = True
 
@@ -45,14 +50,16 @@ class ListView(View):
     def get_selected_option(self):
         if 0 <= self.selected < len(self.options):
             return self.options[self.selected]
-        else:
-            return None
+        return None
+
+    def set_options(self, options: Sequence[ViewOption]) -> None:
+        self.options = list(options)
 
     def selection_made(self):
         #Override as needed
         pass
 
-    def get_selection(self, select_controller_inputs = [ControllerInput.A]):
+    def get_selection(self, select_controller_inputs=(ControllerInput.A,)):
         self._render_common()
         #PyUiLogger.get_logger().error("".join(traceback.format_stack()))
         if(Controller.get_input()):

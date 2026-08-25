@@ -1,22 +1,23 @@
 
 
 import os
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+
 from audio.audio_player_none import AudioPlayerNone
 from controller.controller_inputs import ControllerInput
-from menus.language.language import Language
 from devices.abstract_device import AbstractDevice
 from devices.miyoo.device_user_config import DeviceUserConfig
 from devices.utils.process_runner import ProcessRunner
+from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from devices.wifi.wifi_scanner import WiFiScanner
 from devices.wifi.wifi_status import WifiStatus
 from display.display import Display
 from display.font_purpose import FontPurpose
+from menus.language.language import Language
 from menus.settings.button_remapper import ButtonRemapper
 from menus.settings.wifi_menu import WifiMenu
 from utils import throttle
@@ -28,14 +29,45 @@ from utils.py_ui_config import PyUiConfig
 
 class DeviceCommon(AbstractDevice):
 
+    system_config: DeviceUserConfig
+    button_remapper: ButtonRemapper
+    last_cache_clear: float
+
+    def _set_lumination_to_config(self) -> None:
+        raise NotImplementedError
+
+    def _set_contrast_to_config(self) -> None:
+        raise NotImplementedError
+
+    def _set_brightness_to_config(self) -> None:
+        raise NotImplementedError
+
+    def _set_saturation_to_config(self) -> None:
+        raise NotImplementedError
+
+    def _set_hue_to_config(self) -> None:
+        raise NotImplementedError
+
+    def stop_wifi_services(self) -> None:
+        raise NotImplementedError
+
+    def get_wifi_connection_quality_info(self) -> WiFiConnectionQualityInfo:
+        raise NotImplementedError
+
+    def set_wifi_power(self, value: int) -> None:
+        raise NotImplementedError
+
+    def start_wpa_supplicant(self) -> None:
+        raise NotImplementedError
+
     def __init__(self):
         self.last_cache_clear = 0
         self.button_remapper = ButtonRemapper(self.system_config)
 
     def prompt_power_down(self):
+        from controller.controller import Controller
         from display.display import Display
         from themes.theme import Theme
-        from controller.controller import Controller
         while(True):
             PyUiLogger.get_logger().info("Prompting for shutdown")
             Display.clear("Power")
@@ -281,7 +313,7 @@ class DeviceCommon(AbstractDevice):
         
     def get_running_processes(self):
         #bypass ProcessRunner.run_and_print() as it makes the log too big
-        return subprocess.run(['ps', '-f'], capture_output=True, text=True)
+        return subprocess.run(['ps', '-f'], capture_output=True, text=True, check=False)
 
 
     def start_udhcpc(self):
@@ -298,7 +330,7 @@ class DeviceCommon(AbstractDevice):
             ])
             time.sleep(0.5)  # Wait for it to initialize
             PyUiLogger.get_logger().info("udhcpc started.")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"Error starting udhcpc: {e}")
 
     def start_wifi_services(self, foreground_call=False):
@@ -340,7 +372,7 @@ class DeviceCommon(AbstractDevice):
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Failed to launch networkservices.sh: {e}")
 
     def start_network_services(self):
@@ -367,7 +399,7 @@ class DeviceCommon(AbstractDevice):
         self._write_wpa_supplicant_block(conf_path, ssid, pw_line)
         try:
             ProcessRunner.run(["wpa_cli", "reconfigure"])
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"wpa_cli reconfigure failed: {e}")
 
     def _write_wpa_supplicant_block(self, file_path, ssid, pw_line):
@@ -415,7 +447,7 @@ class DeviceCommon(AbstractDevice):
                 f.write("\n")
                 for line in new_block:
                     f.write(line)
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Failed to write wpa_supplicant.conf: {e}")
 
     def get_ip_addr_text(self):
@@ -429,7 +461,8 @@ class DeviceCommon(AbstractDevice):
             result = subprocess.run(
                 ["ip", "-4", "addr", "show", "wlan0"],
                 capture_output=True,
-                text=True
+                text=True,
+                check=False,
             )
 
             output = result.stdout
@@ -442,7 +475,7 @@ class DeviceCommon(AbstractDevice):
 
             return Language.label("wifiStatusConnecting", "Connecting")
 
-        except Exception:
+        except OSError:
             return Language.label("wifiStatusError", "Error")    
 
     def exit_pyui(self):
@@ -531,7 +564,7 @@ class DeviceCommon(AbstractDevice):
             if not getattr(system_config, "has_timezone", lambda: False)():
                 return
             timezone = system_config.get_timezone()
-        except Exception as e:
+        except (OSError, RuntimeError) as e:
             PyUiLogger.get_logger().warning(f"Could not read saved timezone: {e}")
             return
 
@@ -637,7 +670,7 @@ class DeviceCommon(AbstractDevice):
         try:
             with open(f"/sys/class/net/{iface}/address") as f:
                 return f.read().strip()
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Could not read MAC address for interface {iface} : {e}")
             return Language.label("aboutUnknown", "Unknown")
 
@@ -663,7 +696,7 @@ class DeviceCommon(AbstractDevice):
 
         try:
             self.system_config = DeviceUserConfig(config_path)
-        except Exception as e:
+        except (OSError, RuntimeError) as e:
             logger = PyUiLogger.get_logger()
             logger.error(f"Failed to load system config, backing up and resetting config: {e}")
 
@@ -698,7 +731,7 @@ class DeviceCommon(AbstractDevice):
                 ["hwclock", "-w", "-u"],
                 check=True
             )
-        except Exception as e:
+        except (OSError, subprocess.CalledProcessError) as e:
             PyUiLogger.get_logger().error(f"Failed to run hwclock: {e}")
 
     SPRUCE_HELPER_FUNCTIONS = "/mnt/SDCARD/spruce/scripts/helperFunctions.sh"
@@ -718,7 +751,7 @@ class DeviceCommon(AbstractDevice):
                 check=False,
                 timeout=10
             )
-        except Exception as e:
+        except (OSError, subprocess.TimeoutExpired) as e:
             PyUiLogger.get_logger().warning(f"Could not apply CPU mode {shell_function}: {e}")
 
     def set_cpu_low_power(self):
@@ -826,7 +859,6 @@ class DeviceCommon(AbstractDevice):
     
     def map_key(self, key_code):
         PyUiLogger.get_logger().debug(f"Unrecognized keycode {key_code}")
-        return None
 
     def get_game_images_folder_name(self):
         return "Imgs"

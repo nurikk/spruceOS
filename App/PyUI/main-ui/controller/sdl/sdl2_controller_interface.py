@@ -1,12 +1,12 @@
 
 import time
-from devices.device import Device
+from ctypes import byref
+
 import sdl2
 
 from controller.controller_interface import ControllerInterface
+from devices.device import Device
 from utils.logger import PyUiLogger
-from ctypes import byref
-
 from utils.time_logger import log_timing
 
 
@@ -66,7 +66,7 @@ class Sdl2ControllerInterface(ControllerInterface):
     def force_refresh(self):
         sdl2.SDL_PumpEvents()
 
-    def get_input(self, timeout):
+    def get_input(self, timeout: float):
         event_available = sdl2.SDL_WaitEventTimeout(byref(self.event), timeout)
         
         if event_available:

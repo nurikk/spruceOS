@@ -1,0 +1,43 @@
+[project]
+name = "spruceos-quality"
+version = "0.0.0"
+requires-python = "==3.10.*"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pillow==12.3.0",
+    "psutil==7.2.2",
+    "pysdl2==0.9.17",
+    "pyserial==3.5",
+    "ruff==0.16.4",
+    "ty==0.0.74",
+    "types-psutil==7.2.2.20260518",
+    "types-pyserial==3.5.0.20260712",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py310"
+src = ["App/PyUI/main-ui"]
+preview = false
+
+[tool.ruff.lint]
+select = [
+    "B006", "B008", "B033", "BLE001",
+    "DTZ001", "DTZ005", "DTZ006", "DTZ007",
+    "E722", "F401", "F541", "F811", "F841", "FLY002", "FURB188",
+    "G201", "I001", "ISC004", "PERF102", "PIE810",
+    "PLR0402", "PLR1711", "PLR1730", "PLR2044", "PLW0211", "PLW1510",
+    "PYI025", "RET501", "RUF010", "RUF012", "RUF013", "RUF023",
+    "RUF046", "RUF059", "S110", "S112", "SIM102", "SIM103",
+    "SIM113", "SIM114", "SIM118", "TRY004", "TRY401", "UP006",
+    "UP012", "UP022", "UP024", "UP031", "UP032", "UP035", "UP037",
+    "UP039", "UP041", "UP045",
+]
+
+[tool.ty.environment]
+python-version = "3.10"
+extra-paths = ["App/PyUI/main-ui"]

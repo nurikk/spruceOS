@@ -1,9 +1,9 @@
 
 
-from functools import partial
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
+
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -16,15 +16,13 @@ from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.miyoo_game_list import MiyooGameList
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
 from menus.games.utils.rom_info import RomInfo
-from themes.theme import Theme
 from menus.language.language import Language
+from themes.theme import Theme
 from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
 from utils.time_logger import log_timing
 from views.grid_or_list_entry import GridOrListEntry
 from views.rom_grid_or_list_entry import RomGridOrListEntry
-from views.util.icon_searcher import IconSearcher
-from views.util.image_searcher import ImageSearcher
 
 
 class RomSelectOptionsBuilder:
@@ -63,7 +61,7 @@ class RomSelectOptionsBuilder:
                 return path
         return None
 
-    def get_image_path(self, rom_info: RomInfo, game_entry = None, prefer_savestate_screenshot = False) -> str:
+    def get_image_path(self, rom_info: RomInfo, game_entry = None, prefer_savestate_screenshot = False) -> str | None:
 
         if(prefer_savestate_screenshot):
             # Use RA savestate image
@@ -99,7 +97,7 @@ class RomSelectOptionsBuilder:
             return None  # No system or filename
 
         system_index = roms_index + 1  # MD
-        system_dir = parts[system_index]
+
 
         # Path pieces after the system folder (subfolders + filename)
         relative_parts = parts[system_index + 1 : -1]
@@ -172,7 +170,7 @@ class RomSelectOptionsBuilder:
                 if(not RomSelectOptionsBuilder._user_doesnt_want_to_resize):
                     RomSelectOptionsBuilder._user_doesnt_want_to_resize = True
                     BoxArtResizer.process_rom_folders()
-                if CachedExists.exists(image_qoi_path) and Device.get_device().supports_qoi():
+                if image_qoi_path is not None and CachedExists.exists(image_qoi_path) and Device.get_device().supports_qoi():
                     return image_qoi_path
                 else:
                     return image_non_qoi_path
@@ -272,7 +270,7 @@ class RomSelectOptionsBuilder:
 
         return favorite_paths
 
-    def _get_favorite_icon(self, rom_info: RomInfo) -> str:
+    def _get_favorite_icon(self, rom_info: RomInfo) -> str | None:
         if FavoritesManager.is_favorite(rom_info):
             return Theme.favorite_icon()
         else:

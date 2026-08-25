@@ -3,6 +3,7 @@ import os
 
 from apps.app_config import AppConfig
 
+
 class MiyooAppConfig(AppConfig):
     def __init__(self, json_path):
         if not os.path.exists(json_path):

@@ -5,7 +5,7 @@ from controller.controller_inputs import ControllerInput
 from display.display import Display
 
 
-class UserPrompt():
+class UserPrompt:
 
     @staticmethod
     def prompt_yes_no(title, messages):

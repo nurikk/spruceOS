@@ -1,9 +1,10 @@
+import subprocess
+
 from devices.device import Device
 from menus.settings import settings_menu
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
-import subprocess
 
 
 class AboutMenu(settings_menu.SettingsMenu):
@@ -53,13 +54,12 @@ class AboutMenu(settings_menu.SettingsMenu):
             result = subprocess.run(
                 cmd,
                 shell=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                capture_output=True,
                 text=True,
                 check=True
             )
             return result.stdout.strip()
-        except Exception as e:
+        except (OSError, subprocess.CalledProcessError) as e:
             PyUiLogger.get_logger().error(
                 f"Error running {cmd} so returning empty string : {e}"
             )

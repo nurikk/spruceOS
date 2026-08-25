@@ -33,6 +33,6 @@ class AppUtils:
             try:
                 if path and os.path.isfile(path):
                     return path
-            except Exception:
+            except OSError:
                 pass
         return None 

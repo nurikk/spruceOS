@@ -1,16 +1,15 @@
-from collections.abc import Set
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
-from pathlib import Path
-import subprocess
 import re
-import time
+import subprocess
 import tempfile
+import time
 import urllib.parse
 import urllib.request
-from typing import List, Optional
 import xml.etree.ElementTree as ET
-import glob
+from collections.abc import Set as AbstractSet
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import ClassVar
 
 from devices.device import Device
 from display.display import Display
@@ -18,8 +17,7 @@ from games.utils.box_art_resizer import BoxArtResizer
 from menus.language.language import Language
 from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
-import re
-from typing import Optional
+
 
 class BoxArtScraper:
     """
@@ -37,7 +35,7 @@ class BoxArtScraper:
     """
 
     # Abbreviation mapping (expanded from Rust implementation)
-    ABBREVIATIONS = {
+    ABBREVIATIONS: ClassVar[dict] = {
         "ff": "final fantasy",
         "zelda": "legend of zelda",
         "mario": "super mario",
@@ -54,15 +52,15 @@ class BoxArtScraper:
     }
 
     # Numbers → roman numerals (expanded to include 1)
-    NUM_TO_ROMAN = {
+    NUM_TO_ROMAN: ClassVar[dict] = {
         "1": "i", "2": "ii", "3": "iii", "4": "iv", "5": "v",
         "6": "vi", "7": "vii", "8": "viii", "9": "ix", "10": "x"
     }
 
-    STOPWORDS = {"and", "the", "of", "in", "is", "a", "an"}
+    STOPWORDS: ClassVar[set] = {"and", "the", "of", "in", "is", "a", "an"}
 
     # Cross-system fallbacks: try the other system's game list AND Libretro repo
-    CROSS_SYSTEM_FALLBACKS = {
+    CROSS_SYSTEM_FALLBACKS: ClassVar[dict] = {
         "GB": ["GBC"],
         "GBC": ["GB"],
         "PCE": ["PCECD"],
@@ -211,7 +209,7 @@ class BoxArtScraper:
         else:
             return game_system.game_system_config.get_extlist()
 
-    def _find_game_list_file(self, sys_name: str) -> Optional[str]:
+    def _find_game_list_file(self, sys_name: str) -> str | None:
         """
         Find the game list file for a system.
         If the system's file doesn't exist, look for another system with the same LibRetro alias.
@@ -286,12 +284,12 @@ class BoxArtScraper:
             self._arcade_xml_cache = mapping
             return mapping
 
-        except Exception as e:
+        except (OSError, ET.ParseError) as e:
             PyUiLogger.get_logger().warning(f"BoxartScraper: Failed to parse MAME XML: {e}")
             self._arcade_xml_cache = {}
             return {}
 
-    def find_image_name(self, sys_name: str, rom_file_name: str) -> Optional[str]:
+    def find_image_name(self, sys_name: str, rom_file_name: str) -> str | None:
         """Match ROM to image name based on db/<system>_games.txt."""
         image_list_file = self._find_game_list_file(sys_name)
         if not image_list_file:
@@ -319,7 +317,7 @@ class BoxArtScraper:
             return None
         return self.find_image_from_list(sys_name, search_name, image_list)
 
-    def get_image_list_for_system(self, sys_name: str) -> List[str]:
+    def get_image_list_for_system(self, sys_name: str) -> list[str]:
         """Match ROM to image name based on db/<system>_games.txt."""
         image_list_file = self._find_game_list_file(sys_name)
         if not image_list_file:
@@ -327,7 +325,7 @@ class BoxArtScraper:
                 Language.label("imageListNotFound", "Image list file not found for {system}.").replace("{system}", sys_name)
             )
             time.sleep(2)
-            return None
+            return []
 
         try:
             with open(image_list_file, "r", encoding="utf-8", errors="ignore") as f:
@@ -398,7 +396,7 @@ class BoxArtScraper:
 
         return False
 
-    def split_long_token(self, token: str) -> Set[str]:
+    def split_long_token(self, token: str) -> AbstractSet[str]:
         """
         For long concatenated words with no spaces, generate simple split.
         Example: "dragonball" -> {"dragonball", "dragon", "ball"}
@@ -427,7 +425,7 @@ class BoxArtScraper:
         """Alias for normalize_name for backward compatibility"""
         return self.normalize_name(s)
 
-    def tokenize(self, s: str) -> Set[str]:
+    def tokenize(self, s: str) -> AbstractSet[str]:
         """Convert string to set of tokens, preprocess abbreviations/numbers, remove stopwords"""
         s = s.replace("[_-]", " ").lower()
         s = re.sub(r"[^\w\s]+", " ", s)  # remove punctuation
@@ -439,7 +437,7 @@ class BoxArtScraper:
             tokens |= self.split_long_token(t)
         return tokens
         
-    def weighted_similarity(self, target_tokens: Set[str], candidate_tokens: Set[str]) -> float:
+    def weighted_similarity(self, target_tokens: AbstractSet[str], candidate_tokens: AbstractSet[str]) -> float:
         """
         Calculate weighted similarity between ROM tokens (target) and candidate tokens.
         Improved algorithm from Rust implementation with better matching and penalties.
@@ -476,8 +474,8 @@ class BoxArtScraper:
         self,
         sys_name: str,
         rom_without_ext: str,
-        image_list: List[str],
-    ) -> Optional[str]:
+        image_list: list[str],
+    ) -> str | None:
         """
         Find the best matching image from the cached list.
         Improved algorithm from Rust implementation with exact match fast path.
@@ -660,7 +658,8 @@ class BoxArtScraper:
                 )
                 try:
                     future.result()  # triggers exception if any occurred
-                except Exception as e:
+                # Future results re-raise arbitrary task failures at this boundary.
+                except Exception as e:  # noqa: BLE001
                     self.log_message(f"BoxartScraper: Error in batch download - {e}")
         
         if Device.get_device().supports_qoi():
@@ -687,7 +686,8 @@ class BoxArtScraper:
                     if result: 
                         success_count = success_count +1
                         downloaded_files.append(result)
-                except Exception as e:
+                # Future results re-raise arbitrary task failures at this boundary.
+                except Exception as e:  # noqa: BLE001
                     self.log_message(f"BoxartScraper: Error processing a ROM - {e}")
 
         self.log_and_display_message(Language.label("scrapingComplete", "Scraping complete!"))
@@ -696,7 +696,7 @@ class BoxArtScraper:
             BoxArtResizer.patch_boxart_list(downloaded_files)
 
 
-    def get_scrape_tasks_for_system(self, sys_dir: str) -> List[tuple]:
+    def get_scrape_tasks_for_system(self, sys_dir: str) -> list[tuple]:
         tasks = []
 
         sys_path = os.path.join(self.roms_dir, sys_dir)

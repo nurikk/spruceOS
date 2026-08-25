@@ -1,7 +1,7 @@
 
 
 
-from typing import Dict
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from menus.language.language import Language
@@ -53,42 +53,42 @@ class ActivityTracker:
                 elif(ControllerInput.A == selected.get_input()):
                     selected.get_selection().get_value()(selected.get_input())
 
+    def activity_details_callback(self, activity_list):
+        def callback(_input_value):
+            return self.display_activity_details(activity_list)
+        return callback
+
     def all_apps_list(self, activity_log : ActivityLog):
         
         option_list = []
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("today", "Today"),
-                value=lambda input_value,activity_list=activity_log.all_apps_today(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.all_apps_today())
             )
         )
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("thisWeek", "This Week"),
-                value=lambda input_value,activity_list=activity_log.all_apps_this_week(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.all_apps_this_week())
             )
         )
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("thisMonth", "This Month"),
-                value=lambda input_value,activity_list=activity_log.all_apps_this_month(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.all_apps_this_month())
             )
         )  
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("thisYear", "This Year"),
-                value=lambda input_value,activity_list=activity_log.all_apps_this_year(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.all_apps_this_year())
             )
         ) 
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("allTime", "All Time"),
-                value=lambda input_value,activity_list=activity_log.all_apps_all_time(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.all_apps_all_time())
             )
         )  
         view = ViewCreator.create_view(
@@ -112,36 +112,31 @@ class ActivityTracker:
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("today", "Today"),
-                value=lambda input_value,activity_list=activity_log.systems_today(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.systems_today())
             )
         )  
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("thisWeek", "This Week"),
-                value=lambda input_value,activity_list=activity_log.systems_this_week(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.systems_this_week())
             )
         )  
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("thisMonth", "This Month"),
-                value=lambda input_value,activity_list=activity_log.systems_this_month(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.systems_this_month())
             )
         )          
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("thisYear", "This Year"),
-                value=lambda input_value,activity_list=activity_log.systems_this_year(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.systems_this_year())
             )
         )  
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.label("allTime", "All Time"),
-                value=lambda input_value,activity_list=activity_log.systems_all_time(),
-                : self.display_activity_details(activity_list)
+                value=self.activity_details_callback(activity_log.systems_all_time())
             )
         )        
 
@@ -162,7 +157,7 @@ class ActivityTracker:
                     selected.get_selection().get_value()(selected.get_input())
 
 
-    def display_activity_details(self, activity_list: Dict[str, int]):
+    def display_activity_details(self, activity_list: dict[str, int]):
         option_list = []
         for app, total_seconds in activity_list.items():
             if(app != "PyUI"):

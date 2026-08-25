@@ -1,9 +1,9 @@
-
-
 import os
 import shutil
 import threading
 import time
+from typing import ClassVar
+
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -12,11 +12,11 @@ from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
 
 
-class BoxArtResizer():
-    _last_display_time = 0  # class-level timestamp
+class BoxArtResizer:
+    _last_display_time: ClassVar[float] = 0.0
     _aborted = False
     _monitoring = False
-    _to_delete = []
+    _to_delete: ClassVar[list] = []
 
     @classmethod
     def patch_boxart(cls):
@@ -60,7 +60,7 @@ class BoxArtResizer():
                 try:
                     Device.get_device().get_image_utils().convert_from_png_to_qoi(full_path)
                     qoi_full_path = os.path.splitext(full_path)[0] + ".qoi"
-                except Exception as e:
+                except (OSError, ValueError) as e:
                     PyUiLogger().get_logger().warning(
                         f"Unable to convert {full_path} : {e}")
                     return False
@@ -70,7 +70,7 @@ class BoxArtResizer():
                 qoi_full_path = os.path.splitext(full_path)[0] + ".qoi"
                 shutil.move(qoi_full_path, qoi_large_path)
 
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger.get_logger().warning(
                 f"Issue converting for large image {full_path} : {e}")
             return False
@@ -81,7 +81,7 @@ class BoxArtResizer():
             medium_image_path = full_path.replace("Imgs", "Imgs_med", 1)
             if (not cls.scale_and_convert_image(large_image_path, medium_image_path, target_medium_width, target_medium_height)):
                 medium_image_path = full_path
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger.get_logger().warning(
                 f"Issue converting for medium image {full_path} : {e}")
             return False
@@ -91,7 +91,7 @@ class BoxArtResizer():
             small_image_path = full_path.replace("Imgs", "Imgs_small", 1)
             cls.scale_and_convert_image(
                 medium_image_path, small_image_path, target_small_width, target_small_height)
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger.get_logger().warning(
                 f"Issue converting for small image {full_path} : {e}")
             return False
@@ -100,7 +100,7 @@ class BoxArtResizer():
         for output_path in cls._to_delete:
             try:
                 os.remove(output_path)
-            except Exception as e:
+            except OSError:
                 PyUiLogger.get_logger().warning(
                     f"Issue deleting {output_path}")
 
@@ -153,7 +153,7 @@ class BoxArtResizer():
             cls.create_interim_folders(path)
             cls.process_image(path)
             if (cls._aborted):
-                Display.display_message(f"Aborting boxart patching", 2000)
+                Display.display_message("Aborting boxart patching", 2000)
                 cls._monitoring = False
                 return
 
@@ -161,12 +161,12 @@ class BoxArtResizer():
             cls.clear_interim_folders(path)
 
         cls._monitoring = False
-        Display.display_message(f"All boxart is optimized", 2000)
+        Display.display_message("All boxart is optimized", 2000)
 
     @classmethod
     def process_rom_folders(cls):
         """Search through ROM directories and scale images inside Imgs folders."""
-        Display.display_message(f"Starting boxart patching", 500)
+        Display.display_message("Starting boxart patching", 500)
         rom_paths = ["/mnt/SDCARD/Roms/", "/media/sdcard1/Roms/"]
         target_medium_width, target_medium_height = Device.get_device().get_boxart_medium_resize_dimensions()
         target_small_width, target_small_height = Device.get_device().get_boxart_small_resize_dimensions()
@@ -198,7 +198,7 @@ class BoxArtResizer():
                             cls.scan_count = cls.scan_count + 1
                             cls._to_delete = []
                             if (cls._aborted):
-                                Display.display_message(f"Aborting boxart patching", 2000)
+                                Display.display_message("Aborting boxart patching", 2000)
                                 cls._monitoring = False
                                 return
 
@@ -216,7 +216,7 @@ class BoxArtResizer():
                     shutil.rmtree(os.path.join(folder_path, "Imgs_small"), ignore_errors=True)
 
         cls._monitoring = False
-        Display.display_message(f"All boxart is optimized", 2000)
+        Display.display_message("All boxart is optimized", 2000)
 
     # Don't want to clean this up but be aware resize_png_path will be deleted
 
@@ -238,7 +238,7 @@ class BoxArtResizer():
                 Device.get_device().get_image_utils().convert_from_png_to_qoi(resize_png_path, qoi_path)
                 cls._to_delete.append(resize_png_path)
                 return needed_shrink
-            except Exception as e:
+            except (OSError, ValueError) as e:
                 PyUiLogger().get_logger().warning(
                     f"Unable to convert {resize_png_path} : {e}")
 

@@ -1,25 +1,33 @@
 import argparse
 import os
-from pathlib import Path
 import signal
 import sys
 import threading
-from devices.device import Device
-from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MIYOO_MINI_FLIP_VARIABLES, MIYOO_MINI_PLUS, MIYOO_MINI_V1_V2_V3_VARIABLES, MIYOO_MINI_V4_VARIABLES
-from devices.miyoo.user_config import UserConfig
-from menus.app.hidden_apps_manager import AppsManager
-from menus.games.utils.collections_manager import CollectionsManager
-from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitcherListManager
-from menus.games.utils.favorites_manager import FavoritesManager
-from menus.games.utils.recents_manager import RecentsManager
-from menus.language.language import Language
-from option_select_ui import OptionSelectUI
+from pathlib import Path
+
 import sdl2
 import sdl2.ext
 
-from menus.main_menu import MainMenu
 from controller.controller import Controller
+from devices.device import Device
+from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import (
+    MIYOO_MINI_FLIP_VARIABLES,
+    MIYOO_MINI_PLUS,
+    MIYOO_MINI_V1_V2_V3_VARIABLES,
+    MIYOO_MINI_V4_VARIABLES,
+)
+from devices.miyoo.user_config import UserConfig
 from display.display import Display
+from menus.app.hidden_apps_manager import AppsManager
+from menus.games.utils.collections_manager import CollectionsManager
+from menus.games.utils.custom_gameswitcher_list_manager import (
+    CustomGameSwitcherListManager,
+)
+from menus.games.utils.favorites_manager import FavoritesManager
+from menus.games.utils.recents_manager import RecentsManager
+from menus.language.language import Language
+from menus.main_menu import MainMenu
+from option_select_ui import OptionSelectUI
 from themes.theme import Theme
 from utils.button_listener import ButtonListener
 from utils.cfw_system_config import CfwSystemConfig
@@ -29,7 +37,6 @@ from utils.py_ui_config import PyUiConfig
 from utils.py_ui_state import PyUiState
 from utils.realtime_message_network_listener import RealtimeMessageNetworkListener
 from utils.time_logger import log_timing
-
 
 
 def parse_arguments():
@@ -162,13 +169,13 @@ def check_for_msg_display(args):
         if(args.msgDisplayTimeMs):
             try:
                 duration = int(args.msgDisplayTimeMs)
-            except Exception as e:
-                PyUiLogger.get_logger().error(f"Error parsing message duration: ", exc_info=True)
+            except (TypeError, ValueError):
+                PyUiLogger.get_logger().error("Error parsing message duration", exc_info=True)
 
         try:
             Display.display_message(args.msgDisplay, duration)
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"Error displaying message: ", exc_info=True)
+        except (OSError, RuntimeError, TypeError, ValueError):
+            PyUiLogger.get_logger().error("Error displaying message", exc_info=True)
 
         sys.exit(0)
 
@@ -180,7 +187,7 @@ def check_for_msg_display_realtime(args):
     if(args.msgDisplayRealtime):
         try:
             for line in sys.stdin:
-                PyUiLogger.get_logger().info(f"Waiting on next message")
+                PyUiLogger.get_logger().info("Waiting on next message")
                 message = line.strip()
                 PyUiLogger.get_logger().info(f"Received Message : {message}")
                 if message == "EXIT_APP":
@@ -197,9 +204,10 @@ def check_for_msg_display_realtime(args):
                 else:
                     Display.display_message(message)
                     
-        except Exception as e:
-            PyUiLogger.get_logger().error("Error processing messages: ", exc_info=True)
-        PyUiLogger.get_logger().info(f"Exitting...")
+        # The realtime message loop is the boundary for arbitrary display backend failures.
+        except Exception:  # noqa: BLE001
+            PyUiLogger.get_logger().error("Error processing messages", exc_info=True)
+        PyUiLogger.get_logger().info("Exitting...")
         sys.exit(0)
 
 def check_for_msg_display_socket_based(args):
@@ -279,7 +287,8 @@ def main():
     while(keep_running):
         try:
             main_menu.run_main_menu_selection()
-        except Exception as e:
+        # The main UI event loop must keep firmware alive after arbitrary menu or backend failures.
+        except Exception:  # noqa: BLE001
             PyUiLogger.get_logger().exception("Unhandled exception occurred")
             PyUiState.clear()
             sys.exit()

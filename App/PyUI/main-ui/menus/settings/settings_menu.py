@@ -1,4 +1,6 @@
 import sys
+from abc import ABC, abstractmethod
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.on_screen_keyboard import OnScreenKeyboard
@@ -9,7 +11,6 @@ from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType, get_next_view_type
-from abc import ABC, abstractmethod
 
 
 class SettingsMenu(ABC):
@@ -17,7 +18,7 @@ class SettingsMenu(ABC):
         self.on_screen_keyboard = OnScreenKeyboard()
 
     @abstractmethod
-    def build_options_list(self):
+    def build_options_list(self) -> list[GridOrListEntry]:
         pass
 
     def reload_options(self):
@@ -80,7 +81,7 @@ class SettingsMenu(ABC):
     def change_indexed_array_option_for_menu_options_list(self, category, entry_name, input, all_options, current_value, update_value):
         try:
             selected_index = all_options.index(current_value)
-        except:
+        except ValueError:
             selected_index = 0
             PyUiLogger.get_logger().error(f"{current_value} not found in options for {entry_name}")
 
@@ -110,6 +111,10 @@ class SettingsMenu(ABC):
 
 
     def build_options_list_from_config_menu_options(self, category):
+        def indexed_option_callback(entry_name, option_category, all_options, current_value, update_value):
+            def callback(input_value):
+                return self.change_indexed_array_option_for_menu_options_list(option_category, entry_name, input_value, all_options, current_value, update_value)
+            return callback
         option_list = []
         menu_options = CfwSystemConfig.get_menu_options(category=category)
 
@@ -150,13 +155,9 @@ class SettingsMenu(ABC):
                                     image_path_selected=None,
                                     description=description,
                                     icon=None,
-                                    value=lambda 
-                                        input_value, 
-                                        entry_name=name, 
-                                        category=category,
-                                        all_options=option.get('options', []),
-                                        current_value=selected_value,update_value=CfwSystemConfig.set_menu_option
-                                        : self.change_indexed_array_option_for_menu_options_list(category, entry_name, input_value, all_options, current_value, update_value)
+                                    value=indexed_option_callback(
+                                        name, category, option.get('options', []), selected_value, CfwSystemConfig.set_menu_option
+                                    )
                             )
                         )
         return option_list
@@ -285,9 +286,7 @@ class SettingsMenu(ABC):
     def change_enabled_disabled(self, input, get_value_func, set_value_func):
         value = get_value_func()
 
-        if input == ControllerInput.DPAD_LEFT:
-            value = not get_value_func()
-        elif input == ControllerInput.DPAD_RIGHT:
+        if input == ControllerInput.DPAD_LEFT or input == ControllerInput.DPAD_RIGHT:
             value = not get_value_func()
         else:
             return  # No change for other inputs

@@ -1,9 +1,11 @@
 import os
 import sys
 
+from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.games.utils.rom_extensions import RomFolders
 
-class MuosGameSystemConfig():
+
+class MuosGameSystemConfig(FileBasedGameSystemConfig):
     def __init__(self, display_name, system_name):
         self.system_name = system_name
         self.label = display_name
@@ -68,3 +70,14 @@ class MuosGameSystemConfig():
     
     def get_effective_menu_selection(self, option_name, override_key=None):
         return option_name
+    def get_sort_order(self) -> int:
+        return 0
+
+    def get_brand(self) -> str:
+        return ""
+
+    def get_type(self) -> str:
+        return ""
+
+    def get_release_year(self) -> int:
+        return 0

@@ -1,28 +1,26 @@
 import time
-from typing import List
+from collections.abc import Sequence
+
+from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
-from display.font_purpose import FontPurpose
 from display.display import Display
+from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from display.resize_type import ResizeType
-from controller.controller import Controller
 from themes.theme import Theme
-from utils.logger import PyUiLogger
-from utils.py_ui_config import PyUiConfig
-from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
-from views.view import View
+from views.view import View, ViewOption
 
 
 class FullScreenGridView(View):
-    def __init__(self, top_bar_text, options: List[GridOrListEntry], selected_bg: str = None,
-                 selected_index=0, show_grid_text=True,
-                 set_top_bar_text_to_selection=False, 
-                 unselected_bg = None, missing_image_path=None,
-                 resize_type = ResizeType.ZOOM,
-                 render_text_overlay = True,
-                 image_resize_height_multiplier = None):
+    def __init__(self, top_bar_text: str, options: Sequence[ViewOption], selected_bg: str | None = None,
+                 selected_index: int = 0, show_grid_text: bool = True,
+                 set_top_bar_text_to_selection: bool = False,
+                 unselected_bg: str | None = None, missing_image_path: str | None = None,
+                 resize_type=ResizeType.ZOOM,
+                 render_text_overlay: bool | None = True,
+                 image_resize_height_multiplier: float | None = None):
         super().__init__()
         if(render_text_overlay is None):
             render_text_overlay = True
@@ -37,7 +35,7 @@ class FullScreenGridView(View):
 
         self.top_bar_text = top_bar_text
         self.set_top_bar_text_to_selection = set_top_bar_text_to_selection and not Theme.skip_main_menu()
-        self.options: List[GridOrListEntry] = options
+        self.options = list(options)
 
         self.max_img_height = self.resized_height
         if (self.max_img_height is None):
@@ -75,8 +73,8 @@ class FullScreenGridView(View):
         self.image_resize_height_multiplier = image_resize_height_multiplier
         self.y_rotate_instead = False
 
-    def set_options(self, options):
-        self.options = options
+    def set_options(self, options: Sequence[ViewOption]) -> None:
+        self.options = list(options)
 
     def correct_selected_for_off_list(self):
         while (self.selected < 0):
@@ -145,7 +143,7 @@ class FullScreenGridView(View):
                                         alpha=alpha)
 
     def _render_primary_image(self,
-                              image_path: str,
+                              image_path: str | None,
                               x: int, 
                               y: int, 
                               render_mode=RenderMode.TOP_LEFT_ALIGNED, 
@@ -153,6 +151,10 @@ class FullScreenGridView(View):
                               target_height=None, 
                               resize_type=None):
         
+        if image_path is None:
+            return 0, 0
+
+
         w,h = Display.render_image(image_path=image_path,
                                    x=x,
                                    y=y,
@@ -161,16 +163,16 @@ class FullScreenGridView(View):
                                    target_height=target_height,
                                    resize_type=resize_type,)
         
-        if(w == 0):
-            w,h = Display.render_image(image_path=self.missing_image_path,
-                                   x=x,
-                                   y=y,
-                                   render_mode=render_mode,
-                                   target_width=target_width,
-                                   target_height=target_height,
-                                   resize_type=resize_type)
+        if w == 0 and self.missing_image_path is not None:
+            w, h = Display.render_image(image_path=self.missing_image_path,
+                                         x=x,
+                                         y=y,
+                                         render_mode=render_mode,
+                                         target_width=target_width,
+                                         target_height=target_height,
+                                         resize_type=resize_type)
 
-        return w,h
+        return w, h
 
     def get_top_bar_height(self):
         if(self.render_bottom_bar_text_enabled):
@@ -178,7 +180,7 @@ class FullScreenGridView(View):
         else:
             return 0
 
-    def _render_image(self, index=None, x_offset=0, y_add_offset=0, render_text_overlay=True, text_alpha=None):
+    def _render_image(self, index: int, x_offset: int = 0, y_add_offset: int = 0, render_text_overlay: bool = True, text_alpha: int | None = None):
         imageTextPair = self.options[index]
         image_path = imageTextPair.get_image_path_selected_ideal(self.resized_width, self.resized_height) 
         primary_text = imageTextPair.get_primary_text_long()
@@ -247,7 +249,7 @@ class FullScreenGridView(View):
                 actual_index = start_index + visible_index
                 color = Theme.text_color_selected(
                     self.font_purpose) if actual_index == self.selected else Theme.text_color(self.font_purpose)
-                w, h = Display.render_text(imageTextPair.get_primary_text()[:10],
+                w, _ = Display.render_text(imageTextPair.get_primary_text()[:10],
                                     x_offset,
                                     y_offset,
                                     color,
@@ -290,13 +292,11 @@ class FullScreenGridView(View):
         else:
             return None
 
-    def get_selection(self, select_controller_inputs=[ControllerInput.A]):
+    def get_selection(self, select_controller_inputs=(ControllerInput.A,)):
         self._render()
 
         if (Controller.get_input()):
-            if Controller.last_input() in select_controller_inputs:
-                return Selection(self.get_selected_option(), Controller.last_input(), self.selected)
-            elif Controller.last_input() == ControllerInput.B:
+            if Controller.last_input() in select_controller_inputs or Controller.last_input() == ControllerInput.B:
                 return Selection(self.get_selected_option(), Controller.last_input(), self.selected)
             elif Controller.last_input() == ControllerInput.DPAD_DOWN:
                 self.adjust_selected(-1, skip_by_letter=False)

@@ -1,22 +1,21 @@
 from devices.abstract_device import AbstractDevice
-from devices.miyoo.device_user_config import DeviceUserConfig
-from menus.games.utils.rom_info import RomInfo
-from utils.image_utils import ImageUtils
 
 
 class Device:
-    _impl: AbstractDevice = None
+    _impl: AbstractDevice | None = None
 
     @staticmethod
-    def init(impl: AbstractDevice):
+    def init(impl: AbstractDevice) -> None:
         Device._impl = impl
 
     @staticmethod
-    def get_device():
+    def get_device() -> AbstractDevice:
+        if Device._impl is None:
+            raise RuntimeError("Device.init() has not been called")
         return Device._impl
 
     @staticmethod
-    def supports_device(devices):
+    def supports_device(devices: list[str] | None) -> bool:
         """Whether the running device matches a config "devices" list.
 
         An absent or empty list means "every device", which is how most

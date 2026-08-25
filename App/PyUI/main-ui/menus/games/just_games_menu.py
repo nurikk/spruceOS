@@ -1,6 +1,7 @@
 
 
 import os
+
 from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
@@ -33,7 +34,7 @@ class JustGamesMenu(RomsMenuCommon):
             # Iterate through entries to find directories
             for entry in rom_list:
                 rom_path = entry.get_value().rom_file_path
-                rom_name = os.path.basename(rom_path)
+
                 if os.path.isdir(rom_path):
                     # Recurse into subdirectory
                     sub_roms = _collect_roms_recursively(game_system, rom_path)

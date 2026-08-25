@@ -1,13 +1,13 @@
-import time
 import datetime
 import os
+import time
+
 import sdl2
 import sdl2.sdlimage
 import sdl2.sdlttf
 
 from devices.device import Device
 from display.font_purpose import FontPurpose
-from display.render_mode import RenderMode
 from themes.theme import Theme
 from utils.logger import PyUiLogger
 
@@ -23,10 +23,10 @@ class ScreenSaver:
     _animation_path = None
     _animation = None
     _animation_frame = 0
-    _animation_next_time = 0
+    _animation_next_time: float = 0.0
     _boxart_current = None
-    _boxart_next_time = 0
-    _widgets_next_time = 0
+    _boxart_next_time: float = 0.0
+    _widgets_next_time: float = 0.0
     _static_surface = None
     _static_key = None
 
@@ -47,8 +47,9 @@ class ScreenSaver:
                 cls._render_widget(widget, screen_w, screen_h, Display)
 
             cls._present_without_bars(Display)
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"ScreenSaver render error: {e}")
+        # The renderer callback must contain arbitrary theme and SDL backend failures.
+        except Exception as error:  # noqa: BLE001
+            PyUiLogger.get_logger().error(f"ScreenSaver render failed: {error}")
         finally:
             # Always push the deadline forward, even when the render above failed.
             # Leaving it in the past means every poll retries straight away, which
@@ -81,11 +82,7 @@ class ScreenSaver:
         # time.time() or the clock would stop ticking on the minute.
         elapsed_now = time.monotonic()
         wall_now = time.time()
-        if cls._animation_path and elapsed_now >= cls._animation_next_time:
-            cls.render()
-        elif cls._boxart_next_time and elapsed_now >= cls._boxart_next_time:
-            cls.render()
-        elif cls._widgets_next_time and wall_now >= cls._widgets_next_time:
+        if cls._animation_path and elapsed_now >= cls._animation_next_time or cls._boxart_next_time and elapsed_now >= cls._boxart_next_time or cls._widgets_next_time and wall_now >= cls._widgets_next_time:
             cls.render()
 
     @classmethod
@@ -226,8 +223,7 @@ class ScreenSaver:
         but through a copy. Gif frames belong to the animation and get reused every
         time round, so the original has to be left alone.
         """
-        if surface and Device.get_device().might_require_surface_format_conversion():
-            if surface.contents.format.contents.format not in Display.supported_formats:
+        if surface and Device.get_device().might_require_surface_format_conversion() and surface.contents.format.contents.format not in Display.supported_formats:
                 converted = sdl2.SDL_ConvertSurfaceFormat(surface, sdl2.SDL_PIXELFORMAT_ARGB1555, 0)
                 if converted:
                     texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.sdlrenderer, converted)
@@ -276,9 +272,8 @@ class ScreenSaver:
     @classmethod
     def _load_next_boxart(cls):
         """Load the next box art surface, dropping any that fail to decode."""
-        from utils.boxart.boxart_library import BoxArtLibrary
-
         from display.display import Display
+        from utils.boxart.boxart_library import BoxArtLibrary
 
         MAX_ATTEMPTS = 5
         for _ in range(MAX_ATTEMPTS):
@@ -352,8 +347,7 @@ class ScreenSaver:
         # clock on, or render_if_needed sees a deadline in the past and retries
         # flat out.
         delay = anim.delays[frame] if anim.delays else 100
-        if delay < 100:
-            delay = 100
+        delay = max(delay, 100)
         cls._animation_frame = (frame + 1) % anim.count
         cls._animation_next_time = time.monotonic() + delay / 1000.0
 
@@ -368,7 +362,7 @@ class ScreenSaver:
         cls._animation = animation
         cls._animation_frame = 0
         cls._animation_next_time = 0
-        anim = animation.contents
+
 
     @classmethod
     def _clear_animation(cls):
@@ -421,10 +415,9 @@ class ScreenSaver:
                 temp_pitch = temp.contents.pitch
 
                 r = min(radius, min(w, h) // 2)
-                if r < 1:
-                    r = 1
+                r = max(r, 1)
 
-                kernel_size = 2 * r + 1
+
                 for y in range(h):
                     for x in range(w):
                         sum_r, sum_g, sum_b, count = 0, 0, 0, 0
@@ -437,16 +430,10 @@ class ScreenSaver:
                                 if sx < 0 or sx >= w:
                                     continue
                                 offset = sy * pitch + sx * bpp
-                                if bpp == 4:
+                                if bpp in (3, 4):
                                     b = pixels[offset]
                                     g = pixels[offset + 1]
                                     rd = pixels[offset + 2]
-                                    a = pixels[offset + 3]
-                                elif bpp == 3:
-                                    b = pixels[offset]
-                                    g = pixels[offset + 1]
-                                    rd = pixels[offset + 2]
-                                    a = 255
                                 else:
                                     continue
                                 sum_r += rd
@@ -511,12 +498,12 @@ class ScreenSaver:
         scaled_size = max(12, int(font_size * multiplier))
 
         if wtype == "clock":
-            now = datetime.datetime.now()
+            now = datetime.datetime.now().astimezone()
             text = now.strftime("%H:%M")
             cls._draw_text(text, x, y, color, scaled_size, Display, center=True, widget=widget)
 
         elif wtype == "date":
-            now = datetime.datetime.now()
+            now = datetime.datetime.now().astimezone()
             text = now.strftime("%A, %B %d")
             cls._draw_text(text, x, y, color, scaled_size, Display, center=True, widget=widget)
 
@@ -539,13 +526,13 @@ class ScreenSaver:
                 elif style == "segments":
                     cls._draw_battery_segments(percent, x, y, color, screen_w, screen_h, Display)
                 elif style == "blocks":
-                    filled = max(0, min(5, int(round(percent / 20))))
+                    filled = max(0, min(5, round(percent / 20)))
                     text = "[" + ("|" * filled).ljust(5, " ") + f"] {percent}%"
                     cls._draw_text(text, x, y, color, scaled_size, Display, center=True, widget=widget)
                 else:
                     cls._draw_text(text, x, y, color, scaled_size, Display, center=True, widget=widget)
-            except Exception:
-                pass
+            except (OSError, RuntimeError, TypeError, ValueError) as error:
+                PyUiLogger.get_logger().warning(f"ScreenSaver battery status unavailable: {error}")
 
         elif wtype == "text":
             text = widget.get("value", "")
@@ -589,7 +576,7 @@ class ScreenSaver:
         segment_w = (width - gap * (segments - 1)) // segments
         left = x - width // 2
         top = y - height // 2
-        filled = max(0, min(segments, int(round(percent / 20))))
+        filled = max(0, min(segments, round(percent / 20)))
         sdl2.SDL_SetRenderDrawBlendMode(Display.renderer.sdlrenderer, sdl2.SDL_BLENDMODE_BLEND)
         for index in range(segments):
             alpha = 255 if index < filled else 70
@@ -605,7 +592,8 @@ class ScreenSaver:
         font_path = cls._get_widget_font(widget)
         try:
             font = sdl2.sdlttf.TTF_OpenFont(font_path.encode("utf-8"), font_size) if font_path else None
-        except Exception:
+        except (OSError, RuntimeError, TypeError, ValueError) as error:
+            PyUiLogger.get_logger().warning(f"ScreenSaver could not open font: {error}")
             font = None
 
         if font is None:
@@ -634,8 +622,8 @@ class ScreenSaver:
             sdl2.SDL_RenderCopy(Display.renderer.sdlrenderer, texture, None, dst)
             sdl2.SDL_DestroyTexture(texture)
             sdl2.SDL_FreeSurface(surface)
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"ScreenSaver text render error: {e}")
+        except (OSError, RuntimeError, TypeError, ValueError) as error:
+            PyUiLogger.get_logger().error(f"ScreenSaver text render failed: {error}")
         finally:
             sdl2.sdlttf.TTF_CloseFont(font)
 

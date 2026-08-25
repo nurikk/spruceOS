@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import threading
+from typing import ClassVar
 
 from utils.logger import PyUiLogger
 
@@ -10,7 +11,7 @@ class UserConfig:
     FILEPATH = "/mnt/SDCARD/Saves/pyui-common.json"
 
     _lock = threading.Lock()
-    config = {}
+    config: ClassVar[dict] = {}
 
     @classmethod
     def reload_config(cls):
@@ -42,7 +43,7 @@ class UserConfig:
 
                 os.replace(tempname, cls.FILEPATH)
 
-            except Exception as e:
+            except (OSError, TypeError) as e:
                 raise RuntimeError(f"Failed to save config: {e}")
 
     @classmethod

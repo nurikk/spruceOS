@@ -2,36 +2,38 @@ import json
 import os
 import shutil
 import time
+from typing import ClassVar
+
 from devices.device import Device
 from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
 
 
-class ThemePatcher():
-    _last_display_time = 0
+class ThemePatcher:
+    _last_display_time: ClassVar[float] = 0.0
     # Add properties you want to scale (case-sensitive)
-    SCALABLE_KEYS = {"grid1x4","grid3x4","FontSize","gameSelectImgWidth","gameSelectImgHeight","gridGameSelectImgWidth",
+    SCALABLE_KEYS: ClassVar[set] = {"grid1x4","grid3x4","FontSize","gameSelectImgWidth","gameSelectImgHeight","gridGameSelectImgWidth",
                      "gridGameSelectImgHeight","listGameSelectImgWidth","listGameSelectImgHeight","gridMultiRowSelBgResizePadWidth",
                      "gridMultiRowSelBgResizePadHeight","gridMultiRowExtraYPad", "topBarInitialXOffset","gridMultiRowImageYOffset",
                      "singleRowGridTextYOffset","multiRowGridTextYOffset","carouselSystemXPad",
                      "gridSystemImageYOffset","gridSystemSelectImgWidth","listSystemSelectImgWidth","carouselSystemSelectPrimaryImgWidth",
                      "gridSystemSelectImgHeight","listSystemSelectImgHeight","carouselSystemAdditionalYOffset"}
-    WIDTH_SCALABLE_KEYS = {"gameSystemSelectColCount","carouselSystemExternalXPad",
+    WIDTH_SCALABLE_KEYS: ClassVar[set] = {"gameSystemSelectColCount","carouselSystemExternalXPad",
                            "carouselSystemFixedWidth","mainMenuColCount","gameSelectColCount", 
                            "gameSystemSelectCarouselColCount",
-                           "carouselSystemSelectedOffset","carouselSystemFixedWidth", "carouselSystemFixedSelectedWidth" # These might not belong here
+                           "carouselSystemSelectedOffset","carouselSystemFixedSelectedWidth" # These might not belong here
                            }
-    HEIGHT_SCALABLE_KEYS = {"gameSystemSelectRowCount", "gameSelectRowCount"}
-    ASPECT_RATIO_RESET_KEYS = {
+    HEIGHT_SCALABLE_KEYS: ClassVar[set] = {"gameSystemSelectRowCount", "gameSelectRowCount"}
+    ASPECT_RATIO_RESET_KEYS: ClassVar[dict] = {
         "recentsEnabled": True,
     }
 
     @classmethod
     def convert_to_qoi(cls, path):
         from display.display import Display
-        PyUiLogger().get_logger().info(f"Checking if theme is patched")
+        PyUiLogger().get_logger().info("Checking if theme is patched")
         if(cls.contains_qoi(path)):
-            PyUiLogger().get_logger().info(f"Theme was patched")
+            PyUiLogger().get_logger().info("Theme was patched")
             return False
 
         Display.clear("Patching Theme")
@@ -43,7 +45,7 @@ class ThemePatcher():
                     try:
                         full_path = os.path.join(dirpath, filename)
                         cls.convert_png_to_qoi(full_path)      
-                    except Exception as e:
+                    except (OSError, ValueError) as e:
                         PyUiLogger().get_logger().warning(f"Unable to convert {full_path} : {e}")
 
         return True   
@@ -53,14 +55,8 @@ class ThemePatcher():
         """Return True if any .qoi file exists under path (including subdirectories)."""
         try:
             for entry in os.scandir(path):
-                if entry.is_file(follow_symlinks=False):
-                    # Check last 4 characters, case-insensitive
-                    if entry.name[-4:].lower() == ".qoi":
-                        return True
-                elif entry.is_dir(follow_symlinks=False):
-                    # Recurse into subdirectory
-                    if cls.contains_qoi(entry.path):
-                        return True
+                if (entry.is_file(follow_symlinks=False) and entry.name[-4:].lower() == ".qoi") or (entry.is_dir(follow_symlinks=False) and cls.contains_qoi(entry.path)):
+                    return True
         except PermissionError:
             pass  # Skip directories we can't access
         return False        
@@ -89,7 +85,7 @@ class ThemePatcher():
             if(theme_width != 0 and theme_width != target_width):
                 cls.scale_theme(path, theme_width, theme_height, target_width, target_height)
             return True
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger().get_logger().exception(f"Failed to process {path}: {e}")
             return False
 
@@ -115,9 +111,11 @@ class ThemePatcher():
 
         Display.clear("Theme Patch")
         Display.display_message_multiline([
-            f"Theme is missing correctly sized assets so patching",
-            f"Scale factor is {scale}"
-            f"Patching main assets"
+            "Theme is missing correctly sized assets so patching",
+            (
+                f"Scale factor is {scale}"
+                f"Patching main assets"
+            )
         ])
         Display.present()
 
@@ -128,9 +126,11 @@ class ThemePatcher():
         
         Display.clear("Theme Patch")
         Display.display_message_multiline([
-            f"Theme is missing correctly sized assets so patching",
-            f"Scale factor is {scale}"
-            f"Patching icons"
+            "Theme is missing correctly sized assets so patching",
+            (
+                f"Scale factor is {scale}"
+                f"Patching icons"
+            )
         ])
         Display.present()
 
@@ -213,12 +213,12 @@ class ThemePatcher():
                     # Means non image -- should this be raised as an error as part of resize?
                     shutil.copyfile(input_file, output_file)
 
-            except Exception as e:
+            except (OSError, ValueError) as e:
                 # Copy the file instead of scaling if something fails
                 try:
                     shutil.copyfile(input_file, output_file)
                     PyUiLogger().get_logger().warning(f"Scaling failed for {input_file}, copied original instead: {e}")
-                except Exception as copy_err:
+                except OSError as copy_err:
                     PyUiLogger().get_logger().exception(f"Failed to copy {input_file} to {output_file}: {copy_err}")    
                         
     @classmethod
@@ -234,7 +234,7 @@ class ThemePatcher():
                 json.dump(scaled_config, f, indent=4)
 
             PyUiLogger.get_logger().info(f"Scaled config written to: {output_config_path}")
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
             PyUiLogger().get_logger().exception(f"Failed to process JSON config {config_path}: {e}")    
 
     @classmethod
@@ -267,7 +267,7 @@ class ThemePatcher():
 
     @classmethod
     def _should_scale_key(cls, key):
-        should_scale = key in cls.SCALABLE_KEYS or key.endswith("size") or key.endswith("Size")
+        should_scale = key in cls.SCALABLE_KEYS or key.endswith(("size", "Size"))
         if(should_scale):
             PyUiLogger.get_logger().info(f"Scaling {key}")
         else:

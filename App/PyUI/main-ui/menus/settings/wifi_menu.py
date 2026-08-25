@@ -1,26 +1,20 @@
 
-from asyncio import subprocess
-import tempfile
+import subprocess
 import time
-import os
-import re
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_scanner import WiFiNetwork, WiFiScanner
 from display.display import Display
-from display.font_purpose import FontPurpose
 from display.on_screen_keyboard import OnScreenKeyboard
-from display.render_mode import RenderMode
-from themes.theme import Theme
+from menus.language.language import Language
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
-
-from menus.language.language import Language
 
 class WifiMenu:
     def __init__(self):
@@ -35,6 +29,8 @@ class WifiMenu:
 
     def write_wpa_supplicant_conf(self, ssid: str, pw_line: str):
         file_path = Device.get_device().get_wpa_supplicant_conf_path()
+        if file_path is None:
+            raise RuntimeError("Device did not provide a wpa_supplicant path")
 
         try:
             try:
@@ -106,16 +102,22 @@ class WifiMenu:
                     for line in block:
                         f.write(line)
 
-        except Exception as e:
-            PyUiLogger.get_logger().error(f"Failed to write wpa_supplicant.conf: {e}")
+        except OSError as e:
+            logger = PyUiLogger.get_logger()
+            if logger is not None:
+                logger.error(f"Failed to write wpa_supplicant.conf: {e}")
 
 
     def reload_wpa_supplicant_config(self):
         try:
             ProcessRunner.run(["wpa_cli", "reconfigure"])
-            PyUiLogger.get_logger().info("wpa_supplicant.conf reloaded successfully.")
-        except subprocess.CalledProcessError as e:
-            PyUiLogger.get_logger().error(f"Error reloading wpa_supplicant.conf: {e}")
+            logger = PyUiLogger.get_logger()
+            if logger is not None:
+                logger.info("wpa_supplicant.conf reloaded successfully.")
+        except subprocess.CalledProcessError as error:
+            logger = PyUiLogger.get_logger()
+            if logger is not None:
+                logger.error(f"Error reloading wpa_supplicant.conf: {error}")
 
 
     #TODO add confirmation or failed popups
@@ -124,7 +126,9 @@ class WifiMenu:
         # the device's job, so a connman host can do it its own way. The default
         # device implementation is the wpa_supplicant behaviour this method used
         # to inline.
-        PyUiLogger.get_logger().info(f"Selected {net.ssid}!")
+        logger = PyUiLogger.get_logger()
+        if logger is not None:
+            logger.info(f"Selected {net.ssid}!")
         if(net.requires_password()):
             password = self.on_screen_keyboard.get_input(Language.label("wifiPassword", "WiFi Password"))
             if(password is not None and 8 <= len(password) <= 63):
@@ -212,7 +216,10 @@ class WifiMenu:
 
     def show_wifi_menu(self):
         selected = Selection(None, None, 0)
-        self.wifi_scanner = Device.get_device().get_new_wifi_scanner()
+        scanner = Device.get_device().get_new_wifi_scanner()
+        if not isinstance(scanner, WiFiScanner):
+            raise TypeError("Device did not provide a standard WiFi scanner")
+        self.wifi_scanner = scanner
 
         # Start background scanning immediately
         self.wifi_scanner.scan_networks()

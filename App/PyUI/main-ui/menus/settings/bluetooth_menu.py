@@ -1,18 +1,17 @@
 
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
-from devices.device import Device
 from devices.bluetooth.bluetooth_scanner import BluetoothScanner
+from devices.device import Device
 from devices.utils.process_runner import ProcessRunner
 from display.display import Display
+from menus.language.language import Language
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
-
-from menus.language.language import Language
 
 class BluetoothMenu:
     def __init__(self):
