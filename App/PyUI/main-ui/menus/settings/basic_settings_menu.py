@@ -98,7 +98,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
         if(selected_index is not None):
             Theme.set_theme_path(os.path.join(PyUiConfig.get("themeDir"), theme_folders[selected_index]), Device.get_device().screen_width(), Device.get_device().screen_height())
-            Display.init_fonts()   
+            Display.clear_text_cache(include_fonts=True)
             Device.get_device().get_system_config().set_theme(theme_folders[selected_index])
             Device.get_device().set_theme(os.path.join(PyUiConfig.get("themeDir"), theme_folders[selected_index]))
             self.theme_changed = True

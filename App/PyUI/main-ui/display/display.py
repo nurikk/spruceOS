@@ -141,7 +141,7 @@ class Display:
 
         with log_timing("sdl2 create render canvas", PyUiLogger.get_logger()):    
             cls.render_canvas = sdl2.SDL_CreateTexture(
-                cls.renderer.renderer,
+                cls.renderer.sdlrenderer,
                 sdl2.SDL_PIXELFORMAT_ARGB1555,
                 sdl2.SDL_TEXTUREACCESS_TARGET,
                 Device.get_device().screen_width(),
@@ -150,10 +150,10 @@ class Display:
             cls.log_sdl_error_if_any()
 
         with log_timing("sdl2.SDL_SetRenderTarget", PyUiLogger.get_logger()):    
-            sdl2.SDL_SetRenderTarget(cls.renderer.renderer, cls.render_canvas)
+            sdl2.SDL_SetRenderTarget(cls.renderer.sdlrenderer, cls.render_canvas)
             cls.log_sdl_error_if_any()
         with log_timing("sdl2.SDL_SetRenderDrawBlendMode", PyUiLogger.get_logger()):    
-            sdl2.SDL_SetRenderDrawBlendMode(cls.renderer.renderer, sdl2.SDL_BLENDMODE_BLEND)
+            sdl2.SDL_SetRenderDrawBlendMode(cls.renderer.sdlrenderer, sdl2.SDL_BLENDMODE_BLEND)
             cls.log_sdl_error_if_any()
 
         if(Device.get_device().double_init_sdl_display()):
@@ -162,7 +162,7 @@ class Display:
 
         if(Device.get_device().might_require_surface_format_conversion()):
             info = sdl2.SDL_RendererInfo()
-            sdl2.SDL_GetRendererInfo(cls.renderer.renderer, info)
+            sdl2.SDL_GetRendererInfo(cls.renderer.sdlrenderer, info)
             cls.supported_formats = set(info.texture_formats[:info.num_texture_formats])
 
 
@@ -180,7 +180,7 @@ class Display:
         if(False):
             scale_x = ctypes.c_float()
             scale_y = ctypes.c_float()
-            sdl2.SDL_RenderGetScale(cls.renderer.renderer, ctypes.byref(scale_x), ctypes.byref(scale_y))
+            sdl2.SDL_RenderGetScale(cls.renderer.sdlrenderer, ctypes.byref(scale_x), ctypes.byref(scale_y))
             PyUiLogger.get_logger().info(f"Renderer scale: {scale_x.value}, {scale_y.value}")
 
             window_w = ctypes.c_int()
@@ -229,7 +229,7 @@ class Display:
     @classmethod
     def log_current_renderer(cls):
         info = sdl2.SDL_RendererInfo()
-        sdl2.SDL_GetRendererInfo(cls.renderer.renderer, ctypes.byref(info))
+        sdl2.SDL_GetRendererInfo(cls.renderer.sdlrenderer, ctypes.byref(info))
         PyUiLogger.get_logger().info(f"SDL selected renderer: {info.name.decode()}")
 
     @classmethod
@@ -284,16 +284,16 @@ class Display:
         if cls.bg_canvas:
             sdl2.SDL_DestroyTexture(cls.bg_canvas)
             cls.bg_canvas = None
+        cls._unload_bg_texture()
+        cls._text_texture_cache.clear_cache()
+        cls.clear_image_cache()
+        cls.deinit_fonts()
         if cls.renderer is not None:
             sdl2.SDL_DestroyRenderer(cls.renderer.sdlrenderer)
             cls.renderer = None
         if cls.window is not None:
             sdl2.SDL_DestroyWindow(cls.window.window)
             cls.window = None
-        cls.deinit_fonts()
-        cls._unload_bg_texture()
-        cls._text_texture_cache.clear_cache()
-        cls.clear_image_cache()
         cls.bg = None
 
         sdl2.SDL_Quit()
@@ -309,6 +309,10 @@ class Display:
             sdl2.SDL_DestroyTexture(cls.bg_canvas)
             cls.bg_canvas = None
 
+        cls._unload_bg_texture()
+        cls._text_texture_cache.clear_cache()
+        cls.clear_image_cache()
+        cls.deinit_fonts()
         if cls.renderer:
             cls.renderer.destroy()
             cls.renderer = None
@@ -316,11 +320,6 @@ class Display:
         if cls.window:
             cls.window.close()
             cls.window = None
-
-        cls.deinit_fonts()
-        cls._unload_bg_texture()
-        cls._text_texture_cache.clear_cache()
-        cls.clear_image_cache()
 
         sdl2.SDL_Quit()
 
@@ -389,7 +388,7 @@ class Display:
                 PyUiLogger.get_logger().error(f"Failed to load image: {cls.bg_path}")
                 return
 
-            cls.background_texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+            cls.background_texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.sdlrenderer, surface)
             sdl2.SDL_FreeSurface(surface)
 
             if not cls.background_texture:
@@ -446,13 +445,13 @@ class Display:
     
         cls.bg_canvas = cls.render_canvas
         cls.render_canvas = sdl2.SDL_CreateTexture(
-            cls.renderer.renderer,
+            cls.renderer.sdlrenderer,
             sdl2.SDL_PIXELFORMAT_ARGB1555,
             sdl2.SDL_TEXTUREACCESS_TARGET,
             Device.get_device().screen_width(),
             Device.get_device().screen_height()
         )
-        sdl2.SDL_SetRenderTarget(cls.renderer.renderer, cls.render_canvas)
+        sdl2.SDL_SetRenderTarget(cls.renderer.sdlrenderer, cls.render_canvas)
         sdl2.SDL_RenderCopy(cls.renderer.sdlrenderer, cls.bg_canvas, None, None)
 
     @classmethod
@@ -570,7 +569,7 @@ class Display:
             src_rect = sdl2.SDL_Rect(src_x, src_y, src_w, src_h)
             dst_rect = sdl2.SDL_Rect(adj_x, adj_y, scale_width, scale_height)
 
-            sdl2.SDL_RenderCopy(cls.renderer.renderer, texture, src_rect, dst_rect)
+            sdl2.SDL_RenderCopy(cls.renderer.sdlrenderer, texture, src_rect, dst_rect)
 
             return scale_width, scale_height
         else:
@@ -591,7 +590,7 @@ class Display:
             # Handle regular FIT or uncropped draw
             if crop_w is None and crop_h is None:
                 rect = sdl2.SDL_Rect(adj_x, adj_y, render_w, render_h)
-                sdl2.SDL_RenderCopy(cls.renderer.renderer, texture, None, rect)
+                sdl2.SDL_RenderCopy(cls.renderer.sdlrenderer, texture, None, rect)
             else:
                 if crop_w is None or crop_w > orig_w:
                     crop_w = orig_w
@@ -600,7 +599,7 @@ class Display:
 
                 src_rect = sdl2.SDL_Rect(0, 0, crop_w, crop_h)
                 dst_rect = sdl2.SDL_Rect(adj_x, adj_y, crop_w, crop_h)
-                sdl2.SDL_RenderCopy(cls.renderer.renderer, texture, src_rect, dst_rect)
+                sdl2.SDL_RenderCopy(cls.renderer.sdlrenderer, texture, src_rect, dst_rect)
 
             return render_w, render_h
 
@@ -641,7 +640,8 @@ class Display:
     @classmethod
     def render_text(cls, text, x, y, color, purpose: FontPurpose, render_mode=RenderMode.TOP_LEFT_ALIGNED,
                     crop_w=None, crop_h=None, alpha=None):
-        text = Display.split_message(text, purpose, clip_to_device_width=False)[0]
+        if not (isinstance(text, str) and "\n" not in text and len(text) <= Device.get_device().get_guaranteed_safe_max_text_char_count()):
+            text = Display.split_message(text, purpose, clip_to_device_width=False)[0]
         if(text is None or len(text) == 0):
             return 0, 0
         loaded_font = cls.fonts[purpose]
@@ -664,12 +664,12 @@ class Display:
                     PyUiLogger.get_logger().error(f"Failed to render text surface for {text}: {sdl2.sdlttf.TTF_GetError().decode('utf-8')}")
                     return 0, 0
 
-            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.sdlrenderer, surface)
             if not texture:
                 if not cls.log_sdl_error_and_clear_cache_text(text,purpose):
                     sdl2.SDL_FreeSurface(surface)
                     return 0, 0
-                texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+                texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.sdlrenderer, surface)
                 if not texture:
                     err = sdl2.sdlttf.TTF_GetError()
                     err_msg = err.decode('utf-8') if err else "Unknown error"
@@ -779,14 +779,14 @@ class Display:
                 cls._problematic_images.add(image_path)
                 return 0, 0
 
-            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+            texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.sdlrenderer, surface)
 
             if not texture:
                 if not cls.log_sdl_error_and_clear_cache_image(image_path):
                     sdl2.SDL_FreeSurface(surface)
                     return 0,0
 
-                texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.renderer, surface)
+                texture = sdl2.SDL_CreateTextureFromSurface(cls.renderer.sdlrenderer, surface)
                 if not texture:
                     sdl2.SDL_FreeSurface(surface)
                     PyUiLogger.get_logger().info(f"{image_path} : {surface_width} x {surface_height}")
@@ -826,9 +826,9 @@ class Display:
 
     @classmethod
     def render_box(cls, color, x, y, w, h):
-        sdl2.SDL_SetRenderDrawColor(cls.renderer.renderer, color[0], color[1], color[2], 255)
+        sdl2.SDL_SetRenderDrawColor(cls.renderer.sdlrenderer, color[0], color[1], color[2], 255)
         rect = sdl2.SDL_Rect(x, y, w, h)
-        sdl2.SDL_RenderFillRect(cls.renderer.renderer, rect)
+        sdl2.SDL_RenderFillRect(cls.renderer.sdlrenderer, rect)
 
 
     @classmethod
@@ -881,7 +881,7 @@ class Display:
 
     @classmethod
     def fade_transition(cls, texture1, texture2):
-        renderer = cls.renderer.renderer
+        renderer = cls.renderer.sdlrenderer
 
         # Get renderer output size (window size)
         width = ctypes.c_int()
@@ -1040,7 +1040,7 @@ class Display:
                 cls._add_index_last_args = None
             cls.bottom_bar_text = None
 
-        sdl2.SDL_SetRenderTarget(cls.renderer.renderer, None)
+        sdl2.SDL_SetRenderTarget(cls.renderer.sdlrenderer, None)
 
         if Device.get_device().should_scale_screen():
             scaled_canvas = cls.scale_texture_to_fit(cls.render_canvas, Device.get_device().output_screen_width(), Device.get_device().output_screen_height())
@@ -1057,7 +1057,7 @@ class Display:
                     sdl2.SDL_RenderCopy(cls.renderer.sdlrenderer, rotated_texture, None, None)
                     sdl2.SDL_DestroyTexture(rotated_texture)  # free GPU memory
 
-        sdl2.SDL_SetRenderTarget(cls.renderer.renderer, cls.render_canvas)
+        sdl2.SDL_SetRenderTarget(cls.renderer.sdlrenderer, cls.render_canvas)
         cls.renderer.present()
         Device.get_device().post_present_operations()
 
