@@ -7,6 +7,7 @@ import sys
 from typing import List
 
 from controller.controller_inputs import ControllerInput
+from devices.device import Device
 
 from display.display import Display
 from utils.logger import PyUiLogger
@@ -40,7 +41,7 @@ class OptionSelectUI:
     @staticmethod
     def _write_result_to_file(result):
         """Write selection result to selection.txt next to package root (two levels up)."""
-        script_dir = Path(__file__).resolve().parent.parent
+        script_dir = Path("/mnt/SDCARD/App/PyUI")
         result_file = script_dir / "selection.txt"
         PyUiLogger.get_logger().info(f"Writing {result} to {result_file}")
         try:
@@ -61,7 +62,7 @@ class OptionSelectUI:
                 sys.exit(0)
             elif execute_immediately:
                 Display.display_message(f"Executing: {val}")
-                subprocess.run(val, shell=True)
+                Device.get_device().run_cmd(["/bin/sh", "-c", val])
                 Display.display_message(f"Finished Running {val}", duration_ms=2000)
             else:
                 OptionSelectUI._write_result_to_file(val)
@@ -173,7 +174,7 @@ class OptionSelectUI:
                         sys.exit(0)
                     elif execute_immediately:
                         Display.display_message(f"Executing: {val}")
-                        subprocess.run(val, shell=True)
+                        Device.get_device().run_cmd(["/bin/sh", "-c", val])
                         Display.display_message(f"Finished Running {val}", duration_ms=1000)
                     else:
                         OptionSelectUI._write_result_to_file(val)

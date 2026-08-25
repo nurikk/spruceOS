@@ -30,7 +30,7 @@ class RealtimeMessageNetworkListener:
 
     def _write_to_file(self, result):
         """Write selection result to selection.txt next to package root (two levels up)."""
-        script_dir = Path(__file__).resolve().parent.parent.parent
+        script_dir = Path("/mnt/SDCARD/App/PyUI")
         result_file = script_dir / "realtime_message_network_listener.txt"
         PyUiLogger.get_logger().info(f"Writing {result} to {result_file}")
         try:

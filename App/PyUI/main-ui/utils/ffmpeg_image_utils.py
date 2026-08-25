@@ -136,6 +136,8 @@ class FfmpegImageUtils(ImageUtils):
                     "-i", input_path,
                     "-vf", f"scale={new_width}:{new_height}",
                     "-pix_fmt", "rgba",
+                    "-frames:v", "1",
+                    "-update", "1",
                     tmp_output
                 ]
             else:
@@ -143,6 +145,8 @@ class FfmpegImageUtils(ImageUtils):
                     "ffmpeg",
                     "-i", input_path,
                     "-vf", f"scale={new_width}:{new_height},format=rgba,colorchannelmixer=aa={target_alpha_channel}",
+                    "-frames:v", "1",
+                    "-update", "1",
                     tmp_output
                 ]
 

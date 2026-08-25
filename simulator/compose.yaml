@@ -14,7 +14,7 @@ services:
       - type: bind
         source: ${ROM_DIR:-../Roms}
         target: /roms
-        read_only: true
+        read_only: ${ROM_DIR_READ_ONLY:-true}
     healthcheck:
       test: ["CMD-SHELL", "curl --fail --silent http://localhost:6080/vnc.html >/dev/null && supervisorctl -c /etc/supervisor/supervisord.conf status pyui | grep -q '^pyui[[:space:]]*RUNNING'"]
       interval: 10s

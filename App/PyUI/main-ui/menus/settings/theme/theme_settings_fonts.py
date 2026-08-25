@@ -18,7 +18,7 @@ class ThemeSettingsFonts(ThemeSettingsMenuCommon):
         option_list = []
         
         for purpose in FontPurpose:
-            if(FontPurpose.ON_SCREEN_KEYBOARD != purpose):
+            if Theme.supports_font_size(purpose):
                 option_list.append(
                     self.build_numeric_entry(
                         primary_text=Language.font_purpose_size_label(purpose),

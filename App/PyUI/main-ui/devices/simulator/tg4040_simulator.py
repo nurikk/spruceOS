@@ -1,16 +1,40 @@
+import os
+import subprocess
+import sys
+import time
 from glob import glob
 from pathlib import Path
-import subprocess
 
 from audio.audio_player_none import AudioPlayerNone
-from controller.controller_inputs import ControllerInput
 from controller.simulator_controller_interface import SimulatorControllerInterface
 from devices.charge.charge_status import ChargeStatus
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.trimui.trim_ui_brick_pro import TrimUIBrickPro
 from devices.trimui.trim_ui_device import TrimUIDevice
+from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
+from devices.wifi.wifi_scanner import WiFiNetwork, WiFiScanner
 from display.display import Display
 from utils.logger import PyUiLogger
+
+
+class SimulatorWiFiScanner(WiFiScanner):
+    def __init__(self):
+        self.network = WiFiNetwork(
+            bssid="02:00:00:00:00:01",
+            frequency=5180,
+            signal_level=-42,
+            flags="[ESS]",
+            ssid="spruceOS Simulator",
+        )
+
+    def scan_networks(self):
+        return [self.network]
+
+    def get_connected_ssid(self):
+        return self.network.ssid, self.network.frequency
+
+    def stop(self):
+        pass
 
 
 class TG4040Simulator(TrimUIBrickPro):
@@ -63,17 +87,39 @@ class TG4040Simulator(TrimUIBrickPro):
     def get_battery_percent(self):
         return 82
 
-    def supports_wifi(self):  # type: ignore[override]
+    def supports_qoi(self):  # type: ignore[override]
         return False
+
+    def supports_image_resizing(self):  # type: ignore[override]
+        return False
+
+    def supports_wifi(self):  # type: ignore[override]
+        return True
 
     def is_wifi_enabled(self):
-        return False
+        return True
+
+    def get_ip_addr_text(self):
+        return "192.168.0.2"
+
+    def get_wifi_connection_quality_info(self):
+        return WiFiConnectionQualityInfo(
+            noise_level=-90,
+            signal_level=-42,
+            link_quality=70,
+        )
+
+    def get_new_wifi_scanner(self):
+        return SimulatorWiFiScanner()
+
+    def wifi_connect(self, ssid: str, password):
+        self._log(f"Simulator Wi-Fi remains connected to {ssid}")
 
     def enable_wifi(self):
-        self._log("Wi-Fi is unavailable in the simulator")
+        self._log("Simulator Wi-Fi remains connected")
 
     def disable_wifi(self):
-        self._log("Wi-Fi is unavailable in the simulator")
+        self._log("Simulator Wi-Fi remains connected")
 
     def stop_wifi_services(self):
         pass
@@ -119,16 +165,150 @@ class TG4040Simulator(TrimUIBrickPro):
         self._show_message("Simulator would run: " + " ".join(map(str, args)))
 
     def run_app(self, folder, launch):
-        self._show_message(f"Simulator would launch: {folder}/{launch}")
+        app_name = Path(folder).name
+        expected_folder = Path("/mnt/SDCARD/App") / app_name
+        if app_name not in {"FileManagement", "GameNursery"}:
+            self._log(f"Simulator would launch: {launch}")
+            return
+        if Path(folder) != expected_folder:
+            self._log(f"Simulator refused unexpected app folder: {folder}")
+            return
+
+        launch_path = Path(launch)
+        if not launch_path.is_absolute():
+            launch_path = expected_folder / launch_path
+
+        try:
+            resolved_folder = expected_folder.resolve(strict=True)
+            resolved_launch = launch_path.resolve(strict=True)
+            resolved_launch.relative_to(resolved_folder)
+        except (OSError, RuntimeError, ValueError) as error:
+            self._log(f"Simulator refused app launch {launch_path}: {error}")
+            return
+
+        environment = os.environ.copy()
+        environment.update(
+            {
+                "PLATFORM": "BrickPro",
+                "PYUI_SIMULATOR": "1",
+                "SDL_AUDIODRIVER": "dummy",
+            }
+        )
+
+        listener = None
+        try:
+            if app_name == "GameNursery":
+                listener = self._start_message_listener(environment)
+            self._log(f"Simulator launching app: {launch_path}")
+            result = subprocess.run(
+                ["/bin/sh", str(resolved_launch)],
+                cwd=resolved_folder,
+                env=environment,
+                check=False,
+            )
+            self._log(f"Simulator app exited with code {result.returncode}: {app_name}")
+        except (OSError, RuntimeError) as error:
+            self._log(f"Simulator could not launch {app_name}: {error}")
+        finally:
+            if listener is not None:
+                listener.terminate()
+                try:
+                    listener.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    listener.kill()
+                    listener.wait()
+
+    def _start_message_listener(self, environment):
+        listener_file = Path(
+            "/mnt/SDCARD/App/PyUI/realtime_message_network_listener.txt"
+        )
+        listener_file.unlink(missing_ok=True)
+        command = [
+            sys.executable,
+            "/mnt/SDCARD/App/PyUI/main-ui/mainui.py",
+            "-device",
+            "TG4040_SIMULATOR",
+            "-logDir",
+            "/mnt/SDCARD/Saves/spruce",
+            "-pyUiConfig",
+            "/mnt/SDCARD/Saves/py-ui-config.json",
+            "-cfwConfig",
+            "/mnt/SDCARD/Saves/spruce/spruce-config.json",
+            "-msgDisplayRealtimePort",
+            "50980",
+        ]
+        listener = subprocess.Popen(command, env=environment)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if listener_file.exists():
+                return listener
+            return_code = listener.poll()
+            if return_code is not None:
+                listener.wait()
+                raise RuntimeError(f"message listener exited with code {return_code}")
+            time.sleep(0.1)
+
+        listener.terminate()
+        try:
+            listener.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            listener.kill()
+            listener.wait()
+        raise RuntimeError("message listener did not become ready")
 
     def run_game(self, rom_info):  # type: ignore[override]
         core = self._find_core(rom_info.game_system.system_name)
         if core is None:
-            self._show_message(f"No installed simulator core for {rom_info.game_system.system_name}")
+            self._show_message(
+                f"No installed simulator core for {rom_info.game_system.system_name}"
+            )
             return None
-        command = ["/usr/bin/retroarch", "--fullscreen", "-L", core, rom_info.rom_file_path]
+        command = [
+            "/usr/bin/retroarch",
+            "--fullscreen",
+            "-L",
+            core,
+            rom_info.rom_file_path,
+        ]
         self._log("Simulator launching: " + " ".join(command))
-        return subprocess.Popen(command)
+        subprocess.run(
+            [
+                "xdotool",
+                "search",
+                "--all",
+                "--pid",
+                str(os.getpid()),
+                "--class",
+                "^python",
+                "windowminimize",
+            ],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        game_process = subprocess.Popen(command)
+        try:
+            subprocess.run(
+                [
+                    "xdotool",
+                    "search",
+                    "--all",
+                    "--sync",
+                    "--pid",
+                    str(game_process.pid),
+                    "--class",
+                    "^retroarch$",
+                    "windowactivate",
+                    "--sync",
+                ],
+                check=True,
+                timeout=5,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            self._log("Simulator could not focus the RetroArch window")
+        return game_process
 
     def set_theme(self, theme_path):
         self._log(f"Simulator theme selected: {theme_path}")
