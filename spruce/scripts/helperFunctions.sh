@@ -1413,45 +1413,16 @@ check_and_connect_wifi() {
 ##### ACTIVITY TRACKER STUFF #####
 
 get_current_app() {
-    if [ -f /tmp/cmd_to_run.sh ]; then
-        sed 's/[[:space:]]*$//' /tmp/cmd_to_run.sh
+    active=/tmp/spruce-launch/active.json
+    if [ -f "$active" ]; then
+        "$(get_python_path)" /mnt/SDCARD/App/PyUI/main-ui/utils/launch_request.py describe "$active" 2>/dev/null || printf 'PyUI\n'
     else
         printf 'PyUI\n'
     fi
 }
 
 extract_entry_name() {
-    cmd="$1"
-
-    case "$cmd" in
-        *emu/standard_launch.sh*)
-            # Get last quoted argument
-            last_arg=$(printf '%s\n' "$cmd" \
-                | sed -n 's/.*"\([^"]*\)"/\1/p' \
-                | tail -n 1)
-            # Extract everything after the last "Roms/"
-            if echo "$last_arg" | grep -q "Roms/"; then
-                rom_path=$(printf '%s\n' "$last_arg" | sed 's/.*\(Roms\/.*\)/\1/')
-                # Remove any trailing quote
-                rom_path="${rom_path%\"}"
-                printf '%s\n' "$rom_path"
-            else
-                printf '%s\n' "${last_arg##*/}"
-            fi
-            ;;
-        *App/*)
-            # Extract everything after the LAST "App/" including subfolders and file
-            app_path=$(printf '%s\n' "$cmd" \
-                | sed -n 's/.*\(App\/.*\)/\1/p' \
-                | tail -n 1)
-            # Remove any trailing quote
-            app_path="${app_path%\"}"
-            printf '%s\n' "$app_path"
-            ;;
-        *)
-            printf '%s\n' "$cmd"
-            ;;
-    esac
+    printf '%s\n' "$1"
 }
 
 

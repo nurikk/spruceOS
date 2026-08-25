@@ -455,15 +455,7 @@ device_home_button_pressed() {
     action="$(get_config_value '.menuOptions."Button Settings".homeAction.selected' "Game Switcher")"
     perform_action "$action"
 
-    # perform_action leaves game-state cleanup to the caller (as the hold-home
-    # path in homebutton_watchdog.sh does). Clear it only for actions that
-    # actually end the game; menu/LED/screenshot leave the game running.
-    case "$action" in
-        "Game Switcher"|"Exit game")
-            rm -f /tmp/cmd_to_run.sh
-            rm -f /mnt/SDCARD/spruce/flags/lastgame.lock
-            ;;
-    esac
+    # perform_action clears JSON launch state only for Game Switcher and Exit game.
 }
 
 device_stop_thermal_process(){
