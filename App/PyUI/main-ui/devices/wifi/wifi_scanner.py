@@ -133,9 +133,7 @@ class WiFiScanner:
         try:
             return re.sub(
                 r'(\\x[0-9a-fA-F]{2})+',
-                lambda m: bytes(
-                    int(b, 16) for b in re.findall(r'\\x([0-9a-fA-F]{2})', m.group(0))
-                ).decode('utf-8', errors='replace'),
+                lambda m: bytes.fromhex(m.group(0).replace("\\x", "")).decode("utf-8", errors="replace"),
                 ssid
             )
         except Exception:
