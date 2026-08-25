@@ -106,7 +106,7 @@ class ScreenSaver:
 
     @classmethod
     def _present_without_bars(cls, Display):
-        sdl2.SDL_SetRenderTarget(Display.renderer.renderer, None)
+        sdl2.SDL_SetRenderTarget(Display.renderer.sdlrenderer, None)
 
         if Device.get_device().should_scale_screen():
             scaled_canvas = Display.scale_texture_to_fit(
@@ -124,7 +124,7 @@ class ScreenSaver:
                 sdl2.SDL_RenderCopy(Display.renderer.sdlrenderer, rotated_texture, None, None)
                 sdl2.SDL_DestroyTexture(rotated_texture)
 
-        sdl2.SDL_SetRenderTarget(Display.renderer.renderer, Display.render_canvas)
+        sdl2.SDL_SetRenderTarget(Display.renderer.sdlrenderer, Display.render_canvas)
         Display.renderer.present()
         Device.get_device().post_present_operations()
 
@@ -194,11 +194,11 @@ class ScreenSaver:
             cls._clear_to_bg_color(Display, bg_color)
             return
 
-        texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.renderer, cls._static_surface)
+        texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.sdlrenderer, cls._static_surface)
         if texture:
             sdl2.SDL_SetTextureBlendMode(texture, sdl2.SDL_BLENDMODE_BLEND)
             dst = sdl2.SDL_Rect(0, 0, screen_w, screen_h)
-            sdl2.SDL_RenderCopy(Display.renderer.renderer, texture, None, dst)
+            sdl2.SDL_RenderCopy(Display.renderer.sdlrenderer, texture, None, dst)
             sdl2.SDL_DestroyTexture(texture)
         else:
             # Falling through here without drawing anything would leave whatever
@@ -230,10 +230,10 @@ class ScreenSaver:
             if surface.contents.format.contents.format not in Display.supported_formats:
                 converted = sdl2.SDL_ConvertSurfaceFormat(surface, sdl2.SDL_PIXELFORMAT_ARGB1555, 0)
                 if converted:
-                    texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.renderer, converted)
+                    texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.sdlrenderer, converted)
                     sdl2.SDL_FreeSurface(converted)
                     return texture
-        return sdl2.SDL_CreateTextureFromSurface(Display.renderer.renderer, surface)
+        return sdl2.SDL_CreateTextureFromSurface(Display.renderer.sdlrenderer, surface)
 
     @classmethod
     def _free_static_surface(cls):
@@ -295,7 +295,7 @@ class ScreenSaver:
     @classmethod
     def _draw_fitted_surface(cls, surface, screen_w, screen_h, Display):
         """Aspect fit the surface centered on screen, leaving the background colour visible."""
-        texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.renderer, surface)
+        texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.sdlrenderer, surface)
         if texture:
             src_w = surface.contents.w
             src_h = surface.contents.h
@@ -306,7 +306,7 @@ class ScreenSaver:
                 dst_h = max(1, int(src_h * scale))
                 src = sdl2.SDL_Rect(0, 0, src_w, src_h)
                 dst = sdl2.SDL_Rect((screen_w - dst_w) // 2, (screen_h - dst_h) // 2, dst_w, dst_h)
-                sdl2.SDL_RenderCopy(Display.renderer.renderer, texture, src, dst)
+                sdl2.SDL_RenderCopy(Display.renderer.sdlrenderer, texture, src, dst)
             sdl2.SDL_DestroyTexture(texture)
 
     @classmethod
@@ -341,7 +341,7 @@ class ScreenSaver:
             sdl2.SDL_SetTextureBlendMode(texture, sdl2.SDL_BLENDMODE_BLEND)
             src = sdl2.SDL_Rect(0, 0, anim.w, anim.h)
             dst = sdl2.SDL_Rect(0, 0, screen_w, screen_h)
-            sdl2.SDL_RenderCopy(Display.renderer.renderer, texture, src, dst)
+            sdl2.SDL_RenderCopy(Display.renderer.sdlrenderer, texture, src, dst)
             sdl2.SDL_DestroyTexture(texture)
         else:
             PyUiLogger.get_logger().error(
@@ -617,7 +617,7 @@ class ScreenSaver:
             if not surface:
                 return
 
-            texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.renderer, surface)
+            texture = sdl2.SDL_CreateTextureFromSurface(Display.renderer.sdlrenderer, surface)
             if not texture:
                 sdl2.SDL_FreeSurface(surface)
                 return
@@ -631,7 +631,7 @@ class ScreenSaver:
             draw_y = y - h // 2
 
             dst = sdl2.SDL_Rect(draw_x, draw_y, w, h)
-            sdl2.SDL_RenderCopy(Display.renderer.renderer, texture, None, dst)
+            sdl2.SDL_RenderCopy(Display.renderer.sdlrenderer, texture, None, dst)
             sdl2.SDL_DestroyTexture(texture)
             sdl2.SDL_FreeSurface(surface)
         except Exception as e:

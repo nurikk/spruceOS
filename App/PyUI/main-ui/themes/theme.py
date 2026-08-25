@@ -37,6 +37,7 @@ class Theme():
 
     @classmethod
     def set_theme_path(cls,path, width = 0, height = 0):
+        cls._asset_cache.clear()
         #Uneeded due to moving where we convert?
         #cls.load_defaults_so_user_can_see_at_least(path)
         cls._path = path
