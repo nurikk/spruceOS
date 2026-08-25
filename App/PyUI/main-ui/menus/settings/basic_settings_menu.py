@@ -70,13 +70,12 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
 
     def get_theme_folders(self):
         theme_dir = PyUiConfig.get("themeDir")
-        return sorted(
-            [
-                name for name in os.listdir(theme_dir)
-                if os.path.isdir(os.path.join(theme_dir, name)) and
-                os.path.isfile(os.path.join(theme_dir, name, "config.json"))
-            ]
-        )    
+        with os.scandir(theme_dir) as entries:
+            return sorted(
+                entry.name for entry in entries
+                if entry.is_dir() and
+                os.path.isfile(os.path.join(entry.path, "config.json"))
+            )
     
     
     def change_theme(self, input):

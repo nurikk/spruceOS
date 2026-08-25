@@ -32,8 +32,8 @@ class MuosGameSystemUtils(GameSystemUtils):
         
         # Step 1: Get list of folders in self.roms_path
         try:
-            folders = [name for name in os.listdir(self.roms_path)
-                    if os.path.isdir(os.path.join(self.roms_path, name))]
+            with os.scandir(self.roms_path) as entries:
+                folders = [entry.name for entry in entries if entry.is_dir()]
         except FileNotFoundError:
             return []  # or handle the error as needed
         

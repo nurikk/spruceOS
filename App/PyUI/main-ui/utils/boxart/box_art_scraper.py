@@ -711,6 +711,7 @@ class BoxArtScraper:
             return tasks
 
         extensions = self._get_supported_extensions(sys_name)
+        lower_extensions = tuple(extension.lower() for extension in extensions)
         if not extensions:
             self.log_message(f"BoxartScraper: No supported extensions found for {sys_name}.")
             return tasks
@@ -724,18 +725,20 @@ class BoxArtScraper:
             if relative_path == ".":
                 relative_path = ""
 
+            target_img_dir = os.path.join(sys_imgs_dir, relative_path)
+            try:
+                existing_images = tuple(os.listdir(target_img_dir))
+            except OSError:
+                existing_images = ()
+
             for file in files:
-                if not any(file.lower().endswith(ext.lower()) for ext in extensions):
+                if not file.lower().endswith(lower_extensions):
                     continue
 
                 rom_name = os.path.splitext(file)[0]
 
                 # Check if image already exists in mirrored Imgs subfolder
-                target_img_dir = os.path.join(sys_imgs_dir, relative_path)
-                try:
-                    image_exists = os.path.exists(target_img_dir) and any(f.startswith(rom_name + ".") for f in os.listdir(target_img_dir))
-                except OSError:
-                    image_exists = False
+                image_exists = any(f.startswith(rom_name + ".") for f in existing_images)
                 if image_exists:
                     continue
 
@@ -767,7 +770,8 @@ class BoxArtScraper:
         
         tasks = []
         try:
-            system_dirs = [d for d in os.listdir(self.roms_dir) if os.path.isdir(os.path.join(self.roms_dir, d))]
+            with os.scandir(self.roms_dir) as entries:
+                system_dirs = [entry.name for entry in entries if entry.is_dir()]
         except OSError:
             return
         # First, collect all ROM files for all systems

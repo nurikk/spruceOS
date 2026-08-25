@@ -1,6 +1,8 @@
 
 
 from abc import ABC
+from itertools import pairwise, starmap
+from operator import le
 
 
 class View(ABC):
@@ -9,7 +11,7 @@ class View(ABC):
 
     def is_alphabetized(self,options: list):
         texts = [opt.get_primary_text() for opt in options]
-        return texts == sorted(texts)
+        return all(starmap(le, pairwise(texts)))
 
     def view_finished(self):
         #Callers should always call this one the view

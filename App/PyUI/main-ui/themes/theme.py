@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import sys
 import traceback
+from functools import lru_cache
 
 from devices.charge.charge_status import ChargeStatus
 from devices.device import Device
@@ -726,14 +727,12 @@ class Theme():
             return cls.text_color(font_purpose)
 
     @classmethod
+    @lru_cache(maxsize=128)
     def hex_to_color(cls,hex_string):
         hex_string = hex_string.lstrip('#')
         if len(hex_string) != 6:
             raise ValueError("Hex string must be in the format '#RRGGBB'")
-        R = int(hex_string[0:2], 16)
-        G = int(hex_string[2:4], 16)
-        B = int(hex_string[4:6], 16)
-        return (R, G, B)
+        return tuple(bytes.fromhex(hex_string))
 
     @classmethod
     def get_descriptive_list_icon_offset_x(cls):
