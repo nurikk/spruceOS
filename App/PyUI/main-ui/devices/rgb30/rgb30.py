@@ -1,25 +1,30 @@
 import fcntl
-import json
 import os
 import shutil
 import subprocess
+import sys
 import threading
 from pathlib import Path
-import sys
 
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
-from controller.key_watcher_controller import DictKeyMappingProvider, KeyWatcherController
+from controller.key_watcher_controller import (
+    DictKeyMappingProvider,
+    KeyWatcherController,
+)
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
+from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.connman_wifi_scanner import ConnmanWifiScanner
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.miyoo_trim_game_system_utils import (
+    MiyooTrimGameSystemUtils,
+)
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -28,6 +33,7 @@ from utils.logger import PyUiLogger
 
 
 class Rgb30(DeviceCommon):
+    miyoo_games_file_parser: MiyooGamesFileParser
     """Powkiddy RGB30 running MossySpruce.
 
     MossySpruce is our fork of Moss (a JELOS fork) on TF1; spruce runs from TF2.
@@ -86,7 +92,7 @@ class Rgb30(DeviceCommon):
         node = self._resolve_volume_node()
         try:
             self.volume_key_watcher = KeyWatcher(node)
-            if getattr(self.volume_key_watcher, "fd", None) is not None:
+            if self.volume_key_watcher.fd is not None:
                 try:
                     fcntl.ioctl(self.volume_key_watcher.fd, self.EVIOCGRAB, 1)
                 except OSError as e:
@@ -96,7 +102,7 @@ class Rgb30(DeviceCommon):
                 t = threading.Thread(target=self.volume_key_watcher.poll_keyboard, daemon=True)
                 t.start()
                 PyUiLogger.get_logger().info(f"RGB30: volume watcher on {node}")
-        except Exception as e:
+        except (OSError, RuntimeError) as e:
             PyUiLogger.get_logger().error(f"RGB30: volume watcher failed: {e}")
 
     def map_key(self, key_code):
@@ -116,8 +122,8 @@ class Rgb30(DeviceCommon):
         pct = max(0, min(100, int(volume)))
         try:
             subprocess.run(["amixer", "-M", "-q", "sset", "Master", f"{pct}%"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception as e:
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        except OSError as e:
             PyUiLogger.get_logger().error(f"RGB30: _set_volume failed: {e}")
         return volume
 
@@ -225,7 +231,7 @@ class Rgb30(DeviceCommon):
         ]
         PyUiLogger.get_logger().debug(f"RGB30: launching {cmds}")
         Display.deinit_display()
-        subprocess.run(cmds, cwd="/mnt/SDCARD/RetroArch/")
+        subprocess.run(cmds, cwd="/mnt/SDCARD/RetroArch/", check=False)
         Display.init()
 
     #####################################################################
@@ -250,7 +256,7 @@ class Rgb30(DeviceCommon):
                     block = ""
                 elif block == "wifi" and "Powered" in line:
                     return "True" in line
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"connman is_wifi_enabled failed: {e}")
         return False
 
@@ -288,7 +294,7 @@ class Rgb30(DeviceCommon):
             # Nudge connman to re-read and associate.
             ProcessRunner.run(["connmanctl", "scan", "wifi"], timeout=15)
             PyUiLogger.get_logger().info(f"connman wifi.config written for {ssid}")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"connman wifi_connect failed: {e}")
 
     def get_wpa_supplicant_conf_path(self):
@@ -378,12 +384,12 @@ class Rgb30(DeviceCommon):
 
     def run_cmd(self, args, dir = None, is_power_cmd = False):
         PyUiLogger.get_logger().debug(f"About to launch app {args} from dir {dir}")
-        subprocess.run(args, cwd = dir)
+        subprocess.run(args, cwd = dir, check=False)
 
     def run_app(self, folder,launch):
         directory = os.path.dirname(launch)
         PyUiLogger.get_logger().debug(f"About to launch app {launch} from dir {directory}")
-        subprocess.run([launch], cwd = directory)
+        subprocess.run([launch], cwd = directory, check=False)
 
     def map_digital_input(self, sdl_input):
         return None

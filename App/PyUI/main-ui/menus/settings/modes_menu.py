@@ -2,12 +2,11 @@
 
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
+from menus.language.language import Language
 from menus.settings import settings_menu
 from utils.user_prompt import UserPrompt
 from views.grid_or_list_entry import GridOrListEntry
 
-
-from menus.language.language import Language
 
 class ModesMenu(settings_menu.SettingsMenu):
     def __init__(self):

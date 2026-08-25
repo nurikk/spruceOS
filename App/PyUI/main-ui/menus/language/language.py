@@ -1,7 +1,7 @@
-
 import json
 import os
 import sys
+from typing import ClassVar
 
 from display.font_purpose import FontPurpose
 from utils.logger import PyUiLogger
@@ -9,7 +9,7 @@ from utils.py_ui_config import PyUiConfig
 
 
 class Language:
-    _data = {}
+    _data: ClassVar[dict] = {}
     _config_path = None
     @classmethod
 
@@ -59,7 +59,7 @@ class Language:
             with open(filepath, 'w', encoding='utf-8') as f:
                 json.dump(cls._data, f, indent=4)
             PyUiLogger.get_logger().info(f"Settings saved to {filepath}")
-        except Exception as e:
+        except (OSError, TypeError) as e:
             PyUiLogger.get_logger().error(f"Failed to write settings to {filepath}: {e}")
 
     @classmethod
@@ -105,7 +105,7 @@ class Language:
             with open(lang_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             return data.get("displayName", language_file)
-        except Exception:
+        except (OSError, json.JSONDecodeError, TypeError):
             return language_file
 
     @classmethod

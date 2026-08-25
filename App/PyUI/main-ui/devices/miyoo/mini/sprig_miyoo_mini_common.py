@@ -1,12 +1,15 @@
 
 
-from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MiyooMiniSpecificModelVariables
-from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
-from devices.utils.process_runner import ProcessRunner
-from devices.utils.file_watcher import FileWatcher
-from utils.logger import PyUiLogger
-from display.display import Display
 import subprocess
+
+from devices.miyoo.mini.miyoo_mini_common import MiyooMiniCommon
+from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import (
+    MiyooMiniSpecificModelVariables,
+)
+from devices.utils.file_watcher import FileWatcher
+from devices.utils.process_runner import ProcessRunner
+from display.display import Display
+from utils.logger import PyUiLogger
 
 
 class SprigMiyooMiniCommon(MiyooMiniCommon):
@@ -40,7 +43,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
                 self.last_backlight = current_backlight
                 PyUiLogger.get_logger().info(f"External backlight change detected: {current_backlight}")
                 
-        except Exception as e:
+        except (OSError, RuntimeError) as e:
             PyUiLogger.get_logger().warning(f"Error reading Sprig config: {e}")
 
     def _set_lumination_to_config(self):
@@ -58,7 +61,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
             try:
                 with open("/sys/class/pwm/pwmchip0/pwm0/duty_cycle", "w") as f:
                     f.write(str(backlight_raw))
-            except Exception as e:
+            except OSError as e:
                 PyUiLogger.get_logger().warning(f"Direct PWM control failed, falling back to shell: {e}")
                 # Fallback to shell script if hardware access fails
                 subprocess.run([
@@ -67,7 +70,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
                 ], check=False)
             
             PyUiLogger.get_logger().info(f"Sprig backlight set to {backlight} (raw:{backlight_raw})")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"Failed to set Sprig backlight: {e}")
 
     def get_volume(self):
@@ -107,7 +110,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
                         f.write("set_ao_mute 1\n")
                     else:
                         f.write("set_ao_mute 0\n")
-            except Exception as e:
+            except OSError as e:
                 PyUiLogger.get_logger().warning(f"Direct hardware control failed, falling back to shell: {e}")
                 # Fallback if hw access fails
                 subprocess.run([
@@ -121,7 +124,7 @@ class SprigMiyooMiniCommon(MiyooMiniCommon):
             
             PyUiLogger.get_logger().info(f"Sprig volume set to {volume} (hw:{volume_hw}, raw:{volume_raw}dB)")
             return volume
-        except Exception as e:
+        except (OSError, RuntimeError, TypeError, ValueError, OverflowError) as e:
             PyUiLogger.get_logger().error(f"Failed to set Sprig volume: {e}")
             return volume
 

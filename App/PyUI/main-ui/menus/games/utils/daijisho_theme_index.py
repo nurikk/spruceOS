@@ -1,8 +1,10 @@
 import json
 import os
+
 from devices.device import Device
 from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
+
 
 class DaijishoThemeIndex:
     USE_DEFAULT = "USE_DEFAULT"
@@ -119,7 +121,7 @@ class DaijishoThemeIndex:
                     PyUiLogger.get_logger().info(f"Converting {jpg_path} to {qoi_path}")
                     try:
                         Device.get_device().get_image_utils().convert_from_jpg_to_qoi(jpg_path, qoi_path)
-                    except Exception as e:
+                    except (OSError, ValueError) as e:
                         PyUiLogger.get_logger().warning(
                             f"Failed to convert {jpg_path} to PNG: {e}"
                         )
@@ -138,7 +140,7 @@ class DaijishoThemeIndex:
                     PyUiLogger.get_logger().info(f"Converting {jpg_path} to {png_path}")
                     try:
                         Device.get_device().get_image_utils().convert_from_jpg_to_png(jpg_path, png_path)
-                    except Exception as e:
+                    except (OSError, ValueError) as e:
                         PyUiLogger.get_logger().warning(
                             f"Failed to convert {jpg_path} to PNG: {e}"
                         )

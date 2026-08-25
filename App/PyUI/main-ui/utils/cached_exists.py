@@ -1,5 +1,5 @@
 import os
-from typing import Dict, Set
+from typing import ClassVar
 
 
 class CachedExists:
@@ -11,7 +11,7 @@ class CachedExists:
     - Shared cache across the entire process
     """
 
-    _dir_cache: Dict[str, Set[str]] = {}
+    _dir_cache: ClassVar[dict[str, set[str]]] = {}
 
     @classmethod
     def exists(cls, path: str) -> bool:

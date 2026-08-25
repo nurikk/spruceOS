@@ -1,12 +1,17 @@
 
 
 from controller.controller_inputs import ControllerInput
+from menus.language.language import Language
 from menus.settings.screensaver_settings_menu import ScreenSaverSettingsMenu
 from menus.settings.theme.theme_settings_fonts import ThemeSettingsFonts
-from menus.settings.theme.theme_settings_game_select_menu import ThemeSettingsGameSelectMenu
+from menus.settings.theme.theme_settings_game_select_menu import (
+    ThemeSettingsGameSelectMenu,
+)
 from menus.settings.theme.theme_settings_grid_view import ThemeSettingsGridView
 from menus.settings.theme.theme_settings_main_menu import ThemeSettingsMainMenu
-from menus.settings.theme.theme_settings_system_select_menu import ThemeSettingsSystemSelectMenu
+from menus.settings.theme.theme_settings_system_select_menu import (
+    ThemeSettingsSystemSelectMenu,
+)
 from menus.settings.theme.theme_settings_top_bar import ThemeSettingsTopAndBottomBar
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
@@ -14,9 +19,7 @@ from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
 
-from menus.language.language import Language
-
-class ThemeSettingsMenu():
+class ThemeSettingsMenu:
     def __init__(self):
         pass
 

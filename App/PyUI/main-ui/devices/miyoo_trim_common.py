@@ -1,21 +1,19 @@
 
-import json
 import os
-from pathlib import Path
 import re
 import shlex
 import subprocess
 import time
+from pathlib import Path
+from typing import Protocol, cast
+
 from apps.miyoo.miyoo_app_config import MiyooAppConfig
 from devices.device import Device
 from devices.utils.process_runner import ProcessRunner
-from display.display import Display
-from display.font_purpose import FontPurpose
 from games.utils.game_system import GameSystem
 from menus.app.app_utils import AppUtils
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.games.game_system_select_menu import GameSystemSelectMenu
-from menus.games.muos_game_system_config import MuosGameSystemConfig
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
 from themes.theme import Theme
@@ -23,7 +21,12 @@ from utils.launch_request import LaunchRequestError, stage_app, stage_game
 from utils.logger import PyUiLogger
 
 
-class MiyooTrimCommon():
+class Refreshable(Protocol):
+    def force_refresh(self) -> None:
+        pass
+
+
+class MiyooTrimCommon:
         
     @staticmethod
     def convert_game_path_to_miyoo_path(original_path, remap_sdcard_path):
@@ -81,7 +84,7 @@ class MiyooTrimCommon():
         if not is_power_cmd:
             Device.get_device().fix_sleep_sound_bug()
         PyUiLogger.get_logger().debug(f"About to launch app {args} from dir {dir}")
-        subprocess.run(args, cwd = dir)
+        subprocess.run(args, cwd = dir, check=False)
 
     @staticmethod
     def run_app(device, folder, launch, run_prefix =""):
@@ -121,7 +124,7 @@ class MiyooTrimCommon():
             ])
             time.sleep(0.5)  # Wait for it to initialize
             PyUiLogger.get_logger().info("wpa_supplicant started.")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"Error starting wpa_supplicant: {e}")
 
     @staticmethod
@@ -206,11 +209,9 @@ class MiyooTrimCommon():
             conf_path.parent.mkdir(parents=True, exist_ok=True)  # Ensure /userdata/cfg exists
             with conf_path.open("w") as f:
                 f.write(conf_content)
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Error creating {wpa_supplicant_path}: {e}")
 
-    def should_scale_screen(self):
-        return self.is_hdmi_connected()
     
     @staticmethod
     def disable_wifi(device):
@@ -219,8 +220,8 @@ class MiyooTrimCommon():
         ProcessRunner.run(["ifconfig","wlan0","down"])
         Device.get_device().stop_wifi_services()
         Device.get_device().stop_network_services()
-        Device.get_device().get_wifi_status.force_refresh()
-        Device.get_device().get_ip_addr_text.force_refresh()
+        cast(Refreshable, Device.get_device().get_wifi_status).force_refresh()
+        cast(Refreshable, Device.get_device().get_ip_addr_text).force_refresh()
 
     @staticmethod
     def enable_wifi(device):
@@ -229,8 +230,8 @@ class MiyooTrimCommon():
         ProcessRunner.run(["ifconfig","wlan0","up"])
         Device.get_device().start_wifi_services(foreground_call=True)
         Device.get_device().start_network_services()
-        Device.get_device().get_wifi_status.force_refresh()
-        Device.get_device().get_ip_addr_text.force_refresh()
+        cast(Refreshable, Device.get_device().get_wifi_status).force_refresh()
+        cast(Refreshable, Device.get_device().get_ip_addr_text).force_refresh()
 
     @staticmethod
     def run_analog_stick_calibration(device, stick_name, joystick, file_path, leftOrRight):
@@ -306,7 +307,7 @@ class MiyooTrimCommon():
             with open(json_path, "w", encoding="utf-8") as f:
                 f.write(content)
 
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(
                 f"Could not set theme in {json_path} : {e}"
             )
@@ -344,6 +345,6 @@ class MiyooTrimCommon():
                 else:
                     PyUiLogger.get_logger().warning(f"Unrecognized activity : {activity}")
                     return None
-            except Exception as e:
+            except (OSError, ValueError, KeyError, AttributeError):
                 PyUiLogger.get_logger().warning("Error getting game system config (likely mapped name, TODO): ", exc_info=True)
                 return None

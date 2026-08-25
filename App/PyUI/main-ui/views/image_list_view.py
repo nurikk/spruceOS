@@ -1,5 +1,6 @@
 import time
-from typing import List
+from collections.abc import Sequence
+
 from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
@@ -7,16 +8,16 @@ from display.render_mode import RenderMode
 from display.x_render_option import XRenderOption
 from display.y_render_option import YRenderOption
 from themes.theme import Theme
-from utils.logger import PyUiLogger
-from views.grid_or_list_entry import GridOrListEntry
 from views.non_descriptive_list_view import NonDescriptiveListView
 from views.text_to_image_relationship import TextToImageRelationship
+from views.view import ViewOption
+
 
 class ImageListView(NonDescriptiveListView):
-    def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry], img_offset_x : int, img_offset_y : int, img_width : int, img_height: int,
-                 selected_index : int, use_icons_to_calculate_line_height : bool, image_render_mode: RenderMode, selected_bg = None, usable_height = None,
-                 text_to_image_relationship = TextToImageRelationship.LEFT_OF_IMAGE):
+    def __init__(self, top_bar_text: str,
+                 options: Sequence[ViewOption], img_offset_x: int, img_offset_y: int, img_width: int, img_height: int,
+                 selected_index: int, use_icons_to_calculate_line_height: bool, image_render_mode: RenderMode, selected_bg: str | None = None, usable_height: int | None = None,
+                 text_to_image_relationship=TextToImageRelationship.LEFT_OF_IMAGE):
         super().__init__(top_bar_text=top_bar_text,
                          options=options,
                          selected_index=selected_index,
@@ -53,18 +54,18 @@ class ImageListView(NonDescriptiveListView):
                 y_pad = 20 #TODO get from somewhere
                 y_value = (Display.get_top_bar_height() + y_pad*2 + self.img_height)  + self.line_height//2
                 text_available_width = Device.get_device().screen_width() - text_pad * 2
-            elif(TextToImageRelationship.ABOVE_IMAGE == self.text_to_image_relationship):
+            elif(TextToImageRelationship.ABOVE_IMAGE == self.text_to_image_relationship) or (TextToImageRelationship.TEXT_AROUND_LEFT_IMAGE == self.text_to_image_relationship):
                 x_value = 0 
                 y_value = self.base_y_offset + self.line_height//2
                 text_available_width = Device.get_device().screen_width() - text_pad * 2
-            elif(TextToImageRelationship.TEXT_AROUND_LEFT_IMAGE == self.text_to_image_relationship):
-                x_value = 0
-                y_value = self.base_y_offset + self.line_height//2
-                text_available_width = Device.get_device().screen_width() - text_pad*2
             elif(TextToImageRelationship.TEXT_AROUND_RIGHT_IMAGE == self.text_to_image_relationship):
                 x_value = 0 
                 y_value = self.base_y_offset + self.line_height//2
                 text_available_width = self.get_img_x_starting() - text_pad*2
+
+            if text_available_width is None:
+                raise ValueError(f"Unsupported text-to-image relationship: {self.text_to_image_relationship}")
+
 
             y_value += visible_index * self.line_height
 
@@ -82,7 +83,7 @@ class ImageListView(NonDescriptiveListView):
             if actual_index == self.selected:
                 color = Theme.text_color_selected(FontPurpose.LIST)
                 if(self.selected_bg is not None):
-                    Display.render_image(self.selected_bg,x_value, y_value, render_mode,crop_w=text_available_width + text_pad * 2)
+                    Display.render_image(self.selected_bg, x_value, y_value, render_mode, crop_w=text_available_width + text_pad * 2)
                 if(self.prev_index == self.selected):
                     scroll_amt = self.scroll_text_amount
                     if(time.time() - self.selected_same_entry_time > 1):
@@ -94,7 +95,7 @@ class ImageListView(NonDescriptiveListView):
                 color = Theme.text_color(FontPurpose.LIST)
 
             if(imageTextPair.get_icon() is not None):
-                icon_width, icon_height = Display.render_image(imageTextPair.get_icon(),text_x_value, y_value, render_mode)
+                icon_width, _ = Display.render_image(imageTextPair.get_icon(),text_x_value, y_value, render_mode)
                 text_x_value += icon_width + 5 #TODO get 5 from somewhere
 
             Display.render_text(self.scroll_string(imageTextPair.get_primary_text(),scroll_amt, text_available_width), text_x_value, y_value, color, FontPurpose.LIST,

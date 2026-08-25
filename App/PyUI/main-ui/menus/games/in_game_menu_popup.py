@@ -1,12 +1,11 @@
 
 
 from controller.controller_inputs import ControllerInput
+from menus.language.language import Language
 from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
-
-from menus.language.language import Language
 
 CONTINUE_RUNNING = True
 

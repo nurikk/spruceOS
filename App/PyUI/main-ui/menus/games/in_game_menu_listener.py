@@ -3,6 +3,7 @@
 import signal
 import subprocess
 import time
+
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
@@ -11,7 +12,7 @@ from menus.games.in_game_menu_popup import InGameMenuPopup
 from menus.games.retroarch_in_game_menu_popup import RetroarchInGameMenuPopup
 from menus.games.utils.rom_info import RomInfo
 from utils.logger import PyUiLogger
-import signal
+
 
 class InGameMenuListener:
     def __init__(self):
@@ -48,7 +49,7 @@ class InGameMenuListener:
                     PyUiLogger.get_logger().debug(f"For exitting PID {child.pid}")
                     ps_proc.kill()
 
-        except Exception as e:
+        except (OSError, psutil.Error) as e:
             PyUiLogger.get_logger().error(f"Error in send_signal: {e}")
     
     def game_launched(self, game_process: subprocess.Popen, game: RomInfo):
@@ -57,8 +58,7 @@ class InGameMenuListener:
         Controller._game_running = True
         try:
             while(game_process.poll() is None):
-                if(Controller.get_input()):
-                    if (ControllerInput.MENU == Controller.last_input() and support_menu_button_in_game):
+                if Controller.get_input() and ControllerInput.MENU == Controller.last_input() and support_menu_button_in_game:
                         held_down = True
                         hold_start = time.time()
                         while(held_down and time.time() - hold_start < 0.3):   
@@ -66,20 +66,20 @@ class InGameMenuListener:
                             time.sleep(0.05)
 
                         if(held_down):
-                            PyUiLogger.get_logger().debug(f"Held down detected, ignoring menu button")
+                            PyUiLogger.get_logger().debug("Held down detected, ignoring menu button")
                         else:
                             if(uses_retroarch):
                                 self.ra_popup_menu.send_cmd_to_ra(b'PAUSE_TOGGLE')
                             else:
                                 self.send_signal(game_process, signal.SIGSTOP)
 
-                            PyUiLogger.get_logger().info(f"Taking snapshot before in-game menu")
+                            PyUiLogger.get_logger().info("Taking snapshot before in-game menu")
                             snapshot = Device.get_device().take_snapshot("/tmp/screenshot.png")
-                            PyUiLogger.get_logger().info(f"Finished Taking snapshot before in-game menu")
+                            PyUiLogger.get_logger().info("Finished Taking snapshot before in-game menu")
                             Device.get_device().capture_framebuffer()
                             Display.reinitialize(snapshot)
                             
-                            PyUiLogger.get_logger().debug(f"In game menu opened")
+                            PyUiLogger.get_logger().debug("In game menu opened")
                             if(uses_retroarch):
                                 continue_running = self.ra_popup_menu.run_in_game_menu()
                             else:

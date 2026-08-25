@@ -1,11 +1,13 @@
 import json
 import os
 import tempfile
+from typing import ClassVar
 
 from utils.logger import PyUiLogger
 
+
 class PyUiConfig:
-    _data = {}
+    _data: ClassVar[dict] = {}
     _config_path = None
 
     @classmethod
@@ -58,7 +60,7 @@ class PyUiConfig:
                 pass
             PyUiLogger.get_logger().info(f"Settings saved to {filepath}")
             return True
-        except Exception as e:
+        except (OSError, TypeError) as e:
             PyUiLogger.get_logger().error(f"Failed to write settings to {filepath}: {e}")
             return False
         finally:

@@ -1,5 +1,6 @@
 
 import os
+
 from devices.device import Device
 from games.utils.game_system import GameSystem
 from menus.games.roms_menu_common import RomsMenuCommon

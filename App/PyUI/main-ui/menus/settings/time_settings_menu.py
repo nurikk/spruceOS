@@ -1,15 +1,15 @@
 
 import subprocess
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
+from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.set_time_menu import SetTimeMenu
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
 
-
-from menus.language.language import Language
 
 class TimeSettingsMenu(settings_menu.SettingsMenu):
     def __init__(self):
@@ -38,7 +38,7 @@ class TimeSettingsMenu(settings_menu.SettingsMenu):
                 # right, so a stray launch is harmless.
                 try:
                     subprocess.Popen(["/mnt/SDCARD/spruce/scripts/syncTime.sh"])
-                except Exception as e:
+                except OSError as e:
                     PyUiLogger.get_logger().error(f"Failed to launch time sync: {e}")
 
 

@@ -1,4 +1,4 @@
-
+from typing import ClassVar
 
 from controller.controller_inputs import ControllerInput
 from devices.miyoo.device_user_config import DeviceUserConfig
@@ -11,7 +11,7 @@ from views.view_type import ViewType
 
 
 class ButtonRemapper:
-    REQUIRED_BUTTONS = {
+    REQUIRED_BUTTONS: ClassVar[set] = {
         ControllerInput.A,
         ControllerInput.B,
         ControllerInput.DPAD_UP,
@@ -123,7 +123,7 @@ class ButtonRemapper:
 
         missing = self.check_required_buttons_after_mapping(physical_button, virtual_value)
         if not missing:
-            PyUiLogger.get_logger().info(f"    Update is allowed, no required buttons will be unmapped")
+            PyUiLogger.get_logger().info("    Update is allowed, no required buttons will be unmapped")
             #Safe to update
             self.update_map(physical_button,virtual_value)
         else:

@@ -1,5 +1,5 @@
+
 import subprocess
-import time
 
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_scanner import WiFiNetwork, WiFiScanner
@@ -95,6 +95,6 @@ class ConnmanWifiScanner(WiFiScanner):
                     net = self._parse_service_line(line)
                     if net is not None:
                         return net.ssid, None
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"connman get_connected_ssid failed: {e}")
         return None, None

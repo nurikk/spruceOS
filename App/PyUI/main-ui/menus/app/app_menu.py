@@ -1,6 +1,6 @@
 
 
-import os
+
 from apps.pyui_app import PyUiAppConfig
 from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
@@ -108,14 +108,12 @@ class AppMenu:
             self.append_pyui_apps(app_list)
             app_list.sort(key=lambda app: app.get_primary_text() or "")
 
-            idx = 0
-            for app in app_list:
+            for idx, app in enumerate(app_list):
                 if(app.get_primary_text() == last_selected_label):
                     selected = Selection(None,None,idx)
                     break
-                idx += 1
 
-            PyUiLogger.get_logger().info(f"Finish app list building")
+            PyUiLogger.get_logger().info("Finish app list building")
 
             if(view is None):
                 view = ViewCreator.create_view(

@@ -1,23 +1,28 @@
-import re
 import socket
-import subprocess
+
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from controller.controller_inputs import ControllerInput
 from controller.sdl.sdl2_controller_interface import Sdl2ControllerInterface
 from devices.charge.charge_status import ChargeStatus
 from devices.device_common import DeviceCommon
+from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.miyoo_trim_game_system_utils import (
+    MiyooTrimGameSystemUtils,
+)
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
 from utils import throttle
 from utils.logger import PyUiLogger
 
+
 class GKDDevice(DeviceCommon):
+    sdl_button_to_input: dict[int, ControllerInput]
+    miyoo_games_file_parser: MiyooGamesFileParser
     
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
@@ -142,14 +147,14 @@ class GKDDevice(DeviceCommon):
             else:
                 return WiFiConnectionQualityInfo(noise_level=0, signal_level=0, link_quality=0)
 
-        except Exception as e:
+        except (OSError, ValueError, IndexError) as e:
             PyUiLogger.get_logger().error(f"An error occurred {e}")
             return WiFiConnectionQualityInfo(noise_level=0, signal_level=0, link_quality=0)
 
     def get_wpa_supplicant_conf_path(self):
         return None
 
-    def start_wifi_services(self):
+    def start_wifi_services(self, foreground_call=False):
         pass
 
     def stop_wifi_services(self):
@@ -180,7 +185,7 @@ class GKDDevice(DeviceCommon):
                     return "Connecting"
                 else:
                     return "Connecting"
-            except Exception:
+            except (OSError, psutil.Error):
                 return "Error"
 
         return "Off"
@@ -303,9 +308,9 @@ class GKDDevice(DeviceCommon):
 
     def get_fw_version(self):
         try:
-            with open(f"/etc/release") as f:
+            with open("/etc/release") as f:
                 return f.read().strip()
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 

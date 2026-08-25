@@ -1,23 +1,23 @@
-from email.mime import text
 import time
-from typing import List
+from collections.abc import Sequence
+
 from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from display.resize_type import ResizeType
 from themes.theme import Theme
-from utils.logger import PyUiLogger
-from views.grid_or_list_entry import GridOrListEntry
 from views.list_view import ListView
 from views.text_utils import TextUtils
+from views.view import ViewOption
+
 
 class DescriptiveListView(ListView):
 
     def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry], selected_bg, selected : int = 0,
+                 options: Sequence[ViewOption], selected_bg: str, selected: int = 0,
                  icon_and_desc_use_image_in_place_of_icon=None):
-        super().__init__()
+        super().__init__(top_bar_text, options, selected)
         self.icon_and_desc_use_image_in_place_of_icon = icon_and_desc_use_image_in_place_of_icon
         self.top_bar_text = top_bar_text
         self.set_options(options)
@@ -45,15 +45,15 @@ class DescriptiveListView(ListView):
                     self.contains_any_icons = True
 
 
-    def set_options(self, options):
-        self.options = options
-        self.options_are_sorted = self.is_alphabetized(options)
+    def set_options(self, options: Sequence[ViewOption]) -> None:
+        self.options = list(options)
+        self.options_are_sorted = self.is_alphabetized(self.options)
 
     def options_are_alphabetized(self):
         return self.options_are_sorted
     
     def _render(self):
-        visible_options: List[GridOrListEntry] = self.options[self.current_top:self.current_bottom]
+        visible_options = self.options[self.current_top:self.current_bottom]
 
         row_offset_x = Theme.get_descriptive_list_icon_offset_x()
         #TODO get padding from theme
@@ -85,12 +85,12 @@ class DescriptiveListView(ListView):
                     )
                 
             icon_w = 0
-            icon_h = 0
+
             target_icon_w = int(self.each_entry_width*0.125)
             if(not self.contains_any_icons):
                 target_icon_w = 0
             if(iconPath is not None):
-                icon_w, icon_h = Display.render_image(iconPath, 
+                icon_w, _ = Display.render_image(iconPath,
                                     row_offset_x + target_icon_w//2, 
                                     row_offset_y + self.each_entry_height//2,
                                     render_mode = RenderMode.MIDDLE_CENTER_ALIGNED, 
@@ -106,7 +106,7 @@ class DescriptiveListView(ListView):
                 title_y_offset = row_offset_y + self.each_entry_height // 2
                 title_render_mode = RenderMode.MIDDLE_LEFT_ALIGNED
 
-            title_w, title_h = Display.render_text(
+            _, title_h = Display.render_text(
                 gridOrListEntry.get_primary_text(), 
                 row_offset_x + icon_w + Theme.get_descriptive_list_text_from_icon_offset(), 
                 title_y_offset, 
@@ -114,32 +114,30 @@ class DescriptiveListView(ListView):
                 FontPurpose.DESCRIPTIVE_LIST_TITLE,
                 render_mode=title_render_mode)
 
-            if(gridOrListEntry.get_value_text() is not None):
-                value_text = gridOrListEntry.get_value_text()
+            value_text = gridOrListEntry.get_value_text()
+            if value_text is not None:
                 max_value_text_length = 25
-                
-                if(len(value_text) > max_value_text_length):
+                if len(value_text) > max_value_text_length:
                     value_text = value_text[1:-1].strip()
                     if actual_index == self.selected:
                         value_text = TextUtils.scroll_string_chars(text=value_text,
-                                                amt=self.scroll_value_text_amount,
-                                                max_chars=max_value_text_length)
+                                                                   amt=self.scroll_value_text_amount,
+                                                                   max_chars=max_value_text_length)
                     else:
-                        value_text = value_text[:max_value_text_length-3] + "..."
+                        value_text = value_text[:max_value_text_length - 3] + "..."
 
                     value_text = "< " + value_text + " >"
-                Display.render_text(
-                    value_text, 
-                    Device.get_device().screen_width() - Theme.get_descriptive_list_text_from_icon_offset(), 
-                    row_offset_y + self.each_entry_height // 2, 
-                    color, 
-                    FontPurpose.DESCRIPTIVE_LIST_TITLE,
-                    RenderMode.MIDDLE_RIGHT_ALIGNED)
+                Display.render_text(value_text,
+                                    Device.get_device().screen_width() - Theme.get_descriptive_list_text_from_icon_offset(),
+                                    row_offset_y + self.each_entry_height // 2,
+                                    color,
+                                    FontPurpose.DESCRIPTIVE_LIST_TITLE,
+                                    RenderMode.MIDDLE_RIGHT_ALIGNED)
 
             color = Theme.text_color_selected(FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION) if actual_index == self.selected else Theme.text_color(FontPurpose.DESCRIPTIVE_LIST_DESCRIPTION)
             
             if(gridOrListEntry.get_description() is not None):
-                text_w, text_h = Display.render_text(
+                _, _ = Display.render_text(
                     gridOrListEntry.get_description(), 
                     row_offset_x + icon_w + Theme.get_descriptive_list_text_from_icon_offset(), 
                     row_offset_y + Theme.get_descriptive_list_text_offset_y() + title_h, 

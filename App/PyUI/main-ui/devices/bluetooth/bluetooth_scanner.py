@@ -63,7 +63,7 @@ class BluetoothScanner:
             try:
                 self.log.info("BluetoothScanner: stopping scan process")
                 self._scan_proc.terminate()
-            except Exception as e:
+            except OSError as e:
                 self.log.info(f"BluetoothScanner: failed stopping scan process: {e}")
             self._scan_proc = None
 
@@ -95,7 +95,7 @@ class BluetoothScanner:
                 stderr=subprocess.DEVNULL
             )
             self.log.info("bluetoothd started (or already running)")
-        except Exception as e:
+        except OSError as e:
             self.log.info(f"Failed starting bluetoothd: {e}")
 
         try:
@@ -105,7 +105,7 @@ class BluetoothScanner:
                 stderr=subprocess.DEVNULL
             )
             self.log.info("bluealsa started (or already running)")
-        except Exception as e:
+        except OSError as e:
             self.log.info(f"Failed starting bluealsa: {e}")
 
         # Give dbus a moment
@@ -125,7 +125,7 @@ class BluetoothScanner:
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL
             )
-        except Exception as e:
+        except OSError as e:
             self.log.info(f"BluetoothScanner: failed starting scan: {e}")
 
         self.log.info("BluetoothScanner: bluetooth power on + scan enabled")
@@ -134,7 +134,7 @@ class BluetoothScanner:
         while not self._stop_event.is_set():
             try:
                 self._poll_devices()
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - scanner thread must contain arbitrary backend callback failures
                 self.log.info(f"BluetoothScanner: poll failed: {e}")
 
             self._stop_event.wait(self.SCAN_INTERVAL)

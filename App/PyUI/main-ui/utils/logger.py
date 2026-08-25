@@ -1,9 +1,11 @@
 import logging
-from logging.handlers import RotatingFileHandler
 import os
 import sys
 
-from utils.etension_preserving_rotating_file_handler import ExtensionPreservingRotatingFileHandler
+from utils.etension_preserving_rotating_file_handler import (
+    ExtensionPreservingRotatingFileHandler,
+)
+
 
 class StreamToLogger:
     """Redirect writes to a logger."""
@@ -65,7 +67,7 @@ class PyUiLogger:
             cls._logger = logger
             return logger
 
-        except Exception as e:
+        except (OSError, ValueError):
             # --- Fallback logger ---
             fallback = logging.getLogger(f"{logger_name}_fallback")
             fallback.setLevel(logging.DEBUG)
@@ -100,25 +102,25 @@ class PyUiLogger:
             max_backups = 5
 
             # Remove oldest
-            oldest = "%s.%d%s" % (base, max_backups, ext)
+            oldest = f"{base}.{max_backups}{ext}"
             if os.path.exists(oldest):
                 os.remove(oldest)
 
             # Shift backups up
             for i in range(max_backups - 1, 0, -1):
-                src = "%s.%d%s" % (base, i, ext)
-                dst = "%s.%d%s" % (base, i + 1, ext)
+                src = f"{base}.{i}{ext}"
+                dst = f"{base}.{i + 1}{ext}"
                 if os.path.exists(src):
                     os.rename(src, dst)
 
             # Rotate current log
-            current = "%s%s" % (base, ext)
-            first = "%s.1%s" % (base, ext)
+            current = f"{base}{ext}"
+            first = f"{base}.1{ext}"
             if os.path.exists(current):
                 os.rename(current, first)
 
-        except Exception as e:
-            print("Error rotating logs (likely RO filesystem): %s" % e)
+        except OSError as e:
+            print(f"Error rotating logs (likely RO filesystem): {e}")
 
 
     @classmethod

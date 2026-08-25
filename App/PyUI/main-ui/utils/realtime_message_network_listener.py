@@ -1,14 +1,14 @@
-import socket
-import threading
-import sys
-import queue
 import json
+import queue
+import socket
+import sys
+import threading
 from pathlib import Path
+
 from devices.device import Device
 from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
-from menus.common.top_bar import TopBar
 from option_select_ui import OptionSelectUI
 from utils.logger import PyUiLogger
 
@@ -16,8 +16,8 @@ from utils.logger import PyUiLogger
 class RealtimeMessageNetworkListener:
     def __init__(self, port: int):
         """
-        Using an abstract unix socket named after the port. 
-        In Linux, prefixing with \0 makes it an 'abstract' socket that 
+        Using an abstract unix socket named after the port.
+        In Linux, prefixing with \0 makes it an 'abstract' socket that
         doesn't exist on the filesystem and requires no cleanup.
         """
         self.port = int(port)
@@ -36,7 +36,7 @@ class RealtimeMessageNetworkListener:
         try:
             with result_file.open("w", encoding="utf-8") as f:
                 f.write(result)
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Error writing result to file: {e}")
 
     def start(self):
@@ -45,7 +45,7 @@ class RealtimeMessageNetworkListener:
 
         # Setup AF_UNIX socket for local IPC
         self.server_socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        
+
         try:
             self.server_socket.bind(self.socket_address)
             self.server_socket.listen(5)
@@ -60,7 +60,7 @@ class RealtimeMessageNetworkListener:
 
                 # Accept new clients
                 try:
-                    conn, addr = self.server_socket.accept()
+                    conn, _ = self.server_socket.accept()
                     # addr is usually empty for AF_UNIX, so we label it for logging
                     client_label = "local_process"
                     thread = threading.Thread(
@@ -68,7 +68,7 @@ class RealtimeMessageNetworkListener:
                     )
                     thread.start()
                     self.threads.append(thread)
-                except socket.timeout:
+                except TimeoutError:
                     continue
 
         except KeyboardInterrupt:
@@ -95,8 +95,8 @@ class RealtimeMessageNetworkListener:
                         if self.stop_event.is_set():
                             break
 
-        except Exception:
-            self.logger.error(f"Error handling client {addr}", exc_info=True)
+        except (OSError, ValueError):
+            self.logger.exception(f"Error handling client {addr}")
         finally:
             self.logger.info(f"Client {addr} disconnected")
 
@@ -133,8 +133,8 @@ class RealtimeMessageNetworkListener:
 
             self.logger.info(f"Parsed cmd={cmd}, args={args}")
 
-        except Exception:
-            self.logger.error(f"Invalid JSON received: {raw_message}", exc_info=True)
+        except (json.JSONDecodeError, AttributeError, TypeError):
+            self.logger.exception(f"Invalid JSON received: {raw_message}")
             Display.display_message(raw_message)
             return
 
@@ -157,7 +157,7 @@ class RealtimeMessageNetworkListener:
                     padding = Display.get_top_bar_height()
                     image_path = args[0]
                     text = args[1]
-                    height_percent = int(args[2])  
+                    height_percent = int(args[2])
                     usable_height = Display.get_usable_screen_height()
                     image_height = int(usable_height * (height_percent / 100))
                     image_y = int(int(args[3])/100 * usable_height) + padding
@@ -189,16 +189,16 @@ class RealtimeMessageNetworkListener:
                     self.logger.info(f"Rendering text: {text} w/ percentage bar: {percentage}%")
                     Display.clear("")
                     Display.write_message_multiline(
-                        Display.split_message(text, FontPurpose.LIST, clip_to_device_width=True), 
+                        Display.split_message(text, FontPurpose.LIST, clip_to_device_width=True),
                         Device.get_device().screen_height()*0.35
                     )
                     Display.write_message_multiline(
-                        [self._progress_bar(percentage)], 
+                        [self._progress_bar(percentage)],
                         (Device.get_device().screen_height()*0.6)
-                    )                    
+                    )
                     if(len(args) > 2):
                         Display.write_message_multiline(
-                            Display.split_message(args[2], FontPurpose.LIST, clip_to_device_width=True), 
+                            Display.split_message(args[2], FontPurpose.LIST, clip_to_device_width=True),
                             Device.get_device().screen_height()*0.7
                         )
                     Display.present()
@@ -226,8 +226,9 @@ class RealtimeMessageNetworkListener:
                 self.logger.info(f"Displaying message: {msg}")
                 Display.display_message(msg)
 
-        except Exception:
-            self.logger.error(f"Error processing command: {cmd} with args: {args}", exc_info=True)
+        # UI command dispatch is an untrusted top-level boundary.
+        except Exception:  # noqa: BLE001
+            self.logger.exception(f"Error processing command: {cmd} with args: {args}")
 
     def stop(self):
         """Gracefully stop the server and all threads."""
@@ -235,7 +236,7 @@ class RealtimeMessageNetworkListener:
         if self.server_socket:
             try:
                 self.server_socket.close()
-            except Exception:
+            except OSError:
                 pass
 
         self.logger.info("RealtimeMessageNetworkListener shutting down")

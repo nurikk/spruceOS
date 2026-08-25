@@ -10,10 +10,11 @@ import sys
 import tempfile
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import Any
 
 RUNTIME_DIR = Path("/tmp/spruce-launch")
 REQUEST_PATH = RUNTIME_DIR / "request.json"
@@ -39,9 +40,9 @@ class LaunchRequestError(ValueError):
 class Target:
     type: str
     label: str
-    app_id: Optional[str] = None
-    system: Optional[str] = None
-    content_path: Optional[str] = None
+    app_id: str | None = None
+    system: str | None = None
+    content_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -51,15 +52,15 @@ class LaunchRequest:
     created_at: int
     kind: str
     source: str
-    parent_request_id: Optional[str]
+    parent_request_id: str | None
     cwd: str
-    argv: Tuple[str, ...]
+    argv: tuple[str, ...]
     env: Mapping[str, str]
     target: Target
     resumable: bool
     resume_once: bool
 
-    def data(self) -> Dict[str, Any]:
+    def data(self) -> dict[str, Any]:
         target = {"type": self.target.type, "label": self.target.label}
         if self.kind == "app":
             if self.target.app_id is None:
@@ -90,8 +91,8 @@ def _reject_constant(value: str) -> None:
     raise LaunchRequestError("non-finite JSON value")
 
 
-def _no_duplicates(pairs: List[Any]) -> Dict[str, Any]:
-    result: Dict[str, Any] = {}
+def _no_duplicates(pairs: list[Any]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
     for key, value in pairs:
         if key in result:
             raise LaunchRequestError("duplicate JSON key: " + key)
@@ -158,10 +159,10 @@ def _validate_preload(value: str) -> None:
         _safe_regular(resolved, "LD_PRELOAD path")
 
 
-def _validate_env(value: Any) -> Dict[str, str]:
+def _validate_env(value: Any) -> dict[str, str]:
     if not isinstance(value, dict) or any(not isinstance(key, str) or key not in ALLOWED_ENV for key in value):
         raise LaunchRequestError("invalid environment")
-    result: Dict[str, str] = {}
+    result: dict[str, str] = {}
     for key, item in value.items():
         result[key] = _require_string(item, "environment value")
         if key == "LD_PRELOAD":
@@ -273,7 +274,7 @@ def load_request(path: Any) -> LaunchRequest:
     return validate_data(value)
 
 
-def _atomic_json(path: Path, value: Dict[str, Any]) -> None:
+def _atomic_json(path: Path, value: dict[str, Any]) -> None:
     if path.parent == RUNTIME_DIR:
         _runtime_dir()
     else:
@@ -295,7 +296,7 @@ def _atomic_json(path: Path, value: Dict[str, Any]) -> None:
                 os.close(directory)
         except OSError:
             pass
-    except Exception:
+    except (OSError, TypeError, ValueError):
         try:
             os.unlink(temporary)
         except OSError:
@@ -315,8 +316,8 @@ def _label_from_path(path: str) -> str:
     return Path(path).name or path
 
 
-def _parse_env_prefix(value: str) -> Dict[str, str]:
-    result: Dict[str, str] = {}
+def _parse_env_prefix(value: str) -> dict[str, str]:
+    result: dict[str, str] = {}
     for token in shlex.split(value):
         if "=" not in token:
             raise LaunchRequestError("run prefix is not an environment assignment")
@@ -325,7 +326,7 @@ def _parse_env_prefix(value: str) -> Dict[str, str]:
     return _validate_env(result)
 
 
-def _request(kind: str, source: str, cwd: str, argv: List[str], env: Optional[Dict[str, str]], target: Target, resumable: bool, resume_once: bool, parent_request_id: Optional[str] = None) -> LaunchRequest:
+def _request(kind: str, source: str, cwd: str, argv: list[str], env: dict[str, str] | None, target: Target, resumable: bool, resume_once: bool, parent_request_id: str | None = None) -> LaunchRequest:
     try:
         created_at = int(time.time())
         request_id = str(uuid.uuid4())
@@ -336,7 +337,7 @@ def _request(kind: str, source: str, cwd: str, argv: List[str], env: Optional[Di
     return request
 
 
-def _split_launch(launch: str) -> List[str]:
+def _split_launch(launch: str) -> list[str]:
     launch = _require_string(launch, "launch")
     try:
         argv = shlex.split(launch)
@@ -350,7 +351,7 @@ def _split_launch(launch: str) -> List[str]:
     return argv
 
 
-def stage_app(folder: str, launch: str, source: str = "pyui", env: Optional[Dict[str, str]] = None) -> LaunchRequest:
+def stage_app(folder: str, launch: str, source: str = "pyui", env: dict[str, str] | None = None) -> LaunchRequest:
     argv = _split_launch(launch)
     if not argv:
         raise LaunchRequestError("app launch is empty")
@@ -379,7 +380,7 @@ def stage_app(folder: str, launch: str, source: str = "pyui", env: Optional[Dict
     return request
 
 
-def stage_game(launcher: str, rom_path: str, system: str, env: Optional[Dict[str, str]] = None, source: str = "pyui", label: Optional[str] = None, resume_once: Optional[bool] = None) -> LaunchRequest:
+def stage_game(launcher: str, rom_path: str, system: str, env: dict[str, str] | None = None, source: str = "pyui", label: str | None = None, resume_once: bool | None = None) -> LaunchRequest:
     launcher = _require_string(launcher, "launcher")
     rom_path = _require_string(rom_path, "rom path")
     system = _require_string(system, "system")
@@ -414,14 +415,14 @@ def clone_autoresume(lastgame: Any, output: Any = REQUEST_PATH) -> LaunchRequest
 
 def _start_ticks(pid: int) -> int:
     try:
-        with open("/proc/{}/stat".format(pid), encoding="ascii") as source:
+        with open(f"/proc/{pid}/stat", encoding="ascii") as source:
             after_comm = source.read().rsplit(")", 1)[1].split()
         return int(after_comm[19])
     except (OSError, IndexError, ValueError) as error:
         raise LaunchRequestError("unable to read process start ticks") from error
 
 
-def _scrubbed_environment(overlay: Mapping[str, str]) -> Dict[str, str]:
+def _scrubbed_environment(overlay: Mapping[str, str]) -> dict[str, str]:
     environment = dict(os.environ)
     for key in DANGEROUS_ENV:
         environment.pop(key, None)
@@ -429,7 +430,7 @@ def _scrubbed_environment(overlay: Mapping[str, str]) -> Dict[str, str]:
     return environment
 
 
-def _interpreter_for(request: LaunchRequest) -> Optional[str]:
+def _interpreter_for(request: LaunchRequest) -> str | None:
     launcher = Path(request.argv[0])
     info = _safe_regular(launcher, "launcher")
     try:
@@ -536,7 +537,7 @@ def _cli() -> int:
         else:
             clone_autoresume(args.lastgame, args.output)
     except LaunchRequestError as error:
-        print("launch request rejected: {}".format(error), file=sys.stderr)
+        print(f"launch request rejected: {error}", file=sys.stderr)
         return 2
     return 0
 

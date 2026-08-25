@@ -1,19 +1,19 @@
 
 import os
 import sys
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
 from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.about_menu import AboutMenu
-from menus.settings.extra_settings_menu import ExtraSettingsMenu
 from menus.settings.bluetooth_menu import BluetoothMenu
+from menus.settings.extra_settings_menu import ExtraSettingsMenu
 from menus.settings.sound_settings import SoundSettings
 from menus.settings.tasks_menu import TasksMenu
 from menus.settings.theme.theme_selection_menu import ThemeSelectionMenu
 from menus.settings.theme.theme_settings_menu import ThemeSettingsMenu
-from menus.settings.wifi_menu import WifiMenu
 from themes.theme import Theme
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
@@ -40,13 +40,9 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
             Device.get_device().raise_lumination()
         
     def volume_adjust(self, input: ControllerInput):
-        if(ControllerInput.DPAD_LEFT == input):
+        if(ControllerInput.DPAD_LEFT == input) or (ControllerInput.L1 == input):
             Device.get_device().volume_down()
-        elif(ControllerInput.L1 == input):
-            Device.get_device().volume_down()
-        elif(ControllerInput.DPAD_RIGHT == input):
-            Device.get_device().volume_up()
-        elif(ControllerInput.R1 == input):
+        elif(ControllerInput.DPAD_RIGHT == input) or (ControllerInput.R1 == input):
             Device.get_device().volume_up()
 
     def show_wifi_menu(self, input):
@@ -105,8 +101,7 @@ class BasicSettingsMenu(settings_menu.SettingsMenu):
             Display.restore_bg()
 
     def launch_extra_settings(self,input):
-        if(ControllerInput.A == input):
-            if(ExtraSettingsMenu().show_menu()):
+        if ControllerInput.A == input and ExtraSettingsMenu().show_menu():
                 self.theme_changed = True
 
     def launch_tasks(self,input):

@@ -2,6 +2,7 @@
 
 import os
 import sys
+
 from controller.controller_inputs import ControllerInput
 from menus.language.language import Language
 from utils.logger import PyUiLogger
@@ -11,7 +12,7 @@ from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
 
-class LanguageMenu():
+class LanguageMenu:
     def __init__(self):
         pass
 
@@ -43,7 +44,7 @@ class LanguageMenu():
                         value=language
                     )
                 )
-            except Exception as e:
+            except (OSError, ValueError, TypeError) as e:
                 # If timezone fails to load for any reason, skip it
                 PyUiLogger.get_logger().warning(f"Failed to load language {language}: {e}")
 

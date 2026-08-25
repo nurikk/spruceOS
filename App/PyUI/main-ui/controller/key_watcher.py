@@ -1,14 +1,11 @@
 
 import os
-import struct
 import select
+import struct
 import time
 
 from devices.device import Device
 from utils.logger import PyUiLogger
-
-
-
 
 # Constants for Linux input
 EVENT_FORMAT = 'llHHI'
@@ -24,7 +21,7 @@ class KeyWatcher:
         self.event_path = event_path
         self.held_keys = {}  # Maps keycode -> last seen time
         self.repeat_interval = 0.2  # seconds
-        self.fd = None
+        self.fd: int | None = None
         try:
             self.fd = os.open(self.event_path, os.O_RDONLY | os.O_NONBLOCK)
         except OSError as e:
@@ -82,8 +79,7 @@ class KeyWatcher:
         last_recorded_time = 0
         while(True):
             code, is_key_down = self.read_keyboard_input()
-            if(code is not None):
-               if(time.time() - last_recorded_time > 0.1):
+            if code is not None and time.time() - last_recorded_time > 0.1:
                     from controller.controller import Controller
                     controller_input = Device.get_device().map_key(code)
                     Controller.non_sdl_input_event(controller_input, is_key_down)

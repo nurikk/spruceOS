@@ -1,13 +1,12 @@
 
 from controller.controller_inputs import ControllerInput
 from display.on_screen_keyboard import OnScreenKeyboard
+from menus.language.language import Language
 from menus.settings.theme.theme_settings_menu_common import ThemeSettingsMenuCommon
 from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_type import ViewType
 
-
-from menus.language.language import Language
 
 class ThemeSettingsMainMenu(ThemeSettingsMenuCommon):
     def __init__(self):

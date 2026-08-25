@@ -1,45 +1,46 @@
 import math
 import time
+from collections.abc import Sequence
 from itertools import accumulate
-from typing import List
+
+from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
-from display.font_purpose import FontPurpose
 from display.display import Display
+from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
-from controller.controller import Controller
 from themes.theme import Theme
-from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
-from views.view import View
+from views.view import View, ViewOption
+
 
 class CarouselView(View):
-    def __init__(self,top_bar_text, options: List[GridOrListEntry], cols : int, 
-                  selected_index=0, show_grid_text=False,  
-                  set_top_bar_text_to_selection=False, 
-                  set_bottom_bar_text_to_selection=None, 
-                  resize_type=None,
-                  selected_entry_width_percent=None, 
-                  shrink_further_away = None,
-                  sides_hang_off_edge = None,
-                  missing_image_path = None,
-                  x_pad = None,
-                  x_offset = None,
-                  additional_y_offset = None,
-                  fixed_width=None,
-                  fixed_selected_width=None,
-                  selected_offset=None,
-                  use_selected_image_in_animation=None,
-                  veritcal_carousel=None):
+    def __init__(self, top_bar_text: str, options: Sequence[ViewOption], cols: int,
+                 selected_index: int = 0, show_grid_text: bool = False,
+                 set_top_bar_text_to_selection: bool = False,
+                 set_bottom_bar_text_to_selection: bool | None = None,
+                 resize_type=None,
+                 selected_entry_width_percent: int | None = None,
+                 shrink_further_away: bool | None = None,
+                 sides_hang_off_edge: bool | None = None,
+                 missing_image_path: str | None = None,
+                 x_pad: int | None = None,
+                 x_offset: int | None = None,
+                 additional_y_offset: int | None = None,
+                 fixed_width: int | None = None,
+                 fixed_selected_width: int | None = None,
+                 selected_offset: int | None = None,
+                 use_selected_image_in_animation: bool | None = None,
+                 veritcal_carousel: bool | None = None):
         super().__init__()
         self.resize_type = resize_type
         self.top_bar_text = top_bar_text
         self.set_top_bar_text_to_selection = set_top_bar_text_to_selection
-        self.options : List[GridOrListEntry] = list(options)
+        self.options = list(options)
         self.options_are_sorted = self.is_alphabetized(options)
         self.font_purpose = FontPurpose.GRID_ONE_ROW
         self.show_grid_text = show_grid_text
-        self.selected_entry_width_percent = selected_entry_width_percent
+        self.selected_entry_width_percent = 40 if selected_entry_width_percent is None else selected_entry_width_percent
         self.shrink_further_away = shrink_further_away
         self.sides_hang_off_edge = sides_hang_off_edge
         if(set_bottom_bar_text_to_selection is None):
@@ -48,30 +49,16 @@ class CarouselView(View):
         self.set_bottom_bar_text_to_selection = set_bottom_bar_text_to_selection
 
         self.options_length = len(options)
-        if(self.selected_entry_width_percent is None):
-            self.selected_entry_width_percent = 40
         self.fixed_width = fixed_width        
 
-        if(x_pad is None):
-            x_pad = 10
-        if(x_offset is None):
-            x_offset = 0
-        if(additional_y_offset is None):
-            additional_y_offset = 0
-        if(selected_offset is None):
-            selected_offset = 0
-        if(fixed_selected_width is None):
-            fixed_selected_width = fixed_width
-
-        self.x_pad = x_pad
-        self.x_offset = x_offset
-        self.additional_y_offset = additional_y_offset
-        self.selected_offset = selected_offset
+        self.x_pad = 10 if x_pad is None else x_pad
+        self.x_offset = 0 if x_offset is None else x_offset
+        self.additional_y_offset = 0 if additional_y_offset is None else additional_y_offset
+        self.selected_offset = 0 if selected_offset is None else selected_offset
         self.selected = selected_index
         self.fixed_selected_width = fixed_selected_width
         self.use_selected_image_in_animation = use_selected_image_in_animation if use_selected_image_in_animation is not None else True
-        if(cols < 3):
-            cols = 3
+        cols = max(cols, 3)
 
         while(len(self.options) <= cols*2):
             self.options += self.options
@@ -86,7 +73,12 @@ class CarouselView(View):
         self.current_left = len(self.options)-(cols-1)//2
         self.current_right = (cols-1)//2
         self.correct_selected_for_off_list()
-        self.prev_visible_options = None
+        self.prev_selected = self.selected
+        self.prev_visible_options: list[ViewOption] | None = None
+        self.prev_x_offsets: list[int] = []
+        self.prev_y_offsets: list[int] = []
+        self.prev_widths: list[int | float] = []
+        self.prev_heights: list[int | float] = []
         self.animated_count = 0
         self.include_index_text = True
         self.missing_image_path = missing_image_path
@@ -95,8 +87,7 @@ class CarouselView(View):
         if(self.veritcal_carousel is None):
             self.veritcal_carousel = False
 
-    def set_options(self, options):
-        #Carousel breaks but the options shouldn't change the view
+    def set_options(self, options: Sequence[ViewOption]) -> None:
         pass
 
     def correct_selected_for_off_list(self):
@@ -118,35 +109,26 @@ class CarouselView(View):
         if(self.current_right >= len(self.options)):
             self.current_right =  self.current_right%len(self.options)
 
-    def get_visible_options(self):
-
+    def get_visible_options(self) -> tuple[list[ViewOption], int]:
         n = len(self.options)
-
         half = self.cols // 2
-        if(self.sides_hang_off_edge and not self.shrink_further_away):
+        if self.sides_hang_off_edge and not self.shrink_further_away:
             start = (self.selected - half - 1) % n
         else:
             start = (self.selected - half) % n
 
-        visible = []
-        range_amt = self.cols
-        if(self.sides_hang_off_edge and not self.shrink_further_away):
-            range_amt += 2
-
-        #PyUiLogger.get_logger().info(f"Selected: {self.options[self.selected].get_primary_text()}, cols = {self.cols}")
-
-        for i in range(range_amt):
-            options_offset = (start + i + self.selected_offset) % n
+        visible: list[ViewOption] = []
+        selected_visible_index = 0
+        range_amt = self.cols + (2 if self.sides_hang_off_edge and not self.shrink_further_away else 0)
+        for index in range(range_amt):
+            options_offset = (start + index + self.selected_offset) % n
             visible.append(self.options[options_offset])
             if options_offset == self.selected:
-                selected_visible_index = i
-
-            #PyUiLogger.get_logger().info(f"Visible option {i}: {self.options[options_offset].get_primary_text()}")
-
+                selected_visible_index = index
 
         return visible, selected_visible_index
 
-    def get_width_percentages(self) -> List[float]:
+    def get_width_percentages(self) -> list[float]:
         if(self.shrink_further_away):
             mid_size = self.selected_entry_width_percent
             scale_size = (100.0 - mid_size) //2
@@ -225,28 +207,31 @@ class CarouselView(View):
             Display.clear("", bottom_bar_text="")
 
     def _render_image(self,
-                      image_path: str, 
-                      x: int, 
-                      y: int, 
-                      render_mode, 
-                      target_width, 
-                      target_height,
-                      resize_type):
-        width, height = Display.render_image(image_path=image_path, 
-                            x=x, 
-                            y=y,
-                            render_mode=render_mode,
-                            target_width=target_width,
-                            target_height=target_height,
-                            resize_type=resize_type)
-        if(0 == width and 0 == height):
-            Display.render_image(image_path=self.missing_image_path, 
-                                x=x, 
-                                y=y,
-                                render_mode=render_mode,
-                                target_width=target_width,
-                                target_height=target_height,
-                                resize_type=resize_type)
+                      image_path: str | None,
+                      x: int,
+                      y: int,
+                      render_mode: RenderMode,
+                      target_width: int | float,
+                      target_height: int | float | None,
+                      resize_type) -> None:
+        if image_path is None:
+            return
+
+        width, height = Display.render_image(image_path=image_path,
+                                             x=x,
+                                             y=y,
+                                             render_mode=render_mode,
+                                             target_width=target_width,
+                                             target_height=target_height,
+                                             resize_type=resize_type)
+        if width == 0 and height == 0 and self.missing_image_path is not None:
+            Display.render_image(image_path=self.missing_image_path,
+                                 x=x,
+                                 y=y,
+                                 render_mode=render_mode,
+                                 target_width=target_width,
+                                 target_height=target_height,
+                                 resize_type=resize_type)
             
     def _render_horizontal(self):
         self.correct_selected_for_off_list()
@@ -260,7 +245,7 @@ class CarouselView(View):
         if(self.fixed_width is None):
             image_width_percentages = self.get_width_percentages()
             #PyUiLogger.get_logger().debug(f"image_width_percentages  = {image_width_percentages}")
-            widths = [int(round(percent/100 * usable_width)) for percent in image_width_percentages]
+            widths = [round(percent/100 * usable_width) for percent in image_width_percentages]
             x_offsets = [0, *accumulate(widths[:-1])]
             if(self.sides_hang_off_edge and not self.shrink_further_away):
                 #Add one extra that is offscreen
@@ -269,8 +254,11 @@ class CarouselView(View):
                 x_offsets = [x - widths[0]//2 for x in x_offsets]
 
         else:
+            fixed_selected_width = self.fixed_selected_width
+            if fixed_selected_width is None:
+                raise RuntimeError("fixed_selected_width is required with fixed_width")
             widths = [self.fixed_width for _ in range(self.cols)]
-            widths[selected_visible_index] = self.fixed_selected_width               
+            widths[selected_visible_index] = fixed_selected_width
             # Step 1: cumulative offsets
             x_offsets = [0, *accumulate(widths[:-1])]
 
@@ -349,7 +337,7 @@ class CarouselView(View):
         if(self.fixed_width is None):
             image_height_percentages = self.get_width_percentages()
             #PyUiLogger.get_logger().debug(f"image_width_percentages  = {image_width_percentages}")
-            heights = [int(round(percent/100 * usable_height)) for percent in image_height_percentages]
+            heights = [round(percent/100 * usable_height) for percent in image_height_percentages]
             y_offsets = [0, *accumulate(heights[:-1])]
             if(self.sides_hang_off_edge and not self.shrink_further_away):
                 #Add one extra that is offscreen
@@ -358,8 +346,11 @@ class CarouselView(View):
                 y_offsets = [x - heights[0]//2 for x in y_offsets]
 
         else:
+            fixed_selected_width = self.fixed_selected_width
+            if fixed_selected_width is None:
+                raise RuntimeError("fixed_selected_width is required with fixed_width")
             heights = [self.fixed_width for _ in range(self.cols)]
-            heights[selected_visible_index] = self.fixed_selected_width               
+            heights[selected_visible_index] = fixed_selected_width
             # Step 1: cumulative offsets
             y_offsets = [0, *accumulate(heights[:-1])]
 
@@ -445,9 +436,7 @@ class CarouselView(View):
 
         for visible_index, imageTextPair in iterable:
             is_selected = imageTextPair == self.options[self.selected]
-            if(render_selected_only and not is_selected):
-                continue
-            elif(not render_selected_only and is_selected):
+            if(render_selected_only and not is_selected) or (not render_selected_only and is_selected):
                 continue
             x_offset = x_offsets[visible_index]
            
@@ -470,9 +459,7 @@ class CarouselView(View):
 
         for visible_index, imageTextPair in iterable:
             is_selected = imageTextPair == self.options[self.selected]
-            if(render_selected_only and not is_selected):
-                continue
-            elif(not render_selected_only and is_selected):
+            if(render_selected_only and not is_selected) or (not render_selected_only and is_selected):
                 continue
             y_offset = y_offsets[visible_index]
            
@@ -496,7 +483,7 @@ class CarouselView(View):
         else:
             return None
 
-    def get_selection(self, select_controller_inputs = [ControllerInput.A]):
+    def get_selection(self, select_controller_inputs=(ControllerInput.A,)):
         self._render()
         
         if(Controller.get_input()):
@@ -528,10 +515,7 @@ class CarouselView(View):
             elif Controller.last_input() == ControllerInput.R2:
                 self.skip_next_animation = True
                 self.adjust_selected(self.cols, skip_by_letter=True if not Theme.skip_main_menu() else Device.get_device().get_system_config().get_skip_by_letter())
-            elif Controller.last_input() in select_controller_inputs:
-                Display.restore_bg()
-                return Selection(self.get_selected_option(),Controller.last_input(), self.selected)
-            elif Controller.last_input() == ControllerInput.B:
+            elif Controller.last_input() in select_controller_inputs or Controller.last_input() == ControllerInput.B:
                 Display.restore_bg()
                 return Selection(self.get_selected_option(),Controller.last_input(), self.selected)
                 
@@ -545,6 +529,8 @@ class CarouselView(View):
         self.correct_selected_for_off_list()
 
     def animate_transition_horizontal(self):
+        if self.prev_visible_options is None:
+            return
         if(not self.skip_next_animation):
             animation_frames = math.floor(10 // Device.get_device().animation_divisor()) - self.animated_count
             if Device.get_device().get_system_config().animations_enabled() and animation_frames > 1:
@@ -557,7 +543,7 @@ class CarouselView(View):
                 x_offsets_for_animation = list(self.prev_x_offsets)
                 widths_for_animation = list(self.prev_widths)
                 image_list = list(self.prev_visible_options)
-                new_visible_options, selected_visible_index = self.get_visible_options()
+                new_visible_options, _ = self.get_visible_options()
         
                 if(not self.sides_hang_off_edge):
                     if rotate_left:
@@ -603,8 +589,7 @@ class CarouselView(View):
                         frame_x_offset.append(int(new_x_offset))         
                         frame_widths.append(new_width)
 
-                    if(not self.sides_hang_off_edge):
-                        if rotate_left:
+                    if not self.sides_hang_off_edge and rotate_left:
                             frame_x_offset = list(reversed(frame_x_offset))
                             frame_widths = list(reversed(frame_widths))
 
@@ -645,6 +630,8 @@ class CarouselView(View):
             self.skip_next_animation = False
 
     def animate_transition_vertical(self):
+        if self.prev_visible_options is None:
+            return
         if(not self.skip_next_animation):
             animation_frames = math.floor(10 // Device.get_device().animation_divisor()) - self.animated_count
             if Device.get_device().get_system_config().animations_enabled() and animation_frames > 1:
@@ -657,7 +644,7 @@ class CarouselView(View):
                 y_offsets_for_animation = list(self.prev_y_offsets)
                 heights_for_animation = list(self.prev_heights)
                 image_list = list(self.prev_visible_options)
-                new_visible_options, selected_visible_index = self.get_visible_options()
+                new_visible_options, _ = self.get_visible_options()
         
                 if(not self.sides_hang_off_edge):
                     if rotate_up:
@@ -703,8 +690,7 @@ class CarouselView(View):
                         frame_y_offset.append(int(new_y_offset))         
                         frame_heights.append(new_height)
 
-                    if(not self.sides_hang_off_edge):
-                        if rotate_up:
+                    if not self.sides_hang_off_edge and rotate_up:
                             frame_y_offset = list(reversed(frame_y_offset))
                             frame_heights = list(reversed(frame_heights))
 

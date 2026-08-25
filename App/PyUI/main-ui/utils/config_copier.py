@@ -1,7 +1,7 @@
 
 
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 from utils.logger import PyUiLogger
 
@@ -29,6 +29,6 @@ class ConfigCopier:
             PyUiLogger.get_logger().info(f"Copying {default_config_file} to {file_path}")
             # Copy the file
             shutil.copy2(default_config_file, dest)
-        except Exception as e:
+        except OSError as e:
             # Log the exception with stack trace
             PyUiLogger.get_logger().exception(f"Failed to ensure config for {file_path}: {e}")

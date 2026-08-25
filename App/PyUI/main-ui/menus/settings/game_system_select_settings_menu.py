@@ -1,12 +1,12 @@
 
+from collections.abc import Callable
+
 from controller.controller_inputs import ControllerInput
+from menus.language.language import Language
 from menus.settings import settings_menu
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
-
-
-from menus.language.language import Language
 
 GAME_SYSTEM_SORT_MODE_OPTIONS = ["Alphabetical","SortOrderKey","Custom"]
 
@@ -32,56 +32,33 @@ class GameSystemSelectSettingsMenu(settings_menu.SettingsMenu):
 
 
     def change_priority(self, field, input):
-        # Map field names to their getter and setter methods
-        field_map = {
-            "Type": {
-                "get": PyUiConfig.game_system_sort_type_priority,
-                "set": PyUiConfig.set_game_system_sort_type_priority
-            },
-            "Brand": {
-                "get": PyUiConfig.game_system_sort_brand_priority,
-                "set": PyUiConfig.set_game_system_sort_brand_priority
-            },
-            "Year": {
-                "get": PyUiConfig.game_system_sort_year_priority,
-                "set": PyUiConfig.set_game_system_sort_year_priority
-            },
-            "Name": {
-                "get": PyUiConfig.game_system_sort_name_priority,
-                "set": PyUiConfig.set_game_system_sort_name_priority
-            }
+        getters: dict[str, Callable[[], int | None]] = {
+            "Type": PyUiConfig.game_system_sort_type_priority,
+            "Brand": PyUiConfig.game_system_sort_brand_priority,
+            "Year": PyUiConfig.game_system_sort_year_priority,
+            "Name": PyUiConfig.game_system_sort_name_priority,
         }
-
-        # Get the current priorities in a list
-        priorities = {
-            "Type": field_map["Type"]["get"](),
-            "Brand": field_map["Brand"]["get"](),
-            "Year": field_map["Year"]["get"](),
-            "Name": field_map["Name"]["get"]()
+        setters: dict[str, Callable[[int], None]] = {
+            "Type": PyUiConfig.set_game_system_sort_type_priority,
+            "Brand": PyUiConfig.set_game_system_sort_brand_priority,
+            "Year": PyUiConfig.set_game_system_sort_year_priority,
+            "Name": PyUiConfig.set_game_system_sort_name_priority,
         }
-
-        # Sort the fields by their current numeric priority
-        ordered_fields = sorted(priorities.keys(), key=lambda k: priorities[k])
-
-        # Find the current index of the selected field
+        priorities = {key: getter() for key, getter in getters.items()}
+        if any(priority is None for priority in priorities.values()):
+            raise RuntimeError("Game system sort priorities are not configured")
+        priorities = {key: priority for key, priority in priorities.items() if priority is not None}
+        ordered_fields = sorted(priorities, key=priorities.__getitem__)
         current_index = ordered_fields.index(field)
-
-        # Handle circular swapping depending on input
         if input == ControllerInput.DPAD_LEFT:
             new_index = (current_index - 1) % len(ordered_fields)
         elif input == ControllerInput.DPAD_RIGHT:
             new_index = (current_index + 1) % len(ordered_fields)
         else:
-            return  # ignore unrelated inputs
-
-        # Swap the fields in the ordered list
-        ordered_fields[current_index], ordered_fields[new_index] = \
-            ordered_fields[new_index], ordered_fields[current_index]
-
-        # Reassign numeric priorities (1, 2, 3) based on new order
-        for i, key in enumerate(ordered_fields, start=1):
-            field_map[key]["set"](i)
-
+            return
+        ordered_fields[current_index], ordered_fields[new_index] = ordered_fields[new_index], ordered_fields[current_index]
+        for priority, key in enumerate(ordered_fields, start=1):
+            setters[key](priority)
         self.theme_changed = True
         self.theme_ever_changed = True
 
@@ -92,13 +69,17 @@ class GameSystemSelectSettingsMenu(settings_menu.SettingsMenu):
             self.theme_changed = True
             self.theme_ever_changed = True
 
-    def build_options_list(self):
+    def build_options_list(self) -> list[GridOrListEntry]:
         option_list = []
+        show_all_systems = PyUiConfig.show_all_game_systems()
+        sort_mode = PyUiConfig.game_system_sort_mode()
+        if show_all_systems is None or sort_mode is None:
+            raise RuntimeError("Game system selection settings are not configured")
 
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.show_all_systems(),
-                value_text="<    " + Language.on_off_label(PyUiConfig.show_all_game_systems()) + "    >",
+                value_text="<    " + Language.on_off_label(show_all_systems) + "    >",
                 image_path=None,
                 image_path_selected=None,
                 description=None,
@@ -110,7 +91,7 @@ class GameSystemSelectSettingsMenu(settings_menu.SettingsMenu):
         option_list.append(
             GridOrListEntry(
                 primary_text=Language.game_system_sorting(),
-                value_text="<    " + Language.game_system_sort_mode_label(PyUiConfig.game_system_sort_mode()) + "    >",
+                value_text="<    " + Language.game_system_sort_mode_label(sort_mode) + "    >",
                 image_path=None,
                 image_path_selected=None,
                 description=None,

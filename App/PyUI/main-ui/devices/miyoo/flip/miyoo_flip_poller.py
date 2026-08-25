@@ -1,5 +1,6 @@
 
 import time
+
 from devices.utils.process_runner import ProcessRunner
 from utils.logger import PyUiLogger
 
@@ -19,8 +20,8 @@ class MiyooFlipPoller:
                     ProcessRunner.run(["amixer","sset","Playback Path","HP"])
                 else:
                     ProcessRunner.run(["amixer","sset","Playback Path","SPK"])
-        except:
-            pass
+        except OSError:
+            return
 
         if(time.time() - self.last_run_time > 3):
             time.sleep(1) #wait for full wake up
@@ -35,8 +36,8 @@ class MiyooFlipPoller:
                 time.sleep(1) #give time on wakeup
                 self.device.get_device().fix_sleep_sound_bug()
 
-        except:
-            pass
+        except OSError:
+            return
 
     def continuously_monitor(self):
         self.last_run_time = time.time()

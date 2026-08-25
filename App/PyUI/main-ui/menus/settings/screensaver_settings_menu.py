@@ -1,5 +1,5 @@
-import os
 import copy
+import os
 from pathlib import Path
 
 from controller.controller_inputs import ControllerInput
@@ -9,7 +9,6 @@ from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
-
 
 COLOR_PALETTE = [
     "#FFFFFF", "#66F7FF", "#FF4FD8", "#FFE66D", "#80FF72",
@@ -92,8 +91,8 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
 
         selected = 0
         from controller.controller import Controller
-        from display.screensaver import ScreenSaver
         from display.display import Display
+        from display.screensaver import ScreenSaver
 
         dirty = True
         while True:
@@ -249,10 +248,10 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
         channel = 0
         labels = ["R", "G", "B"]
         from controller.controller import Controller
+        from devices.device import Device
         from display.display import Display
         from display.font_purpose import FontPurpose
         from display.render_mode import RenderMode
-        from devices.device import Device
 
         while True:
             hex_color = "#" + "".join(f"{v:02X}" for v in values)
@@ -265,8 +264,8 @@ class ScreenSaverSettingsMenu(settings_menu.SettingsMenu):
             y = int(h * 0.18)
             import sdl2
             rgb = tuple(values)
-            sdl2.SDL_SetRenderDrawColor(Display.renderer.sdlrenderer, rgb[0], rgb[1], rgb[2], 255)
-            sdl2.SDL_RenderFillRect(Display.renderer.sdlrenderer, sdl2.SDL_Rect(x, y, swatch_w, swatch_h))
+            sdl2.SDL_SetRenderDrawColor(Display._get_renderer().sdlrenderer, rgb[0], rgb[1], rgb[2], 255)
+            sdl2.SDL_RenderFillRect(Display._get_renderer().sdlrenderer, sdl2.SDL_Rect(x, y, swatch_w, swatch_h))
 
             start_y = y + swatch_h + 35
             for index, label in enumerate(labels):

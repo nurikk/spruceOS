@@ -3,6 +3,7 @@ import os
 import shlex
 import shutil
 import sys
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
@@ -12,6 +13,7 @@ from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.language.language import Language
 from utils.logger import PyUiLogger
 from utils.user_prompt import UserPrompt
 from views.grid_or_list_entry import GridOrListEntry
@@ -19,8 +21,6 @@ from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
-
-from menus.language.language import Language
 
 # Would like this to be generic in the future but this is so Miyoo specific right now 
 # Due to the oddities in how its handled
@@ -62,7 +62,7 @@ class GameConfigMenu:
     def change_indexed_array_option(self, entry_name, input, rom_file_path, contains_override, all_options, current_value, update_value, update_override, remove_override):
         try:
             selected_index = all_options.index(current_value)
-        except:
+        except ValueError:
             selected_index = 0
             PyUiLogger.get_logger().error(f"{current_value} not found in options for {entry_name}")
 
@@ -137,8 +137,7 @@ class GameConfigMenu:
             self.game_system.game_system_config.reload_config()
 
     def delete_rom(self, input_value):
-        if(ControllerInput.A == input_value):
-            if UserPrompt.prompt_yes_no(Language.delete_rom(), [
+        if ControllerInput.A == input_value and UserPrompt.prompt_yes_no(Language.delete_rom(), [
                 Language.label("deleteRomPrompt1", "Would you like to permanently delete"),
                 f"{self.game.display_name}?",
             ]):
@@ -167,8 +166,7 @@ class GameConfigMenu:
             Display.clear_image_cache()
 
     def delete_boxart(self, input_value):
-        if(ControllerInput.A == input_value):
-            if UserPrompt.prompt_yes_no(Language.delete_boxart(), [
+        if ControllerInput.A == input_value and UserPrompt.prompt_yes_no(Language.delete_boxart(), [
                 Language.label("deleteBoxartPrompt1", "Would you like to permanently delete the boxart for"),
                 f"{self.game.display_name}?",
             ]):
@@ -182,6 +180,16 @@ class GameConfigMenu:
         self.game_system.game_system_config.reload_config()
         selected = Selection(None, None, 0)
         view = None
+
+        def launch_option_callback(launch_option):
+            def callback(input_value):
+                return self.run_launch_option(input_value, launch_option)
+            return callback
+
+        def indexed_option_callback(entry_name, rom_path, has_override, options, current_value, update_value, update_override, remove_override):
+            def callback(input_value):
+                return self.change_indexed_array_option(entry_name, input_value, rom_path, has_override, options, current_value, update_value, update_override, remove_override)
+            return callback
         #Loop is weird here due to how these options are handled.
         # We essentially need to re-read the game system config every time
         # an option is selected
@@ -200,8 +208,7 @@ class GameConfigMenu:
                             image_path_selected=None,
                             description=None,
                             icon=None,
-                            value=lambda input_value, launch_option=config_option.get('launch')
-                                        : self.run_launch_option(input_value,launch_option)
+                            value=launch_option_callback(config_option.get('launch'))
 
 
                         )
@@ -232,11 +239,12 @@ class GameConfigMenu:
                                         image_path_selected=None,
                                         description=None,
                                         icon=None,
-                                        value=lambda input_value, entry_name=name, rom_file_path=rom_file_path, contains_override=contains_override, 
-                                        all_options=option.get('options', []), current_value=effective_value,
-                                            update_value=self.game_system.game_system_config.set_menu_option, update_override=self.game_system.game_system_config.set_menu_override,
-                                            remove_override=self.game_system.game_system_config.delete_menu_override
-                                            : self.change_indexed_array_option(entry_name, input_value, rom_file_path, contains_override, all_options, current_value, update_value, update_override, remove_override)
+                                        value=indexed_option_callback(
+                                            name, rom_file_path, contains_override, option.get('options', []), effective_value,
+                                            self.game_system.game_system_config.set_menu_option,
+                                            self.game_system.game_system_config.set_menu_override,
+                                            self.game_system.game_system_config.delete_menu_override,
+                                        )
                                 )
                         )
 

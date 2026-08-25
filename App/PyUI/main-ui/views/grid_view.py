@@ -1,26 +1,23 @@
-import math
-import time
-from typing import List
+from collections.abc import Sequence
+
+from controller.controller import Controller
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
-from display.font_purpose import FontPurpose
 from display.display import Display
+from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from display.y_render_option import YRenderOption
-from controller.controller import Controller
 from themes.theme import Theme
-from utils.py_ui_config import PyUiConfig
-from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
-from views.view import View
+from views.view import View, ViewOption
 
 
 class GridView(View):
-    def __init__(self, top_bar_text, options: List[GridOrListEntry], cols: int, rows: int, selected_bg: str = None,
-                 selected_index=0, show_grid_text=True, resized_width=None, resized_height=None,
-                 set_top_bar_text_to_selection=False, set_bottom_bar_text_to_selection=False, resize_type=None, 
-                 unselected_bg = None, grid_img_y_offset=None, missing_image_path=None,
-                 wrap_around_single_row=None):
+    def __init__(self, top_bar_text: str, options: Sequence[ViewOption], cols: int, rows: int, selected_bg: str | None = None,
+                 selected_index: int = 0, show_grid_text: bool = True, resized_width: int | None = None, resized_height: int | None = None,
+                 set_top_bar_text_to_selection: bool = False, set_bottom_bar_text_to_selection: bool = False, resize_type=None,
+                 unselected_bg: str | None = None, grid_img_y_offset: int | None = None, missing_image_path: str | None = None,
+                 wrap_around_single_row: bool | None = None):
         super().__init__()
         self.resized_width = resized_width
         self.resized_height = resized_height
@@ -70,9 +67,9 @@ class GridView(View):
         self.icon_width = self.usable_width / self.cols  # Initial icon width
         self.set_bg_offset_to_image_offset = Theme.grid_bg_offset_to_image_offset()
 
-    def set_options(self, options):
-        self.options = options
-        self.options_are_sorted = self.is_alphabetized(options)
+    def set_options(self, options: Sequence[ViewOption]) -> None:
+        self.options = list(options)
+        self.options_are_sorted = self.is_alphabetized(self.options)
 
     def single_row_in_window(self):
         """Return True if index i is inside the circular window."""
@@ -126,7 +123,7 @@ class GridView(View):
                 self.current_right += 1
 
     def _render_primary_image(self,
-                              image_path: str,
+                              image_path: str | None,
                               x: int, 
                               y: int, 
                               render_mode=RenderMode.TOP_LEFT_ALIGNED, 
@@ -134,6 +131,10 @@ class GridView(View):
                               target_height=None, 
                               resize_type=None):
         
+        if image_path is None:
+            return 0, 0
+
+
         w,h = Display.render_image(image_path=image_path,
                                    x=x,
                                    y=y,
@@ -142,16 +143,15 @@ class GridView(View):
                                    target_height=target_height,
                                    resize_type=resize_type)
         
-        if(w == 0):
-            w,h = Display.render_image(image_path=self.missing_image_path,
-                                   x=x,
-                                   y=y,
-                                   render_mode=render_mode,
-                                   target_width=target_width,
-                                   target_height=target_height,
-                                   resize_type=resize_type)
-        return w,h
-
+        if w == 0 and self.missing_image_path is not None:
+            w, h = Display.render_image(image_path=self.missing_image_path,
+                                         x=x,
+                                         y=y,
+                                         render_mode=render_mode,
+                                         target_width=target_width,
+                                         target_height=target_height,
+                                         resize_type=resize_type)
+        return w, h
     def _render_cell(self, visible_index, imageTextPair, row_spacing, top_bar_height, text_height, normal_text_color, selected_text_color):
         actual_index = (self.current_left + visible_index)%len(self.options)
         image_path = imageTextPair.get_image_path_selected_ideal(self.resized_width, self.resized_height) if actual_index == self.selected else imageTextPair.get_image_path_ideal(self.resized_width, self.resized_height)
@@ -248,7 +248,7 @@ class GridView(View):
         self.correct_selected_for_off_list()
 
         if(self.rows > 1):
-            visible_options: List[GridOrListEntry] = self.options[self.current_left:self.current_right]
+            visible_options = self.options[self.current_left:self.current_right]
         else:
             if self.current_left <= self.current_right:
                 # Normal contiguous window
@@ -285,7 +285,7 @@ class GridView(View):
         else:
             return None
 
-    def get_selection(self, select_controller_inputs=[ControllerInput.A]):
+    def get_selection(self, select_controller_inputs=(ControllerInput.A,)):
         self._render()
 
         if (Controller.get_input()):
@@ -321,9 +321,7 @@ class GridView(View):
                     self.selected += self.cols
 
                 self.correct_selected_for_off_list()
-            elif Controller.last_input() in select_controller_inputs:
-                return Selection(self.get_selected_option(), Controller.last_input(), self.selected)
-            elif Controller.last_input() == ControllerInput.B:
+            elif Controller.last_input() in select_controller_inputs or Controller.last_input() == ControllerInput.B:
                 return Selection(self.get_selected_option(), Controller.last_input(), self.selected)
 
         return Selection(self.get_selected_option(), None, self.selected)
@@ -332,77 +330,3 @@ class GridView(View):
         amount = self.calculate_amount_to_move_by(amount, skip_by_letter)
         self.selected += amount
         self.correct_selected_for_off_list()
-
-
-    def animate_transition(self):
-        animation_frames = math.floor(10 // Device.get_device().animation_divisor()) - self.animated_count*2
-
-        if Device.get_device().get_system_config().animations_enabled() and animation_frames > 1:
-            render_mode = RenderMode.MIDDLE_CENTER_ALIGNED
-            animation_frames = 10
-            frame_duration = 1 / 60.0  # 60 FPS
-            last_frame_time = 0
-
-            diff = (self.selected - self.prev_selected) % (len(self.options) + 1)
-            rotate_left = diff > (len(self.options) + 1) // 2
-
-            for frame in range(animation_frames):
-                self._clear()
-
-                frame_x_offset = []
-                frame_widths = []
-                t = frame / (animation_frames - 1)
-
-                for i in range(len(self.prev_x_offsets)):
-                    start_x_offset = self.prev_x_offsets[i]
-                    start_width = self.prev_widths[i]
-
-                    if rotate_left:
-                        if i < len(self.prev_x_offsets) - 1:
-                            end_x_offset = self.prev_x_offsets[i + 1]
-                            end_width = self.prev_widths[i+1]
-                        else:
-                            # Last item exits to the right
-                            end_x_offset = start_x_offset
-                            end_width = start_width
-                    else:
-                        if i > 0:
-                            end_x_offset = self.prev_x_offsets[i - 1]
-                            end_width = self.prev_widths[i - 1]
-                        else:
-                            # First item exits to the left0+12
-                            end_x_offset = start_x_offset
-                            end_width = start_width
-
-                    new_x_offset = start_x_offset + (end_x_offset - start_x_offset) * t
-                    new_width = start_width + (end_width - start_width) * t
-                    frame_x_offset.append(new_x_offset)         
-                    frame_widths.append(new_width)
-
-                for visible_index, imageTextPair in enumerate(self.prev_visible_options):
-                    x_offset = frame_x_offset[visible_index]
-
-                    y_image_offset = Display.get_center_of_usable_screen_height()
-                    
-                    self._render_image(imageTextPair.get_image_path_ideal(frame_widths[visible_index], Display.get_usable_screen_height()), 
-                                            x_offset, 
-                                            y_image_offset,
-                                            render_mode,
-                                            target_width=frame_widths[visible_index],
-                                            target_height=None,
-                                            resize_type=self.resize_type)
-
-                delta_time = time.time() - last_frame_time
-                if delta_time < frame_duration:
-                    time.sleep(frame_duration - (delta_time))
-                if(self.include_index_text):
-                    letter = ''
-                    if(self.options_are_sorted):
-                        letter = self.options[self.selected].get_primary_text()[0]
-
-                    Display.add_index_text(self.selected%self.options_length +1, self.options_length,
-                                           letter)
-                Display.present()
-                last_frame_time = time.time()
-        
-        self.animated_count += 1

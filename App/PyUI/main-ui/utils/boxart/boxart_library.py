@@ -1,6 +1,7 @@
 import os
 import random
 import threading
+from typing import ClassVar
 
 from devices.device import Device
 from utils.logger import PyUiLogger
@@ -23,8 +24,8 @@ class BoxArtLibrary:
     IMAGE_EXTS = (".qoi", ".png", ".jpg", ".jpeg", ".bmp", ".webp")
     SECONDARY_ROMS_DIR = "/media/sdcard1/Roms/"
 
-    _images = []
-    _order = []
+    _images: ClassVar[list] = []
+    _order: ClassVar[list] = []
     _position = 0
     _scan_started = False
     _scan_complete = False
@@ -87,7 +88,7 @@ class BoxArtLibrary:
             roms_dir = Device.get_device().get_roms_dir()
             if roms_dir:
                 dirs.append(roms_dir)
-        except Exception as e:
+        except (OSError, TypeError) as e:
             PyUiLogger.get_logger().error(f"BoxArtLibrary could not resolve roms dir: {e}")
 
         if cls.SECONDARY_ROMS_DIR not in dirs and os.path.isdir(cls.SECONDARY_ROMS_DIR):
@@ -113,7 +114,7 @@ class BoxArtLibrary:
                                 continue
                             if file.lower().endswith(cls.IMAGE_EXTS):
                                 images.append(os.path.join(root, file))
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"BoxArtLibrary scan failed: {e}")
 
         # Single assignment so readers never see a partial list

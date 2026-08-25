@@ -1,11 +1,10 @@
 import os
-from typing import Callable, TypeVar
+from typing import TypeVar
 
 from devices.device import Device
 from devices.miyoo.user_config import UserConfig
 from menus.games.utils.rom_info import RomInfo
 from utils.cached_exists import CachedExists
-from views.util.image_searcher import ImageSearcher
 
 T = TypeVar('T')  # Generic input type
 
@@ -13,16 +12,17 @@ class RomGridOrListEntry:
     __slots__ = (
         "display_name",
         "folder_name",
-        "game_system",
-        "rom_file_path",
         "game_entry",
-        "prefer_savestate_screenshot",
-        "get_image_path_fn",
-        "image_path",
-        "searched_image_path",
+        "game_system",
         "get_favorite_icon",
+        "get_image_path_fn",
         "icon",
-        "searched_icon")
+        "image_path",
+        "prefer_savestate_screenshot",
+        "rom_file_path",
+        "searched_icon",
+        "searched_image_path",
+    )
         
     def __init__(
         self,
@@ -159,7 +159,7 @@ class RomGridOrListEntry:
         return self.get_value() == other.get_value()
 
     def get_extra_data(self):
-        return self.extra_data
-    
+        return None
+
     def contains_potential_icon(self):
-        return self.icon is not None or self.icon_searcher is not None
+        return self.icon is not None

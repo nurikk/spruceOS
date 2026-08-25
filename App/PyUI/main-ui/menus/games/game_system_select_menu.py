@@ -1,5 +1,6 @@
-
 import os
+from typing import ClassVar
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from games.utils.device_specific.game_system_utils import GameSystemUtils
@@ -13,11 +14,10 @@ from utils.py_ui_state import PyUiState
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
-from views.view_type import ViewType
 
 
 class GameSystemSelectMenu:
-    common_icon_mappings = {
+    common_icon_mappings: ClassVar[dict] = {
             "PPSSPP": ["psp"],
             "NES": ["fc"],
             "PSX": ["ps"],
@@ -33,7 +33,7 @@ class GameSystemSelectMenu:
             "THIRTYTWOX":["32x"],
             "GENESIS":["md"]
         }
-    full_name_mapping = {
+    full_name_mapping: ClassVar[dict] = {
             "32x": "Sega 32X",
             "5200": "Atari 5200",
             "7800": "Atari 7800",
@@ -138,7 +138,7 @@ class GameSystemSelectMenu:
             try:
                 if path and os.path.isfile(path):
                     return index
-            except Exception:
+            except OSError:
                 pass
         return None 
 
@@ -300,11 +300,9 @@ class GameSystemSelectMenu:
 
         active_systems = self.game_utils.get_active_systems()
 
-        index = 0
         total_count = len(active_systems)
         selected = None
-        for game_system in active_systems:
-            index+=1
+        for index, game_system in enumerate(active_systems, start=1):
             image_path, image_path_selected = GameSystemSelectMenu.get_images(game_system)
             icon = image_path_selected
             option = GridOrListEntry(

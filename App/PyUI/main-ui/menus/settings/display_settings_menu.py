@@ -1,11 +1,10 @@
 
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
+from menus.language.language import Language
 from menus.settings import settings_menu
 from views.grid_or_list_entry import GridOrListEntry
 
-
-from menus.language.language import Language
 
 class DisplaySettingsMenu(settings_menu.SettingsMenu):
     def __init__(self):
@@ -41,13 +40,6 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
         elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
             Device.get_device().raise_hue()
 
-    
-    def hue_adjust(self, input: ControllerInput):
-        if(ControllerInput.DPAD_LEFT == input or ControllerInput.L1 == input):
-            Device.get_device().lower_hue()
-        elif(ControllerInput.DPAD_RIGHT == input or ControllerInput.R1 == input):
-            Device.get_device().raise_hue()
-
     def adjust_rgb(self, input: ControllerInput, getter, setter):
         delta = 0
         if(ControllerInput.DPAD_LEFT == input):
@@ -68,6 +60,10 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
         setter(new_value)
             
     def build_options_list(self):
+        def rgb_callback(getter, setter):
+            def callback(input_value):
+                return self.adjust_rgb(input_value, getter, setter)
+            return callback
         option_list = []
 
         option_list.append(
@@ -141,7 +137,7 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
                             image_path_selected=None,
                             description=None,
                             icon=None,
-                            value=lambda input_value, getter=Device.get_device().get_disp_red, setter=Device.get_device().set_disp_red: self.adjust_rgb(input_value,getter,setter)
+                            value=rgb_callback(Device.get_device().get_disp_red, Device.get_device().set_disp_red)
                         )
                 )          
             option_list.append(
@@ -152,7 +148,7 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
                             image_path_selected=None,
                             description=None,
                             icon=None,
-                            value=lambda input_value, getter=Device.get_device().get_disp_blue, setter=Device.get_device().set_disp_blue: self.adjust_rgb(input_value,getter,setter)
+                            value=rgb_callback(Device.get_device().get_disp_blue, Device.get_device().set_disp_blue)
                         )
                 )          
             option_list.append(
@@ -163,7 +159,7 @@ class DisplaySettingsMenu(settings_menu.SettingsMenu):
                             image_path_selected=None,
                             description=None,
                             icon=None,
-                            value=lambda input_value, getter=Device.get_device().get_disp_green, setter=Device.get_device().set_disp_green: self.adjust_rgb(input_value,getter,setter)
+                            value=rgb_callback(Device.get_device().get_disp_green, Device.get_device().set_disp_green)
                         )
                 )          
         

@@ -1,24 +1,31 @@
 import subprocess
 import time
+
+import sdl2
+
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from controller.controller_inputs import ControllerInput
 from devices.device_common import DeviceCommon
+from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo.trim_ui_joystick import TrimUIJoystick
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.miyoo_trim_game_system_utils import (
+    MiyooTrimGameSystemUtils,
+)
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
-import sdl2
 from utils.logger import PyUiLogger
-
-from devices.device_common import DeviceCommon
 
 
 class MiyooDevice(DeviceCommon):
     OUTPUT_MIXER = 2
+    sdl_button_to_input: dict[int, ControllerInput]
+    unknown_axis_ranges: dict[int, tuple[int, int]]
+    unknown_axis_stats: dict[int, tuple[int, int]]
+    miyoo_games_file_parser: MiyooGamesFileParser
     SOUND_DISABLED = 0
 
     def __init__(self):
@@ -107,11 +114,7 @@ class MiyooDevice(DeviceCommon):
                 total, count = self.unknown_axis_stats[sdl_axis]
                 self.unknown_axis_stats[sdl_axis] = (total + sdl_value, count + 1)
 
-            min_val, max_val = self.unknown_axis_ranges[sdl_axis]
-            total, count = self.unknown_axis_stats[sdl_axis]
-            avg_val = total / count if count > 0 else 0
-
-            axis_name = self.sdl_axis_names.get(sdl_axis, "UNKNOWN_AXIS")
+            _, _ = self.unknown_axis_ranges[sdl_axis]
             #PyUiLogger.get_logger().error(
             #    f"Received unknown analog input axis = {sdl_axis} ({axis_name}), value = {sdl_value} "
             #    f"(range: min = {min_val}, max = {max_val}, avg = {avg_val:.2f})"
@@ -166,12 +169,12 @@ class MiyooDevice(DeviceCommon):
             else:
                 return WiFiConnectionQualityInfo(noise_level=0, signal_level=0, link_quality=0)
 
-        except Exception as e:
+        except (OSError, ValueError, IndexError) as e:
             PyUiLogger.get_logger().error(f"An error occurred {e}")
             return WiFiConnectionQualityInfo(noise_level=0, signal_level=0, link_quality=0)
         
     def stop_wifi_services(self):
-        PyUiLogger.get_logger().info(f"Stopping WiFi Services")
+        PyUiLogger.get_logger().info("Stopping WiFi Services")
         MiyooTrimCommon.stop_wifi_services(self)
 
     def start_wpa_supplicant(self):
@@ -202,13 +205,13 @@ class MiyooDevice(DeviceCommon):
             result = self.get_running_processes()
             # Check if bluetoothd is in the process list
             return 'bluetoothd' in result.stdout
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"Error checking bluetoothd status: {e}")
             return False
     
     
     def disable_bluetooth(self):
-        PyUiLogger.get_logger().info(f"Disabling Bluetooth")
+        PyUiLogger.get_logger().info("Disabling Bluetooth")
         ProcessRunner.run(["killall","-15","bluetoothd"])
         time.sleep(0.1)  
         ProcessRunner.run(["killall","-9","bluetoothd"])

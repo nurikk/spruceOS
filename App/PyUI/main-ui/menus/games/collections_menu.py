@@ -1,12 +1,9 @@
 
 import os
+
 from devices.device import Device
-from games.utils.game_system import GameSystem
-from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
-from menus.games.muos_game_system_config import MuosGameSystemConfig
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.collections_manager import CollectionsManager
-from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
 from utils.consts import COLLECTIONS
 from utils.logger import PyUiLogger
@@ -29,7 +26,10 @@ class CollectionsMenu(RomsMenuCommon):
                 # Should not use muos game system config to get around this but it works for now
                 rom_info = get_rom_select_options_builder().build_fake_game_system(collection, collection, is_collection=True)
                 # Get the base filename without extension
-                img_path = os.path.join(Device.get_device().get_collections_path(),"Imgs",collection+".png")
+                collections_path = Device.get_device().get_collections_path()
+                if collections_path is None:
+                    raise RuntimeError("Device did not provide a collections path")
+                img_path = os.path.join(collections_path, "Imgs", collection + ".png")
 
                 rom_list.append(
                     GridOrListEntry(
@@ -61,22 +61,22 @@ class CollectionsMenu(RomsMenuCommon):
             super()._menu_pressed(selection,rom_list)
 
     def _check_for_last_subfolder_existance(self, last_subfolder, rom_list):
-        if(last_subfolder == ''):
-            return None
-        elif(getattr(self, 'subfolder', '') == last_subfolder):
-            return None
+        if(last_subfolder == '') or (getattr(self, 'subfolder', '') == last_subfolder):
+            return
         else:
             collections = CollectionsManager.get_collection_names()
             for collection in collections:
-                PyUiLogger.get_logger().info(f"collection: {collection}")
+                logger = PyUiLogger.get_logger()
+                if logger is not None:
+                    logger.info(f"collection: {collection}")
                 if collection == last_subfolder:
-                    self._load_collection_menu(RomInfo(None, collection, is_collection=True))
+                    self._load_collection_menu(get_rom_select_options_builder().build_fake_game_system(collection, is_collection=True))
                     PyUiState.set_last_game_selection(
                         "Collections",
                         '',
                         getattr(self, 'subfolder', '') or ''
                     )
-            return None
+            return
         
     def prefer_savestate_screenshot(self):
         return Device.get_device().get_system_config().use_savestate_screenshots(COLLECTIONS)

@@ -1,13 +1,10 @@
 import re
 import subprocess
-import time
 import threading
 from dataclasses import dataclass
-from typing import List, Set
 
 from devices.device import Device
 from devices.utils.process_runner import ProcessRunner
-from display.display import Display
 from utils.logger import PyUiLogger
 
 
@@ -37,9 +34,9 @@ class WiFiScanner:
 
         # Shared scan results
         self._lock = threading.Lock()
-        self._known_ssids: Set[str] = set()
-        self._known_bssids: Set[str] = set()
-        self._networks: List[WiFiNetwork] = []
+        self._known_ssids: set[str] = set()
+        self._known_bssids: set[str] = set()
+        self._networks: list[WiFiNetwork] = []
 
     # ----------------------------
     # Worker thread
@@ -52,7 +49,7 @@ class WiFiScanner:
         while not self._stop_event.is_set():
             try:
                 self._scan_once_internal()
-            except Exception:
+            except Exception:  # noqa: BLE001 - scan worker must survive arbitrary hardware backend failures
                 log.exception("WiFi scan worker error")
 
             # Cooperative sleep so stop() reacts immediately
@@ -98,7 +95,7 @@ class WiFiScanner:
         result = ProcessRunner.run(["wpa_cli", "-i", self.interface, "scan_results"])
         lines = result.stdout.strip().splitlines()
 
-        new_networks: List[WiFiNetwork] = []
+        new_networks: list[WiFiNetwork] = []
 
         for line in lines[1:]:  # Skip header
             parts = line.strip().split("\t")
@@ -136,7 +133,7 @@ class WiFiScanner:
                 lambda m: bytes.fromhex(m.group(0).replace("\\x", "")).decode("utf-8", errors="replace"),
                 ssid
             )
-        except Exception:
+        except (UnicodeDecodeError, ValueError):
             PyUiLogger.get_logger().warning(f"Failed to decode escaped SSID: {ssid}")
             return ssid
 
@@ -144,7 +141,7 @@ class WiFiScanner:
     # Public API
     # ----------------------------
 
-    def scan_networks(self) -> List[WiFiNetwork]:
+    def scan_networks(self) -> list[WiFiNetwork]:
         """
         Non-blocking.
         Starts the worker thread if not already running and
@@ -189,7 +186,7 @@ class WiFiScanner:
     # Other helpers (unchanged)
     # ----------------------------
 
-    def get_connected_ssid(self):
+    def get_connected_ssid(self) -> tuple[str | None, int | None]:
         ssid = None
         freq = None
         try:
@@ -206,7 +203,7 @@ class WiFiScanner:
                     ssid = self._decode_ssid(line.split("=", 1)[1])
                 elif line.startswith("freq="):
                     freq = int(line.split("=", 1)[1])
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
             PyUiLogger.get_logger().error(f"Failed to get Wi-Fi details: {e}")
 
         return ssid, freq

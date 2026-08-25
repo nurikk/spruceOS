@@ -1,4 +1,6 @@
+import json
 import os
+import threading
 from pathlib import Path
 
 from devices.device import Device
@@ -6,10 +8,7 @@ from games.utils.game_system import GameSystem
 from games.utils.rom_list_verifier import RomListVerifier
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from utils.logger import PyUiLogger
-import os
-import json
-import threading
-from pathlib import Path
+
 
 class RomUtils:
     def __init__(self, roms_path):
@@ -63,10 +62,9 @@ class RomUtils:
 
             try:
                 for entry in os.scandir(dir_to_search):
-                    if not entry.is_file(follow_symlinks=False):
-                        if (entry.is_dir(follow_symlinks=False) and game_system.game_system_config.scan_subfolders()):
-                            if(self.has_roms(game_system, directory=entry)):
-                                return True
+                    if not entry.is_file(follow_symlinks=False) and entry.is_dir(follow_symlinks=False) and game_system.game_system_config.scan_subfolders():
+                        if self.has_roms(game_system, directory=entry):
+                            return True
                         continue
 
                     if len(valid_suffix_set) == 0:
@@ -76,7 +74,7 @@ class RomUtils:
                         if Path(entry.name).suffix.lower() in valid_suffix_set:
                             return True
 
-            except Exception as e:
+            except OSError as e:
                 PyUiLogger.get_logger().error(f"Error scanning directory '{dir_to_search}': {e}")
 
         return False # No valid files found
@@ -163,8 +161,7 @@ class RomUtils:
                         dot = name.rfind('.')
                         suffix = name[dot:].lower() if dot != -1 else ''
 
-                        if (not valid_suffix_set and not name.endswith(('.xml', '.txt', '.db'))) or suffix in valid_suffix_set:
-                            if name not in ignore_set:
+                        if ((not valid_suffix_set and not name.endswith(('.xml', '.txt', '.db'))) or suffix in valid_suffix_set) and name not in ignore_set:
                                 valid_files.append(entry.path)
         except OSError:
             return valid_files, valid_folders

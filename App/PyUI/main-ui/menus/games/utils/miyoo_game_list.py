@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 
 from utils.logger import PyUiLogger
 
+
 class GameEntry:
     def __init__(self, game_id, source, path, image, name):
         self.id = game_id
@@ -49,17 +50,21 @@ class MiyooGameList:
                 image = game.findtext('image')
                 name = game.findtext('name')
 
+                if path is None or image is None:
+                    PyUiLogger.get_logger().warning(f"Skipping malformed game entry in {xml_file}")
+                    continue
+
                 if path.startswith('./'):
                     file_name = path[2:]
                 else:
                     file_name = path
 
                 # Make image path relative to the XML file's directory
-                image_path = os.path.join(base_dir, image[2:] if image.startswith('./') else image)
+                image_path = os.path.join(base_dir, image.removeprefix('./'))
                 entry = GameEntry(game_id, source, path, image_path, name)
                 self.games_by_file_name[file_name] = entry
 
-        except Exception as e:
+        except (OSError, ET.ParseError, AttributeError, TypeError) as e:
             import traceback
             PyUiLogger.get_logger().error(f"Error loading XML file '{xml_file}': {e}")
             PyUiLogger.get_logger().error(traceback.format_exc())

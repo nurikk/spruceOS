@@ -2,18 +2,24 @@
 
 import os
 import random
+
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.display import Display
 from display.on_screen_keyboard import OnScreenKeyboard
 from games.utils.box_art_resizer import BoxArtResizer
-from menus.games.collections.collections_management_menu import CollectionsManagementMenu
-from menus.games.utils.custom_gameswitcher_list_manager import CustomGameSwitcherListManager
+from menus.games.collections.collections_management_menu import (
+    CollectionsManagementMenu,
+)
+from menus.games.utils.custom_gameswitcher_list_manager import (
+    CustomGameSwitcherListManager,
+)
 from menus.games.utils.favorites_manager import FavoritesManager
 from menus.games.utils.recents_manager import RecentsManager
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
 from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
+from menus.language.language import Language
 from menus.settings.list_of_options_selection_menu import ListOfOptionsSelectionMenu
 from themes.theme import Theme
 from utils.boxart.box_art_scraper import BoxArtScraper
@@ -23,8 +29,6 @@ from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
-
-from menus.language.language import Language
 
 class GameSelectMenuPopup:
     def __init__(self):
@@ -143,10 +147,12 @@ class GameSelectMenuPopup:
                     scraper.download_remote_image_for_system(rom_info.game_system.system_name, box_art,img_path)
                     BoxArtResizer.patch_boxart_list([img_path])
 
-    def get_game_options(self, rom_info : RomInfo, additional_popup_options = [], rom_list= [], use_full_text = True):
+    def get_game_options(self, rom_info: RomInfo, additional_popup_options=None, rom_list=None, use_full_text=True):
+        additional_popup_options = [] if additional_popup_options is None else additional_popup_options
+        rom_list = [] if rom_list is None else rom_list
         popup_options = []
         popup_options.extend(additional_popup_options)
-        rom_name = os.path.basename(rom_info.rom_file_path)
+
         
         if(PyUiConfig.get_gameswitcher_path() is not None 
            and Device.get_device().get_system_config().use_custom_gameswitcher_path()):
@@ -240,7 +246,9 @@ class GameSelectMenuPopup:
         return popup_options
 
 
-    def run_game_select_popup_menu(self, rom_info : RomInfo, additional_popup_options = [], rom_list= []):
+    def run_game_select_popup_menu(self, rom_info: RomInfo, additional_popup_options=None, rom_list=None):
+        additional_popup_options = [] if additional_popup_options is None else additional_popup_options
+        rom_list = [] if rom_list is None else rom_list
         popup_options = []
         popup_options.append(GridOrListEntry(
             primary_text=Language.system_game_search().replace("$system", rom_info.game_system.display_name),

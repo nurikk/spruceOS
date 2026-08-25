@@ -1,11 +1,13 @@
 import json
 import os
 import tempfile
+from typing import ClassVar
 
 from utils.logger import PyUiLogger
 
+
 class PyUiState:
-    _data = {}
+    _data: ClassVar[dict] = {}
     _config_path = None
 
     @classmethod
@@ -63,7 +65,7 @@ class PyUiState:
             except OSError:
                 pass
             return True
-        except Exception as e:
+        except (OSError, TypeError) as e:
             PyUiLogger.get_logger().error(f"Failed to write state to {filepath}: {e}")
             return False
         finally:

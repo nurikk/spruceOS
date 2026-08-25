@@ -1,5 +1,6 @@
 from enum import Enum, auto
 
+
 class ControllerInput(Enum):
     A = auto()
     B = auto()

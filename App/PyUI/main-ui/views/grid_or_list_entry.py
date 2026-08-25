@@ -1,5 +1,6 @@
 import os
-from typing import Callable, TypeVar
+from collections.abc import Callable
+from typing import TypeVar
 
 from devices.device import Device
 from devices.miyoo.user_config import UserConfig
@@ -9,20 +10,20 @@ T = TypeVar('T')  # Generic input type
 
 class GridOrListEntry:
     __slots__ = (
-        "primary_text",
-        "primary_text_long",
-        "value_text",
-        "image_path",
-        "image_path_selected",
-        "description",
         "_description",
         "_description_func",
-        "icon",
-        "value",
-        "image_path_searcher",
-        "image_path_selected_searcher",
-        "icon_searcher",
+        "description",
         "extra_data",
+        "icon",
+        "icon_searcher",
+        "image_path",
+        "image_path_searcher",
+        "image_path_selected",
+        "image_path_selected_searcher",
+        "primary_text",
+        "primary_text_long",
+        "value",
+        "value_text",
     )
         
     def __init__(
@@ -33,10 +34,10 @@ class GridOrListEntry:
         image_path_selected=None,
         description=None,
         icon=None,
-        value: T = None,
-        image_path_searcher: Callable[[T], str] = None,
-        image_path_selected_searcher: Callable[[T], str] = None,
-        icon_searcher: Callable[[T], str] = None,
+        value: T | None = None,
+        image_path_searcher: Callable[[T], str] | None = None,
+        image_path_selected_searcher: Callable[[T], str] | None = None,
+        icon_searcher: Callable[[T], str] | None = None,
         primary_text_long=None,
         extra_data=None
     ):        

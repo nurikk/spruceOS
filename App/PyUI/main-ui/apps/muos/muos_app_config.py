@@ -33,9 +33,8 @@ class MuosAppConfig(AppConfig):
                     line = line.strip()
                     if line.startswith("# ICON:"):
                         icon_value = line.split(":", 1)[1].strip()
-                        #
                         return os.path.join(GLYPH_BASE, icon_value + ".png")
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().warning(f"Could not read {self.launch}: {e}")
             
         return "/opt/muos/default/MUOS/theme/active/1280x720/glyph/muxapp/app.png"
@@ -48,7 +47,7 @@ class MuosAppConfig(AppConfig):
                     line = line.strip()
                     if line.startswith("# HELP:"):
                         return line.split(":", 1)[1].strip()
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().warning(f"Could not read {self.launch}: {e}")
             
         return ""

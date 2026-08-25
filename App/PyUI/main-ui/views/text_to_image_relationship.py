@@ -1,5 +1,6 @@
 from enum import Enum, auto
 
+
 class TextToImageRelationship(Enum):
     LEFT_OF_IMAGE = auto()
     RIGHT_OF_IMAGE = auto()

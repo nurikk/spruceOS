@@ -4,14 +4,13 @@ from menus.games.collections_menu import CollectionsMenu
 from menus.games.favorites_menu import FavoritesMenu
 from menus.games.recents_menu import RecentsMenu
 from menus.games.searched_roms_menu import SearchedRomsMenu
+from menus.language.language import Language
 from menus.settings.basic_settings_menu import BasicSettingsMenu
 from themes.theme import Theme
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
-
-from menus.language.language import Language
 
 class MainMenuPopup:
     def __init__(self):
@@ -102,7 +101,7 @@ class MainMenuPopup:
             top_bar_text=Language.label("mainMenuSubOptions", "Main Menu Sub Options"),
             selected_index=0,
             cols=Theme.popup_menu_cols(),
-            rows=Theme.popup_menu_rows)
+            rows=Theme.popup_menu_rows())
 
         while (popup_selection := popup_view.get_selection()):
             if (popup_selection.get_input() is not None):

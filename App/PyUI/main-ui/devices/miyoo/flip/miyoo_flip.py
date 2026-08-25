@@ -1,17 +1,16 @@
 import inspect
-from pathlib import Path
-import re
+import os
 import shutil
 import subprocess
 import threading
-import time
+from pathlib import Path
+
+import sdl2
+
 from audio.audio_player_delegate_sdl2 import AudioPlayerDelegateSdl2
 from controller.controller_inputs import ControllerInput
-from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
-import os
 from controller.key_watcher_controller import KeyWatcherController
-from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.bluetooth.bluetooth_scanner import BluetoothScanner
 from devices.charge.charge_status import ChargeStatus
 from devices.miyoo.flip.miyoo_flip_poller import MiyooFlipPoller
@@ -19,18 +18,20 @@ from devices.miyoo.miyoo_device import MiyooDevice
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.miyoo_trim_mapping_provider import MiyooTrimKeyMappingProvider
-from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBinaryHelper
+from devices.std_in_based_send_event_binary_helper import (
+    StdInBasedSendEventBinaryHelper,
+)
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_status import WifiStatus
 from display.display import Display
 from menus.games.utils.rom_info import RomInfo
-import sdl2
 from utils import throttle
 from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+
 
 class MiyooFlip(MiyooDevice):
     OUTPUT_MIXER = 2
@@ -130,7 +131,7 @@ class MiyooFlip(MiyooDevice):
         self.init_gpio()
 
         if(PyUiConfig.enable_wifi_monitor() and include_wifi):
-            PyUiLogger.get_logger().info(f"Starting wifi monitor")
+            PyUiLogger.get_logger().info("Starting wifi monitor")
             threading.Thread(target=self.monitor_wifi, daemon=True).start()
             if(self.is_wifi_enabled()):
                 if(not self.connection_seems_up()):
@@ -145,7 +146,7 @@ class MiyooFlip(MiyooDevice):
                 subprocess.Popen(["insmod","/lib/modules/rtk_btusb.ko"],
                                 stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL)
-            except Exception as e:
+            except OSError as e:
                 PyUiLogger.get_logger().error(f"Error running insmod {e}")
 
             #Is this needed? Temporarily disable
@@ -155,7 +156,7 @@ class MiyooFlip(MiyooDevice):
                         subprocess.Popen(["/usr/miyoo/bin/btmanager"],
                                         stdout=subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL)
-                    except Exception as e:
+                    except OSError as e:
                         PyUiLogger.get_logger().error(f"Error running insmod {e}")
         else:
             self.disable_bluetooth()
@@ -166,7 +167,7 @@ class MiyooFlip(MiyooDevice):
             result = self.get_running_processes()
             # Check if bluetoothd is in the process list
             return 'btmanager' in result.stdout
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             PyUiLogger.get_logger().error(f"Error checking bluetoothd status: {e}")
             return False
 
@@ -176,7 +177,7 @@ class MiyooFlip(MiyooDevice):
             if not os.path.exists("/sys/class/gpio150"):
                 with open("/sys/class/gpio/export", "w") as f:
                     f.write("150")
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().warning(f"Unable to export gpio150, probably already exported? {e}")
 
     def are_headphones_plugged_in(self):
@@ -184,7 +185,7 @@ class MiyooFlip(MiyooDevice):
             with open("/sys/class/gpio/gpio150/value", "r") as f:
                 value = f.read().strip()
                 return "0" == value 
-        except (FileNotFoundError, IOError) as e:
+        except (OSError, FileNotFoundError):
             return False
         
     def is_lid_closed(self):
@@ -192,7 +193,7 @@ class MiyooFlip(MiyooDevice):
             with open("/sys/devices/platform/hall-mh248/hallvalue", "r") as f:
                 value = f.read().strip()
                 return "0" == value 
-        except (FileNotFoundError, IOError) as e:
+        except (OSError, FileNotFoundError):
             return False
 
     @throttle.limit_refresh(5)
@@ -206,12 +207,12 @@ class MiyooFlip(MiyooDevice):
             if status.lower() == 'disconnected':
                 return False
             else:
-                PyUiLogger.get_logger().info(f"HDMI Connected")
+                PyUiLogger.get_logger().info("HDMI Connected")
                 return True
         except FileNotFoundError:
             PyUiLogger.get_logger().error("Error: The file '/sys/class/drm/card0-HDMI-A-1/status' does not exist.")
             return False
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"An error occurred: {e}")
             return False
 
@@ -294,7 +295,7 @@ class MiyooFlip(MiyooDevice):
     def set_wifi_power(self, value):
         caller = inspect.stack()[1].function
         PyUiLogger.get_logger().info(
-            f"Called from {caller}: Setting /sys/class/rkwifi/wifi_power to {str(value)}"
+            f"Called from {caller}: Setting /sys/class/rkwifi/wifi_power to {value!s}"
         )
         with open('/sys/class/rkwifi/wifi_power', 'w') as f:
             f.write(str(value))
@@ -323,7 +324,7 @@ class MiyooFlip(MiyooDevice):
                 self.volume_up()
                 self.volume_down()
 
-    def run_game(self, rom_info: RomInfo) -> subprocess.Popen:
+    def run_game(self, rom_info: RomInfo) -> subprocess.Popen[bytes] | None:
         return MiyooTrimCommon.run_game(self,rom_info)
 
     def supports_analog_calibration(self):
@@ -361,8 +362,8 @@ class MiyooFlip(MiyooDevice):
         it agrees with us after the next boot.
         """
         if not super().apply_timezone(timezone):
-            Display.write_message_multiline([f"Error getting timezone file",
-                                             f"Does not appear to be a file",f"{timezone}"
+            Display.write_message_multiline(["Error getting timezone file",
+                                             "Does not appear to be a file",f"{timezone}"
                                              ],3_000)
             return False
 
@@ -394,9 +395,9 @@ class MiyooFlip(MiyooDevice):
     
     def get_fw_version(self):
         try:
-            with open(f"/usr/miyoo/version") as f:
+            with open("/usr/miyoo/version") as f:
                 return f.read().strip()
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 

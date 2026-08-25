@@ -6,3 +6,5 @@
 current.txt
 sync.bat
 CLAUDE.md
+.venv/
+.ruff_cache/

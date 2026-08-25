@@ -1,6 +1,7 @@
 import os
 from logging.handlers import RotatingFileHandler
 
+
 class ExtensionPreservingRotatingFileHandler(RotatingFileHandler):
     def doRollover(self):
         if self.stream:
@@ -14,15 +15,15 @@ class ExtensionPreservingRotatingFileHandler(RotatingFileHandler):
         if self.backupCount > 0:
             # Shift older logs up
             for i in range(self.backupCount - 1, 0, -1):
-                sfn = "%s.%d%s" % (base, i, ext)
-                dfn = "%s.%d%s" % (base, i + 1, ext)
+                sfn = f"{base}.{i}{ext}"
+                dfn = f"{base}.{i + 1}{ext}"
                 if os.path.exists(sfn):
                     if os.path.exists(dfn):
                         os.remove(dfn)
                     os.rename(sfn, dfn)
 
             # Move current log to .1.log
-            dfn = "%s.1%s" % (base, ext)
+            dfn = f"{base}.1{ext}"
             if os.path.exists(dfn):
                 os.remove(dfn)
             if os.path.exists(self.baseFilename):

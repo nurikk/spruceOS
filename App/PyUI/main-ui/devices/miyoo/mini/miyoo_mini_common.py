@@ -1,34 +1,38 @@
 import ctypes
-import re
-import tempfile
-import time
-from asyncio import sleep
 import json
-from pathlib import Path
-import subprocess
-import threading
 import os
-from controller.key_watcher_controller import DictKeyMappingProvider, KeyWatcherController
-from display.display import Display
-from utils.logger import PyUiLogger
+import re
+import subprocess
+import tempfile
+import threading
+import time
+from pathlib import Path
+
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
+from controller.key_watcher_controller import (
+    DictKeyMappingProvider,
+    KeyWatcherController,
+)
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
-from devices.miyoo.mini.miyoo_mini_flip_shared_memory_writer import MiyooMiniFlipSharedMemoryWriter
-from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import MiyooMiniSpecificModelVariables
+from devices.miyoo.mini.miyoo_mini_flip_shared_memory_writer import (
+    MiyooMiniFlipSharedMemoryWriter,
+)
+from devices.miyoo.mini.miyoo_mini_flip_specific_model_variables import (
+    MiyooMiniSpecificModelVariables,
+)
 from devices.miyoo.miyoo_device import MiyooDevice
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
-from devices.miyoo.device_user_config import DeviceUserConfig
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.file_watcher import FileWatcher
 from devices.utils.process_runner import ProcessRunner
+from display.display import Display
 from menus.games.utils.rom_info import RomInfo
 from utils import throttle
-from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
+from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
-from utils.time_logger import log_timing
 
 MAX_VOLUME = 20
 MIN_RAW_VALUE = -60
@@ -134,7 +138,7 @@ class MiyooMiniCommon(MiyooDevice):
                 data = json.load(f)
                 volume = data.get("vol")
 
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, AttributeError) as e:
             PyUiLogger.get_logger().warning(
                 f"JSON parse failed for {path}, attempting fallback parse: {e}"
             )
@@ -148,7 +152,7 @@ class MiyooMiniCommon(MiyooDevice):
                         if m:
                             volume = int(m.group(1))
                             break
-            except Exception as e2:
+            except (OSError, ValueError) as e2:
                 PyUiLogger.get_logger().warning(
                     f"Fallback parse failed for {path}: {e2}"
                 )
@@ -238,7 +242,7 @@ class MiyooMiniCommon(MiyooDevice):
             if not os.path.exists("/sys/class/export"):
                 with open("/sys/class/gpio/export", "w") as f:
                     f.write("4")
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Error exporting gpio 4 {e}")
 
 
@@ -247,7 +251,7 @@ class MiyooMiniCommon(MiyooDevice):
             with open("/sys/class/gpio/gpio150/value", "r") as f:
                 value = f.read().strip()
                 return "0" == value 
-        except (FileNotFoundError, IOError) as e:
+        except (OSError, FileNotFoundError):
             return False
         
     def is_lid_closed(self):
@@ -326,9 +330,8 @@ class MiyooMiniCommon(MiyooDevice):
 
             os.replace(tmp_path, path)
 
-        except Exception:
+        except (OSError, json.JSONDecodeError):
             try:
-                import subprocess
 
                 # Escape key for safety (basic)
                 safe_key = key.replace('"', r'\"')
@@ -343,8 +346,8 @@ class MiyooMiniCommon(MiyooDevice):
                     ["sed", "-i", "-r", sed_expr, path],
                     check=False,print=True
                 )
-            except Exception:
-                pass
+            except (OSError, subprocess.SubprocessError) as e:
+                PyUiLogger.get_logger().debug(f"Could not update {path} with sed: {e}")
     BACKLIGHT_PWM_DUTY_CYCLE = "/sys/class/pwm/pwmchip0/pwm0/duty_cycle"
 
     def _set_lumination_to_config(self):
@@ -370,7 +373,7 @@ class MiyooMiniCommon(MiyooDevice):
             duty_cycle = max(0, min(10, int(backlight))) * 10
             with open(self.BACKLIGHT_PWM_DUTY_CYCLE, "w") as f:
                 f.write(str(duty_cycle))
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger.get_logger().warning(f"Could not set backlight pwm: {e}")
 
     DISPLAY_DEVICE = "/dev/mi_disp"
@@ -409,7 +412,7 @@ class MiyooMiniCommon(MiyooDevice):
                 if dependency == "libmi_sys.so":
                     MiyooMiniCommon._mi_sys_lib = handle
                 PyUiLogger.get_logger().info(f"Loaded MI dependency {dependency}")
-            except Exception as e:
+            except OSError as e:
                 PyUiLogger.get_logger().info(f"MI dependency {dependency} not loaded: {e}")
 
         for name in ("libmi_disp.so", "/config/lib/libmi_disp.so"):
@@ -417,7 +420,7 @@ class MiyooMiniCommon(MiyooDevice):
                 MiyooMiniCommon._mi_disp_lib = ctypes.CDLL(name, mode=ctypes.RTLD_GLOBAL)
                 PyUiLogger.get_logger().info(f"Loaded MI display library from {name}")
                 return MiyooMiniCommon._mi_disp_lib
-            except Exception as e:
+            except OSError as e:
                 PyUiLogger.get_logger().info(f"Could not load {name}: {e}")
 
         PyUiLogger.get_logger().warning("No MI display library available")
@@ -435,7 +438,7 @@ class MiyooMiniCommon(MiyooDevice):
     def _read_lcd_param(self, lib, params):
         try:
             return lib.MI_DISP_GetLcdParam(0, ctypes.byref(params))
-        except Exception as e:
+        except (AttributeError, OSError, ctypes.ArgumentError) as e:
             PyUiLogger.get_logger().warning(f"MI_DISP_GetLcdParam unavailable: {e}")
             return -1
 
@@ -505,7 +508,7 @@ class MiyooMiniCommon(MiyooDevice):
                 if rc == 0:
                     MiyooMiniCommon._lcd_output_ready = True
                     return True
-            except Exception as e:
+            except (AttributeError, OSError, ctypes.ArgumentError) as e:
                 PyUiLogger.get_logger().info(f"MI_SYS_Init unavailable: {e}")
 
         try:
@@ -527,7 +530,7 @@ class MiyooMiniCommon(MiyooDevice):
             PyUiLogger.get_logger().info(
                 f"MI_DISP GetPubAttr rc={rc_get} SetPubAttr rc={rc_set} "
                 f"Enable rc={rc_enable}, GetLcdParam rc={rc}")
-        except Exception as e:
+        except (AttributeError, OSError, ctypes.ArgumentError) as e:
             PyUiLogger.get_logger().warning(f"Could not enable MI display device: {e}")
             return False
 
@@ -566,7 +569,7 @@ class MiyooMiniCommon(MiyooDevice):
             rc_disable = lib.MI_DISP_Disable(0)
             rc = self._read_lcd_param(lib, params)
             rc_write = lib.MI_DISP_SetLcdParam(0, ctypes.byref(params)) if rc == 0 else -1
-        except Exception as e:
+        except (AttributeError, OSError, ctypes.ArgumentError) as e:
             PyUiLogger.get_logger().info(f"MI_DISP_Disable unavailable: {e}")
             return
 
@@ -587,7 +590,7 @@ class MiyooMiniCommon(MiyooDevice):
             PyUiLogger.get_logger().info(
                 f"MI display params need it enabled, re-enabled rc={rc_enable}, "
                 f"GetLcdParam rc={rc}")
-        except Exception as e:
+        except (AttributeError, OSError, ctypes.ArgumentError) as e:
             PyUiLogger.get_logger().warning(f"Could not re-enable MI display device: {e}")
 
     def _apply_lcd_csc(self, luma, contrast, hue, saturation):
@@ -653,7 +656,7 @@ class MiyooMiniCommon(MiyooDevice):
 
         try:
             rc = lib.MI_DISP_SetLcdParam(0, ctypes.byref(params))
-        except Exception as e:
+        except (AttributeError, OSError, ctypes.ArgumentError) as e:
             PyUiLogger.get_logger().warning(f"MI_DISP_SetLcdParam unavailable: {e}")
             return False
 
@@ -692,7 +695,7 @@ class MiyooMiniCommon(MiyooDevice):
 
         try:
             fd = os.open(self.DISPLAY_DEVICE, os.O_RDWR)
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().warning(f"Could not open {self.DISPLAY_DEVICE}: {e}")
             return False
 
@@ -743,7 +746,7 @@ class MiyooMiniCommon(MiyooDevice):
             with open(self.DISPLAY_CONTROL_NODE, "w") as f:
                 f.write(colortemp + "\n")
             PyUiLogger.get_logger().info(f"Applied colour balance: [{colortemp}]")
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().warning(
                 f"Could not apply colour balance [{colortemp}]: {e}")
 
@@ -783,7 +786,8 @@ class MiyooMiniCommon(MiyooDevice):
                     result = subprocess.run(
                         ["ip", "addr", "show", "wlan0"],
                         capture_output=True,
-                        text=True
+                        text=True,
+                        check=False,
                     )
 
                     if result.returncode != 0:
@@ -798,7 +802,7 @@ class MiyooMiniCommon(MiyooDevice):
 
                     return "Connecting"  # wlan0 exists but no IP yet
 
-                except Exception:
+                except (OSError, ValueError):
                     return "Error"
 
             return "Off"
@@ -858,15 +862,14 @@ class MiyooMiniCommon(MiyooDevice):
                         Display.display_message("Starting ip address assignment process\n(May take up to 20s)")
                     subprocess.Popen(["udhcpc", "-i", "wlan0", "-s", "/etc/init.d/udhcpc.script", "-b"])
                     time.sleep(3)
-                    os.system("clear")
+                    subprocess.run(["clear"], check=False)
 
-            except Exception as e:
+            except (OSError, subprocess.SubprocessError) as e:
                 PyUiLogger.get_logger().error(f"Error enabling WiFi: {e}")
 
 
     def set_wifi_power(self, value):
-        if(self.miyoo_mini_specific_model_variables.supports_wifi):
-            if(0 == value):
+        if self.miyoo_mini_specific_model_variables.supports_wifi and value == 0:
                 ProcessRunner.run(["ifconfig", "wlan0", "down"], timeout=5)
 
     def get_bluetooth_scanner(self):
@@ -879,10 +882,8 @@ class MiyooMiniCommon(MiyooDevice):
         return PyUiConfig.get_wpa_supplicant_conf_file_location("/appconfigs/wpa_supplicant.conf")
 
     def get_volume(self):
-        try:
-            return self.mainui_volume * 5
-        except:
-            return 0
+        volume = self.mainui_volume
+        return 0 if volume is None else volume * 5
 
     def volume_up(self):
         try:
@@ -890,7 +891,7 @@ class MiyooMiniCommon(MiyooDevice):
                 ["send_event", "/dev/input/event0", "115:1"],
                 check=False
             )
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().exception(f"Failed to set volume via input events: {e}")
 
     def volume_down(self):
@@ -899,10 +900,10 @@ class MiyooMiniCommon(MiyooDevice):
                 ["send_event", "/dev/input/event0", "114:1"],
                 check=False
             )
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().exception(f"Failed to set volume via input events: {e}")
 
-    def run_game(self, rom_info: RomInfo) -> subprocess.Popen:
+    def run_game(self, rom_info: RomInfo) -> subprocess.Popen[bytes] | None:
         preload_path = "/mnt/SDCARD/miyoo/app/../lib/libpadsp.so"
         if os.path.exists(preload_path):
             run_prefix = f"LD_PRELOAD={preload_path} "
@@ -949,7 +950,7 @@ class MiyooMiniCommon(MiyooDevice):
                 "DISPLAY"
             ]:
                 env.pop(v, None)
-            subprocess.run(cmds, cwd = directory, env=env)
+            subprocess.run(cmds, cwd = directory, env=env, check=False)
             Display.init()
 
             # RetroArch brings the display up itself, so whatever csc it left
@@ -1034,7 +1035,7 @@ class MiyooMiniCommon(MiyooDevice):
                 return output.split("=", 1)[1].strip()
 
             return output
-        except Exception as e:
+        except (OSError, subprocess.CalledProcessError) as e:
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 

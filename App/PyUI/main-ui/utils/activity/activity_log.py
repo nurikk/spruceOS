@@ -1,8 +1,7 @@
 import json
 from collections import defaultdict
-from pathlib import Path
-from typing import Dict
 from datetime import datetime, timedelta
+from pathlib import Path
 
 
 class ActivityLog:
@@ -76,33 +75,33 @@ class ActivityLog:
 
     @staticmethod
     def _start_of_day(dt: datetime) -> datetime:
-        return datetime(dt.year, dt.month, dt.day)
+        return dt.replace(hour=0, minute=0, second=0, microsecond=0)
 
     @staticmethod
     def _cutoff_ts_days_ago(days: int) -> int:
         """
         Return timestamp for midnight (start) of N days ago.
         """
-        today = ActivityLog._start_of_day(datetime.now())
+        today = ActivityLog._start_of_day(datetime.now().astimezone())
         cutoff = today - timedelta(days=days - 1)  # include current day as 1
         return int(cutoff.timestamp())
 
     @staticmethod
     def _this_week_cutoff() -> int:
-        today = ActivityLog._start_of_day(datetime.now())
+        today = ActivityLog._start_of_day(datetime.now().astimezone())
         start_of_week = today - timedelta(days=today.weekday())
         return int(start_of_week.timestamp())
 
     @staticmethod
     def _this_month_cutoff() -> int:
-        today = datetime.now()
-        start_of_month = datetime(today.year, today.month, 1)
+        today = datetime.now().astimezone()
+        start_of_month = today.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         return int(start_of_month.timestamp())
 
     @staticmethod
     def _this_year_cutoff() -> int:
-        today = datetime.now()
-        start_of_year = datetime(today.year, 1, 1)
+        today = datetime.now().astimezone()
+        start_of_year = today.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
         return int(start_of_year.timestamp())
 
     # -----------------------------
@@ -124,7 +123,7 @@ class ActivityLog:
             if a == app and start >= cutoff
         )
 
-    def all_apps_last_days(self, days: int) -> Dict[str, int]:
+    def all_apps_last_days(self, days: int) -> dict[str, int]:
         cutoff = self._cutoff_ts_days_ago(days)
         totals = defaultdict(int)
 
@@ -140,7 +139,7 @@ class ActivityLog:
     # Roms / Systems API
     # -----------------------------
 
-    def roms_by_system_last_days(self, days: int) -> Dict[str, int]:
+    def roms_by_system_last_days(self, days: int) -> dict[str, int]:
         cutoff = self._cutoff_ts_days_ago(days)
         totals = defaultdict(int)
 
@@ -196,22 +195,22 @@ class ActivityLog:
     # Calendar helpers for systems
     # -----------------------------
 
-    def systems_today(self) -> Dict[str, int]:
+    def systems_today(self) -> dict[str, int]:
         return self.roms_by_system_last_days(1)
 
-    def systems_this_week(self) -> Dict[str, int]:
+    def systems_this_week(self) -> dict[str, int]:
         cutoff = self._this_week_cutoff()
         return self._systems_since_cutoff(cutoff)
 
-    def systems_this_month(self) -> Dict[str, int]:
+    def systems_this_month(self) -> dict[str, int]:
         cutoff = self._this_month_cutoff()
         return self._systems_since_cutoff(cutoff)
 
-    def systems_this_year(self) -> Dict[str, int]:
+    def systems_this_year(self) -> dict[str, int]:
         cutoff = self._this_year_cutoff()
         return self._systems_since_cutoff(cutoff)
 
-    def systems_all_time(self) -> Dict[str, int]:
+    def systems_all_time(self) -> dict[str, int]:
         totals = defaultdict(int)
         for app, start, stop in self.intervals:
             if not app.startswith("Roms/"):
@@ -224,22 +223,22 @@ class ActivityLog:
         return dict(sorted(totals.items(), key=lambda x: x[1], reverse=True))
     
     
-    def all_apps_today(self) -> Dict[str, int]:
+    def all_apps_today(self) -> dict[str, int]:
         return self.all_apps_last_days(1)
 
-    def all_apps_this_week(self) -> Dict[str, int]:
+    def all_apps_this_week(self) -> dict[str, int]:
         cutoff = self._this_week_cutoff()
         return self._all_apps_since_cutoff(cutoff)
 
-    def all_apps_this_month(self) -> Dict[str, int]:
+    def all_apps_this_month(self) -> dict[str, int]:
         cutoff = self._this_month_cutoff()
         return self._all_apps_since_cutoff(cutoff)
 
-    def all_apps_this_year(self) -> Dict[str, int]:
+    def all_apps_this_year(self) -> dict[str, int]:
         cutoff = self._this_year_cutoff()
         return self._all_apps_since_cutoff(cutoff)
 
-    def all_apps_all_time(self) -> Dict[str, int]:
+    def all_apps_all_time(self) -> dict[str, int]:
         totals = defaultdict(int)
         for app, start, stop in self.intervals:
             totals[app] += stop - start
@@ -249,7 +248,7 @@ class ActivityLog:
     # Private helper
     # -----------------------------
 
-    def _systems_since_cutoff(self, cutoff_ts: int) -> Dict[str, int]:
+    def _systems_since_cutoff(self, cutoff_ts: int) -> dict[str, int]:
         totals = defaultdict(int)
         for app, start, stop in self.intervals:
             if start < cutoff_ts:
@@ -264,7 +263,7 @@ class ActivityLog:
         return dict(sorted(totals.items(), key=lambda x: x[1], reverse=True))
 
 
-    def _all_apps_since_cutoff(self, cutoff_ts: int) -> Dict[str, int]:
+    def _all_apps_since_cutoff(self, cutoff_ts: int) -> dict[str, int]:
         totals = defaultdict(int)
         for app, start, stop in self.intervals:
             if start < cutoff_ts:

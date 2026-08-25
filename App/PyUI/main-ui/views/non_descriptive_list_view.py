@@ -1,19 +1,21 @@
 from abc import abstractmethod
-from typing import List
+from collections.abc import Sequence
+
 from display.display import Display
 from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
-from views.grid_or_list_entry import GridOrListEntry
 from views.list_view import ListView
+from views.view import ViewOption
+
 
 class NonDescriptiveListView(ListView):
     USE_ICONS_FOR_LINE_HEIGHT_CALC = True
     DONT_USE_ICONS_FOR_LINE_HEIGHT_CALC = False
 
-    def __init__(self, top_bar_text,
-                 options: List[GridOrListEntry],
-                 selected_index : int, use_icons_to_calculate_line_height : bool, image_render_mode: RenderMode, selected_bg = None, usable_height = None):
-        super().__init__()
+    def __init__(self, top_bar_text: str,
+                 options: Sequence[ViewOption],
+                 selected_index: int, use_icons_to_calculate_line_height: bool, image_render_mode: RenderMode, selected_bg: str | None = None, usable_height: int | None = None):
+        super().__init__(top_bar_text, options, selected_index)
         self.top_bar_text = top_bar_text
         self.set_options(options)
         self.selected = selected_index
@@ -33,9 +35,9 @@ class NonDescriptiveListView(ListView):
         self.current_bottom = min(self.max_rows,len(options))
         self.center_selection()
 
-    def set_options(self, options):
-        self.options = options
-        self.options_are_sorted = self.is_alphabetized(options)
+    def set_options(self, options: Sequence[ViewOption]) -> None:
+        self.options = list(options)
+        self.options_are_sorted = self.is_alphabetized(self.options)
 
     def options_are_alphabetized(self):
         return self.options_are_sorted
@@ -46,12 +48,12 @@ class NonDescriptiveListView(ListView):
         if(self.use_icons_to_calculate_line_height):
             for gridOrListEntry in self.options:
                 if(gridOrListEntry.get_icon() is not None):
-                    icon_w, icon_h = Display.get_image_dimensions(gridOrListEntry.get_icon())
+                    _, icon_h = Display.get_image_dimensions(gridOrListEntry.get_icon())
                     icon_line_height = max(icon_line_height, icon_h)
 
         bg_height = 0
         if(self.selected_bg is not None):
-            bg_w, bg_height = Display.get_image_dimensions(self.selected_bg)
+            _, bg_height = Display.get_image_dimensions(self.selected_bg)
 
         return max(text_line_height, icon_line_height, bg_height)
 

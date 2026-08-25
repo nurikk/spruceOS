@@ -2,6 +2,7 @@
 
 from apps.app_config import AppConfig
 
+
 class PyUiAppConfig(AppConfig):
     def __init__(self, label):
         self.label = label

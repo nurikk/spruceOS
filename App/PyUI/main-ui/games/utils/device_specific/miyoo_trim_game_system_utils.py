@@ -1,9 +1,9 @@
-
-
 import os
+from typing import ClassVar
+
 from devices.device import Device
 from games.game_system_utils import GameSystemUtils
-from games.utils.game_system import GameSystem 
+from games.utils.game_system import GameSystem
 from games.utils.rom_utils import RomUtils
 from menus.games.file_based_game_system_config import FileBasedGameSystemConfig
 from menus.games.utils.rom_file_name_utils import RomFileNameUtils
@@ -12,8 +12,9 @@ from utils.cached_exists import CachedExists
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
+
 class MiyooTrimGameSystemUtils(GameSystemUtils):
-    CORE_TO_FOLDER_LOOKUP = {
+    CORE_TO_FOLDER_LOOKUP: ClassVar[dict] = {
         "2048": ["2048"],
         "81": ["81"],
         "a5200": ["a5200"],
@@ -165,7 +166,7 @@ class MiyooTrimGameSystemUtils(GameSystemUtils):
             game_system_config = None
             try:
                 game_system_config = FileBasedGameSystemConfig(folder,os.path.join(self.emu_path, folder))
-            except Exception as e:
+            except (OSError, ValueError, KeyError, TypeError):
                 #PyUiLogger().get_logger().info(f"{folder} contains a broken config.json : {e}")
                 pass
 

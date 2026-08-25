@@ -3,14 +3,13 @@
 from apps.app_config import AppConfig
 from controller.controller_inputs import ControllerInput
 from menus.app.hidden_apps_manager import AppsManager
+from menus.language.language import Language
 from themes.theme import Theme
 from utils.logger import PyUiLogger
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
-
-from menus.language.language import Language
 
 class AppMenuPopup:
     def __init__(self, current_show_all_apps_setting):
@@ -27,7 +26,7 @@ class AppMenuPopup:
         if(ControllerInput.A == input_value):
             self.current_show_all_apps_setting = not self.current_show_all_apps_setting
 
-    def run_app_menu_popup(self, app: AppConfig):
+    def run_app_menu_popup(self, app: AppConfig | None):
         popup_options = []
 
         if(app):

@@ -1,24 +1,27 @@
 import fcntl
-from pathlib import Path
+import os
 import struct
 import subprocess
 import threading
-import time
+from pathlib import Path
+
 from audio.audio_player_delegate_sdl2 import AudioPlayerDelegateSdl2
 from controller.controller_inputs import ControllerInput
 from controller.key_state import KeyState
 from controller.key_watcher import KeyWatcher
-import os
-from controller.key_watcher_controller import DictKeyMappingProvider, KeyWatcherController
+from controller.key_watcher_controller import (
+    DictKeyMappingProvider,
+    KeyWatcherController,
+)
 from controller.key_watcher_controller_dataclasses import InputResult, KeyEvent
 from devices.charge.charge_status import ChargeStatus
 from devices.miyoo.miyoo_device import MiyooDevice
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
-from devices.miyoo.device_user_config import DeviceUserConfig
 from devices.miyoo_trim_common import MiyooTrimCommon
-from devices.std_in_based_send_event_binary_helper import StdInBasedSendEventBinaryHelper
+from devices.std_in_based_send_event_binary_helper import (
+    StdInBasedSendEventBinaryHelper,
+)
 from devices.utils.file_watcher import FileWatcher
-from devices.utils.process_runner import ProcessRunner
 from display.display import Display
 from menus.games.utils.rom_info import RomInfo
 from utils import throttle
@@ -26,6 +29,7 @@ from utils.config_copier import ConfigCopier
 from utils.ffmpeg_image_utils import FfmpegImageUtils
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
+
 
 class MiyooA30(MiyooDevice):
     OUTPUT_MIXER = 2
@@ -100,7 +104,7 @@ class MiyooA30(MiyooDevice):
             if not os.path.exists("/sys/class/gpio150"):
                 with open("/sys/class/gpio/export", "w") as f:
                     f.write("150")
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Error exportiing gpio150 {e}")
 
     def are_headphones_plugged_in(self):
@@ -108,7 +112,7 @@ class MiyooA30(MiyooDevice):
             with open("/sys/class/gpio/gpio150/value", "r") as f:
                 value = f.read().strip()
                 return "0" == value 
-        except (FileNotFoundError, IOError) as e:
+        except (OSError, FileNotFoundError):
             return False
         
     def is_lid_closed(self):
@@ -142,7 +146,7 @@ class MiyooA30(MiyooDevice):
         if(self.should_scale_screen()):
             return 1080
         else:
-            return self.screen_widths
+            return self.screen_width()
 
     def get_scale_factor(self):
         if(self.is_hdmi_connected()):
@@ -198,11 +202,11 @@ class MiyooA30(MiyooDevice):
             contrast = str(self.system_config.contrast*5)
             saturation = str(self.system_config.saturation*5)
             hue = str(self.system_config.hue*5)
-            values = ",".join([enable, brightness, contrast, saturation, hue])
+            values = f"{enable},{brightness},{contrast},{saturation},{hue}"
 
             with open("/sys/devices/virtual/disp/disp/attr/enhance", "w") as f:
                 f.write(values)
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().warning(f"Failed to set screen settings: {e}")
 
     def take_snapshot(self, path):
@@ -216,7 +220,8 @@ class MiyooA30(MiyooDevice):
                 result = subprocess.run(
                     ["ip", "addr", "show", "wlan0"],
                     capture_output=True,
-                    text=True
+                    text=True,
+                    check=False,
                 )
 
                 if result.returncode != 0:
@@ -231,7 +236,7 @@ class MiyooA30(MiyooDevice):
 
                 return "Connecting"  # wlan0 exists but no IP yet
 
-            except Exception:
+            except OSError:
                 return "Error"
 
         return "Off"
@@ -280,7 +285,7 @@ class MiyooA30(MiyooDevice):
                 self.volume_up()
                 self.volume_down()
 
-    def run_game(self, rom_info: RomInfo) -> subprocess.Popen:
+    def run_game(self, rom_info: RomInfo) -> subprocess.Popen[bytes] | None:
         return MiyooTrimCommon.run_game(self,rom_info)
 
     def supports_analog_calibration(self):
@@ -346,9 +351,9 @@ class MiyooA30(MiyooDevice):
         
     def get_fw_version(self):
         try:
-            with open(f"/usr/miyoo/version") as f:
+            with open("/usr/miyoo/version") as f:
                 return f.read().strip()
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 

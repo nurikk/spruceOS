@@ -1,21 +1,24 @@
 import ctypes
 import fcntl
-import math
-from pathlib import Path
+import os
 import re
 import subprocess
 import time
+from pathlib import Path
+
 from apps.miyoo.miyoo_app_finder import MiyooAppFinder
 from controller.controller_inputs import ControllerInput
 from devices.bluetooth.bluetooth_scanner import BluetoothScanner
 from devices.charge.charge_status import ChargeStatus
-import os
 from devices.device_common import DeviceCommon
+from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
 from devices.miyoo_trim_common import MiyooTrimCommon
 from devices.utils.process_runner import ProcessRunner
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from display.display import Display
-from games.utils.device_specific.miyoo_trim_game_system_utils import MiyooTrimGameSystemUtils
+from games.utils.device_specific.miyoo_trim_game_system_utils import (
+    MiyooTrimGameSystemUtils,
+)
 from games.utils.game_entry import GameEntry
 from menus.games.utils.rom_info import RomInfo
 from menus.settings.button_remapper import ButtonRemapper
@@ -23,7 +26,10 @@ from utils import throttle
 from utils.logger import PyUiLogger
 from utils.py_ui_config import PyUiConfig
 
+
 class TrimUIDevice(DeviceCommon):
+    sdl_button_to_input: dict[int, ControllerInput]
+    miyoo_games_file_parser: MiyooGamesFileParser
     
     def __init__(self):
         self.button_remapper = ButtonRemapper(self.system_config)
@@ -119,7 +125,7 @@ class TrimUIDevice(DeviceCommon):
         try:
             with open("/sys/power/state", "w") as f:
                 f.write("mem")  
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Failure attempting to sleep: {e}")
 
 
@@ -164,9 +170,9 @@ class TrimUIDevice(DeviceCommon):
         try:
             result = subprocess.run(
                 ["iw", "dev", "wlan0", "link"],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True
+                capture_output=True,
+                text=True,
+                check=False,
             )
             output = result.stdout.strip()
 
@@ -196,7 +202,7 @@ class TrimUIDevice(DeviceCommon):
                 link_quality=link_quality
             )
 
-        except Exception as e:
+        except (OSError, ValueError) as e:
             PyUiLogger.get_logger().error(f"An error occurred {e}")
             return WiFiConnectionQualityInfo(noise_level=0, signal_level=0, link_quality=0)
              
@@ -249,7 +255,7 @@ class TrimUIDevice(DeviceCommon):
     
     
     def disable_bluetooth(self):
-        PyUiLogger.get_logger().info(f"Disabling Bluetooth")
+        PyUiLogger.get_logger().info("Disabling Bluetooth")
         ProcessRunner.run(["killall","-15","bluetoothd"])
         time.sleep(0.1)  
         ProcessRunner.run(["killall","-9","bluetoothd"])
@@ -323,9 +329,9 @@ class TrimUIDevice(DeviceCommon):
 
     def get_fw_version(self):
         try:
-            with open(f"/etc/version") as f:
+            with open("/etc/version") as f:
                 return f.read().strip()
-        except Exception as e:
+        except OSError as e:
             PyUiLogger.get_logger().error(f"Could not read FW version : {e}")
             return "Unknown"
 
@@ -359,7 +365,7 @@ class TrimUIDevice(DeviceCommon):
                 ["ln", "-sf", str(zoneinfo_path), str(localtime_path)],
                 check=True
             )
-        except Exception as e:
+        except (OSError, subprocess.CalledProcessError) as e:
             PyUiLogger.get_logger().error(f"Failed to update /etc/localtime: {e}")
 
         self.sync_hw_clock()

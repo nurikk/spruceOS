@@ -3,7 +3,6 @@ from display.font_purpose import FontPurpose
 from display.render_mode import RenderMode
 from menus.language.language import Language
 from themes.theme import Theme
-from utils.logger import PyUiLogger
 
 
 class BottomBar:
@@ -18,9 +17,8 @@ class BottomBar:
             
             self.bottom_bar_w, self.bottom_bar_h = Display.render_image(bottom_bar_bg,0,Device.get_device().screen_height(),render_mode=RenderMode.BOTTOM_LEFT_ALIGNED)
             back_icon = Theme.back_icon()
-            icon_w, icon_h =Display.get_image_dimensions(back_icon)
-            if(icon_h > self.bottom_bar_h):
-                self.bottom_bar_h = icon_h 
+            _, icon_h =Display.get_image_dimensions(back_icon)
+            self.bottom_bar_h = max(self.bottom_bar_h, icon_h)
 
             if(bottom_bar_text is not None):
                 self.render_bottom_bar_text(bottom_bar_text)
@@ -47,7 +45,7 @@ class BottomBar:
 
         if(Theme.show_bottom_bar_buttons()):
             confirm_text_y = bottom_icons_y - confirm_icon_h//2
-            confirm_text_w, confirm_text_h = Display.render_text(Language.label("confirmText", Theme.confirm_text()),
+            confirm_text_w, _ = Display.render_text(Language.label("confirmText", Theme.confirm_text()),
                                                                 x_offset,
                                                                 confirm_text_y,
                                                                 Theme.text_color(FontPurpose.DESCRIPTIVE_LIST_TITLE),
@@ -60,7 +58,7 @@ class BottomBar:
                 back_icon, x_offset, bottom_icons_y, RenderMode.BOTTOM_LEFT_ALIGNED)
             x_offset += padding + back_icon_w 
             back_text_y = bottom_icons_y - back_icon_h//2
-            back_text_w, back_text_h = Display.render_text(Language.label("backText", Theme.back_text()),
+            back_text_w, _ = Display.render_text(Language.label("backText", Theme.back_text()),
                                                         x_offset,
                                                         back_text_y,
                                                         Theme.text_color(FontPurpose.DESCRIPTIVE_LIST_TITLE),

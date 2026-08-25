@@ -1,9 +1,10 @@
-from dataclasses import dataclass
 import json
 import os
-from typing import List
+from dataclasses import dataclass
+
 from apps.app_config import AppConfig
 from utils.logger import PyUiLogger
+
 
 @dataclass
 class AppEntry:
@@ -17,7 +18,7 @@ class AppEntry:
 class AppListManager:
     def __init__(self, entries_file: str):
         self.entries_file = entries_file
-        self._entries: List[AppEntry] = []
+        self._entries: list[AppEntry] = []
         self._entries_dict: dict[str, AppEntry] = {}
         self.load_from_file()
 
@@ -38,7 +39,7 @@ class AppListManager:
                     outfile,
                     indent=4
                 )
-        except Exception as e:
+        except (OSError, TypeError) as e:
             PyUiLogger.get_logger().error(f"Failed to save entries: {e}")
 
     def load_from_file(self):
@@ -55,10 +56,10 @@ class AppListManager:
                 # Build dict for O(1) lookups
                 self._entries_dict = {entry.launch: entry for entry in self._entries}
 
-        except Exception as e:
+        except (OSError, json.JSONDecodeError, TypeError, KeyError) as e:
             PyUiLogger.get_logger().error(f"Failed to load entries: {e}")
 
-    def get_apps(self) -> List[AppEntry]:
+    def get_apps(self) -> list[AppEntry]:
         return self._entries
 
     def get_app(self, app_config: AppConfig) -> AppEntry:

@@ -2,6 +2,7 @@
 from controller.controller_inputs import ControllerInput
 from devices.device import Device
 from display.resize_type import ResizeType, get_next_resize_type
+from menus.language.language import Language
 from menus.settings import settings_menu
 from themes.theme import Theme
 from utils.consts import GAME_SWITCHER
@@ -9,8 +10,6 @@ from utils.py_ui_config import PyUiConfig
 from views.grid_or_list_entry import GridOrListEntry
 from views.view_type import ViewType, get_next_view_type
 
-
-from menus.language.language import Language
 
 class GameSwitcherSettingsMenu(settings_menu.SettingsMenu):
     SETTINGS_NAME = "Game Switcher Settings"

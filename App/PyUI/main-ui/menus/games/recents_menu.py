@@ -1,6 +1,7 @@
 
 import re
 import sys
+
 from devices.device import Device
 from menus.games.roms_menu_common import RomsMenuCommon
 from menus.games.utils.recents_manager import RecentsManager
@@ -9,9 +10,8 @@ from menus.games.utils.rom_info import RomInfo
 from menus.games.utils.rom_select_options_builder import get_rom_select_options_builder
 from utils.consts import RECENTS
 from views.grid_or_list_entry import GridOrListEntry
-from typing import List
-
 from views.rom_grid_or_list_entry import RomGridOrListEntry
+
 
 class RecentsMenu(RomsMenuCommon):
     def __init__(self):
@@ -23,10 +23,10 @@ class RecentsMenu(RomsMenuCommon):
     def get_amount_of_recents_to_allow(self):
         return sys.maxsize
     
-    def get_rom_list(self) -> List[RomInfo]:
+    def get_rom_list(self) -> list[RomInfo]:
         return RecentsManager.get_recents()
     
-    def _get_rom_list(self) -> list[GridOrListEntry]:
+    def _get_rom_list(self) -> list[GridOrListEntry | RomGridOrListEntry]:
         rom_list = []
         recents : list[RomInfo] = self.get_rom_list()[:self.get_amount_of_recents_to_allow()]
         get_image_path_fn = get_rom_select_options_builder().get_image_path

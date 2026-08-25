@@ -1,19 +1,19 @@
 
 
 import os
+
 from controller.controller_inputs import ControllerInput
 from display.on_screen_keyboard import OnScreenKeyboard
 from menus.games.utils.collections_manager import CollectionsManager
 from menus.games.utils.rom_info import RomInfo
+from menus.language.language import Language
 from views.grid_or_list_entry import GridOrListEntry
 from views.selection import Selection
 from views.view_creator import ViewCreator
 from views.view_type import ViewType
 
 
-from menus.language.language import Language
-
-class CollectionsAddMenu():
+class CollectionsAddMenu:
     def __init__(self, rom_info : RomInfo):
         self.rom_info = rom_info
 
