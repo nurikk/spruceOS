@@ -267,7 +267,8 @@ class Display:
 
         with log_timing("sdl2.ext.Renderer", PyUiLogger.get_logger()):    
             sdl2.SDL_SetHint(sdl2.SDL_HINT_RENDER_SCALE_QUALITY, b"2")
-            cls.renderer = sdl2.ext.Renderer(cls.window, flags=sdl2.SDL_RENDERER_ACCELERATED)
+            renderer_flag = sdl2.SDL_RENDERER_SOFTWARE if os.getenv("PYUI_SIMULATOR") == "1" else sdl2.SDL_RENDERER_ACCELERATED
+            cls.renderer = sdl2.ext.Renderer(cls.window, flags=renderer_flag)
 
     @classmethod
     def deinit_display(cls):
