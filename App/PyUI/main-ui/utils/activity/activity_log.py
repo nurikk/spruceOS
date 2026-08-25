@@ -14,7 +14,12 @@ class ActivityLog:
         self._build_intervals()
 
     def _load(self):
-        with self.path.open("r") as f:
+        try:
+            activity_log = self.path.open("r")
+        except FileNotFoundError:
+            return
+
+        with activity_log as f:
             for line in f:
                 line = line.strip()
                 if not line:

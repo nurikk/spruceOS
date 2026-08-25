@@ -663,7 +663,8 @@ class BoxArtScraper:
                 except Exception as e:
                     self.log_message(f"BoxartScraper: Error in batch download - {e}")
         
-        BoxArtResizer.patch_boxart_list([p for _, p in roms_and_paths])
+        if Device.get_device().supports_qoi():
+            BoxArtResizer.patch_boxart_list([p for _, p in roms_and_paths])
 
     def run_scraper_tasks(self, max_workers, tasks):
         downloaded_files = []
@@ -691,7 +692,8 @@ class BoxArtScraper:
 
         self.log_and_display_message(Language.label("scrapingComplete", "Scraping complete!"))
         time.sleep(2)
-        BoxArtResizer.patch_boxart_list(downloaded_files)
+        if Device.get_device().supports_qoi():
+            BoxArtResizer.patch_boxart_list(downloaded_files)
 
 
     def get_scrape_tasks_for_system(self, sys_dir: str) -> List[tuple]:

@@ -581,6 +581,25 @@ class Theme():
 
 
     @classmethod
+    def supports_font_size(cls, font_purpose: FontPurpose):
+        match font_purpose:
+            case FontPurpose.ON_SCREEN_KEYBOARD:
+                return False
+            case FontPurpose.SHADOWED:
+                key = "shadowedFontSize"
+            case FontPurpose.SHADOWED_BACKDROP:
+                key = "shadowedFontBackdropSize"
+            case FontPurpose.SHADOWED_SMALL:
+                key = "shadowedFontSmallSize"
+            case FontPurpose.SHADOWED_BACKDROP_SMALL:
+                key = "shadowedFontBackdropSmallSize"
+            case _:
+                return True
+
+        shadowed = cls._data.get("shadowed")
+        return isinstance(shadowed, dict) and key in shadowed
+
+    @classmethod
     def set_font_size(cls, font_purpose: FontPurpose, size):
         PyUiLogger.get_logger().debug(f"set_font_size: {font_purpose} {size}")
         try:
@@ -606,10 +625,6 @@ class Theme():
                 case FontPurpose.LIST_INDEX:
                     cls._data["indexSelectedFontSize"] = size
                 case FontPurpose.LIST_TOTAL:
-                    cls._data["indexTotalSize"] = size
-                case FontPurpose.SHADOWED:
-                    cls._data["indexSelectedFontSize"] = size
-                case FontPurpose.SHADOWED_BACKDROP:
                     cls._data["indexTotalSize"] = size
                 case FontPurpose.SHADOWED:
                     cls._data["shadowed"]["shadowedFontSize"] = size

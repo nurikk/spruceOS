@@ -11,12 +11,18 @@ docker compose -f simulator/compose.yaml up --build
 open 'http://localhost:6080/vnc.html?autoconnect=1&resize=scale'
 ```
 
-The firmware checkout is mounted read-only. The named `simulator-sdcard` volume is writable; ROMs are mounted read-only from `../Roms` by default.
+The firmware checkout is mounted read-only. The named `simulator-sdcard` volume is writable and is preloaded with the SPRUCE, Avocado, Black, and Grape themes. ROMs are mounted read-only from `../Roms` by default.
 
 To use ROMs in another directory, pass an absolute Mac path:
 
 ```sh
 ROM_DIR=/Users/me/Retro/Roms docker compose -f simulator/compose.yaml up --build
+```
+
+For destructive smoke testing with disposable ROM copies, explicitly make that bind writable:
+
+```sh
+ROM_DIR=/Users/me/.cache/spruceOS-simulator-roms ROM_DIR_READ_ONLY=false docker compose -f simulator/compose.yaml up --build
 ```
 
 The Compose build uses Ubuntu's native architecture packages, so Docker Desktop can build and run it on Apple Silicon or Intel Macs without a hardcoded platform.
@@ -49,6 +55,6 @@ docker compose -f simulator/compose.yaml down -v
 
 ## Emulator coverage
 
-PyUI uses the real themes, configuration, ROM menus, and box art from the read-only firmware tree. When an installed Ubuntu libretro core exists, the simulator launches desktop RetroArch in the same X display for GB/GBC, GBA, SFC, MD/MS/GG, PS, PCE/PCE-CD, Virtual Boy, WonderSwan/WonderSwan Color, and NDS. N64 mapping exists, but Ubuntu 22.04 has no Mupen64Plus libretro package; the UI reports the missing core. Missing cores are reported in the UI and logs instead of running device ARM launch scripts. Emulator performance is not claimed.
+PyUI uses the real themes, configuration, ROM menus, and box art from the read-only firmware tree. Game Nursery runs interactively from a disposable writable copy; File Management does as well in the ARM64 simulator image. Other hardware-facing apps remain simulated no-ops. When an installed Ubuntu libretro core exists, the simulator launches desktop RetroArch in the same X display for GB/GBC, GBA, SFC, MD/MS/GG, PS, PCE/PCE-CD, Virtual Boy, WonderSwan/WonderSwan Color, and NDS. N64 mapping exists, but Ubuntu 22.04 has no Mupen64Plus libretro package; the UI reports the missing core. Missing cores are reported in the UI and logs instead of running device ARM launch scripts. Emulator performance is not claimed.
 
-This is not device emulation. Mali, `/dev/disp`, evdev, suspend/power, stock services, hardware-specific standalone binaries, and the device's hardware performance are not emulated. Wi-Fi and Bluetooth are disabled in the simulator. x11vnc has no password because the VNC and noVNC ports are bound only to host loopback by Compose; do not expose this service publicly.
+This is not device emulation. Mali, `/dev/disp`, evdev, suspend/power, stock services, hardware-specific standalone binaries, and the device's hardware performance are not emulated. Wi-Fi is represented as an always-connected synthetic network so network-backed PyUI flows can run through the container's connection; Bluetooth remains disabled. x11vnc has no password because the VNC and noVNC ports are bound only to host loopback by Compose; do not expose this service publicly.
