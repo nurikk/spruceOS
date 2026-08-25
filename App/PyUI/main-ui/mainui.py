@@ -90,6 +90,10 @@ def initialize_device(device, main_ui_mode):
     elif "TRIMUI_BRICK" == device or "SPRUCE_TRIMUI_BRICK" == device:
         from devices.trimui.trim_ui_brick import TrimUIBrick
         Device.init(TrimUIBrick(device,main_ui_mode))
+    elif "TG4040_SIMULATOR" == device:
+        from devices.simulator.tg4040_simulator import TG4040Simulator
+        Device.init(TG4040Simulator(device, main_ui_mode))
+
     elif "TRIMUI_BRICK_PRO" == device or "SPRUCE_TRIMUI_BRICK_PRO" == device:
         from devices.trimui.trim_ui_brick_pro import TrimUIBrickPro
         Device.init(TrimUIBrickPro(device,main_ui_mode))
