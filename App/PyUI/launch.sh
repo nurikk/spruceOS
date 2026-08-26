@@ -31,6 +31,8 @@ if [ "${PYUI_SIMULATOR:-0}" = "1" ]; then
         -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json "$@"
 fi
 
+MAINUI_PATH="$(get_mainui_path)" || exit 1
+
 case "$PLATFORM" in
 
 ############################################################
@@ -39,9 +41,10 @@ case "$PLATFORM" in
     "A30" )
         ln -s /dev/ttyS2 /dev/ttyS0
 
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/a30/sdl2"
+        PYUI_SDL_DIR="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PYUI_SDL_DIR"
 
-        cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
+        cmd="$MAINUI_PATH \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device MIYOO_A30 \
             -logDir /mnt/SDCARD/Saves/spruce \
@@ -72,7 +75,8 @@ case "$PLATFORM" in
 
         cd /usr/trimui/bin
 
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/brick/sdl2"
+        PYUI_SDL_DIR="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PYUI_SDL_DIR"
 
         if [ "$PLATFORM" = "Brick" ]; then
             DEVICE="TRIMUI_BRICK"
@@ -84,7 +88,7 @@ case "$PLATFORM" in
             DEVICE="TRIMUI_SMART_PRO"
         fi
 
-        cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
+        cmd="$MAINUI_PATH \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \
@@ -116,9 +120,10 @@ case "$PLATFORM" in
 ############################################################
     "Flip" )
         cd /usr/miyoo/bin/
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll"
+        PYUI_SDL_DIR="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PYUI_SDL_DIR"
 
-        cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
+        cmd="$MAINUI_PATH \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device MIYOO_FLIP \
             -logDir /mnt/SDCARD/Saves/spruce \
@@ -148,13 +153,10 @@ case "$PLATFORM" in
         # Our usual SDL2 only speaks KMSDRM and wayland. BaseOS has neither
         # libdrm/libgbm nor wayland - its mali blob is the fbdev winsys build -
         # so that SDL2 falls back to the dummy driver and renders nowhere.
-        # Prefer a mali-fbdev SDL2 when one is staged alongside.
-        PYUI_DLL=/mnt/SDCARD/App/PyUI/dll
-        [ -f /mnt/SDCARD/App/PyUI/dll-mali/libSDL2-2.0.so.0 ] && PYUI_DLL=/mnt/SDCARD/App/PyUI/dll-mali
-
+        PYUI_DLL="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        PYUI_EXTRA_LD_PATH="$(get_platform_path PYUI_EXTRA_LD_LIBRARY_PATH)" || exit 1
         export PYSDL2_DLL_PATH="$PYUI_DLL"
-        export LD_LIBRARY_PATH="$PYUI_DLL:/mnt/SDCARD/spruce/flip/lib:/usr/lib"
-        PYUI_BIN=/mnt/SDCARD/spruce/flip/bin/MainUI
+        export LD_LIBRARY_PATH="$PYUI_DLL:$PYUI_EXTRA_LD_PATH"
 
         # BaseOS runs no udev and no mdev - devtmpfs creates the nodes and
         # nothing else is listening. SDL's joystick layer goes looking for
@@ -183,7 +185,7 @@ case "$PLATFORM" in
             DEVICE="ANBERNIC_RGXX640480"
         fi
 
-        "$PYUI_BIN" \
+        "$MAINUI_PATH" \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device "$DEVICE" \
             -logDir /mnt/SDCARD/Saves/spruce \
@@ -200,8 +202,10 @@ case "$PLATFORM" in
         # provides libdrm, mesa and a KMSDRM SDL2, which is the backend our own
         # bundled SDL2 was built for. So the mali-fbdev dance the H700 line
         # needs does not apply here - use our normal dll.
-        export PYSDL2_DLL_PATH=/mnt/SDCARD/App/PyUI/dll
-        export LD_LIBRARY_PATH="/mnt/SDCARD/App/PyUI/dll:/mnt/SDCARD/spruce/flip/lib:/usr/lib"
+        PYUI_SDL_DIR="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        PYUI_EXTRA_LD_PATH="$(get_platform_path PYUI_EXTRA_LD_LIBRARY_PATH)" || exit 1
+        export PYSDL2_DLL_PATH="$PYUI_SDL_DIR"
+        export LD_LIBRARY_PATH="$PYUI_SDL_DIR:$PYUI_EXTRA_LD_PATH"
 
         # MinUI's own launcher sets these on this hardware, which is the best
         # evidence available that they are the working combination.
@@ -209,7 +213,7 @@ case "$PLATFORM" in
         export SDL_AUDIODRIVER=alsa
 
         log_message "Starting PyUI on $PLATFORM"
-        /mnt/SDCARD/spruce/flip/bin/MainUI \
+        "$MAINUI_PATH" \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device RGB30 \
             -logDir /mnt/SDCARD/Saves/spruce \
@@ -235,8 +239,10 @@ case "$PLATFORM" in
         done
 
         export PATH="/mnt/SDCARD/spruce/miyoomini/bin:$PATH"
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/miyoomini/lib"
-        export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/bin/python/lib:$LD_LIBRARY_PATH"
+        PYUI_SDL_DIR="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        PYUI_EXTRA_LD_PATH="$(get_platform_path PYUI_EXTRA_LD_LIBRARY_PATH)" || exit 1
+        export PYSDL2_DLL_PATH="$PYUI_SDL_DIR"
+        export LD_LIBRARY_PATH="$PYUI_EXTRA_LD_PATH:$LD_LIBRARY_PATH"
 
         export SDL_VIDEODRIVER=mmiyoo
         export SDL_AUDIODRIVER=mmiyoo
@@ -249,7 +255,7 @@ case "$PLATFORM" in
 
         miyoo_device=$(get_miyoo_mini_variant)
 
-        cmd="/mnt/SDCARD/spruce/bin/python/bin/MainUI \
+        cmd="$MAINUI_PATH \
                 /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
                 -device $miyoo_device \
                 -logDir /mnt/SDCARD/Saves/spruce \
@@ -275,9 +281,10 @@ case "$PLATFORM" in
     "Pixel2" )
         redirect_output=0
         cd /usr/bin/
-        export PYSDL2_DLL_PATH="/usr/lib"
+        PYUI_SDL_DIR="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PYUI_SDL_DIR"
 
-        cmd="/usr/bin/MainUI \
+        cmd="$MAINUI_PATH \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device GKD_PIXEL2 \
             -logDir /mnt/SDCARD/Saves/spruce \
@@ -303,10 +310,11 @@ case "$PLATFORM" in
     "Zero28" )
 
         cd /usr/magicx/bin
-        export PYSDL2_DLL_PATH="/usr/magicx/lib"
+        PYUI_SDL_DIR="$(get_platform_path PYUI_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PYUI_SDL_DIR"
         DEVICE="MAGICX_ZERO28"
 
-        cmd="/mnt/SDCARD/spruce/flip/bin/MainUI \
+        cmd="$MAINUI_PATH \
             /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
             -device $DEVICE \
             -logDir /mnt/SDCARD/Saves/spruce \

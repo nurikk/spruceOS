@@ -29,10 +29,12 @@ if [ -d "/mnt/SDCARD/spruce" ]; then
   #ENV Variables
   case "$PLATFORM" in
       Flip|SmartProS)
-          export PYSDL2_DLL_PATH="/mnt/SDCARD/Persistent/portmaster/lib/"
+          : "${PORTMASTER_SDL_DIR:?PORTMASTER_SDL_DIR is not set for $PLATFORM}"
+          export PYSDL2_DLL_PATH="$PORTMASTER_SDL_DIR"
           ;;
       Brick|SmartPro|BrickPro)
-          export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/brick/sdl2"
+          : "${PORTMASTER_SDL_DIR:?PORTMASTER_SDL_DIR is not set for $PLATFORM}"
+          export PYSDL2_DLL_PATH="$PORTMASTER_SDL_DIR"
           ;;
   esac
 else

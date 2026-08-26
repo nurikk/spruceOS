@@ -85,7 +85,7 @@ run_port() {
     else
         PM_DIR="/mnt/SDCARD/Persistent/portmaster/PortMaster"
         MOUNT_BIND=true
-        export PATH="/mnt/SDCARD/spruce/flip/bin/:$PATH"
+        export PATH="/mnt/SDCARD/spruce/runtime/python/aarch64/bin:/mnt/SDCARD/spruce/flip/bin:$PATH"
     fi
 
     set_port_abxy_scheme

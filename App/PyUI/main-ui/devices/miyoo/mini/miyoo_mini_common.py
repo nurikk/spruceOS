@@ -924,15 +924,15 @@ class MiyooMiniCommon(MiyooDevice):
                 Display.display_message("No core found", 2_000)
                 return
 
-            selected_core = "/mnt/SDCARD/RetroArch/.retroarch/cores/" + selected_core + "_libretro.so"
+            selected_core = os.path.join(os.environ["RA_CORE_DIR_32"], selected_core + "_libretro.so")
 
-            cmds = ["/mnt/SDCARD/RetroArch/retroarch",
+            cmds = [os.path.join(os.environ["RA_DIR"], os.environ["RA_BIN"]),
                     "-v",
                     "--log-file","/mnt/SDCARD/Saves/spruce/retroarch.log",
                     "-L",selected_core,
                     rom_info.rom_file_path]
 
-            directory = "/mnt/SDCARD/RetroArch"
+            directory = os.environ["RA_DIR"]
             
             PyUiLogger.get_logger().debug(f"About to launch {cmds} from dir {directory}")
             Display.deinit_display()

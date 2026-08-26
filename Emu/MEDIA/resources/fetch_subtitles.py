@@ -15,7 +15,7 @@ Download writes:
   <srt_dest>                — extracted .srt file
   /tmp/gvu_sub_done         — "ok" or "error: <message>"
 
-Requires PYTHONHOME=/mnt/SDCARD/spruce/bin/python in the environment.
+Requires PYTHONHOME=/mnt/SDCARD/spruce/runtime/python/armhf in the environment.
 All HTTPS calls are delegated to curl (avoids Python SSL cert issues).
 """
 

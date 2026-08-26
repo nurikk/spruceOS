@@ -1,4 +1,4 @@
-#!/mnt/SDCARD/spruce/bin/python/bin/python3.10
+#!/mnt/SDCARD/spruce/runtime/python/armhf/bin/python3.10
 import os
 import fcntl
 import ctypes

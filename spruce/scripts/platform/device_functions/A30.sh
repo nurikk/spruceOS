@@ -110,7 +110,7 @@ new_execution_loop() {
 }
 
 setup_for_retroarch(){
-    export CORE_DIR="$RA_DIR/.retroarch/cores"
+    export CORE_DIR="$RA_CORE_DIR_32"
 
 	if [ -f "$EMU_DIR/${CORE}_libretro.so" ]; then
 		export CORE_PATH="$EMU_DIR/${CORE}_libretro.so"
@@ -268,8 +268,10 @@ runtime_mounts_A30() {
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
     /mnt/SDCARD/spruce/a30/sdl2/bind.sh &
     wait
-    touch /mnt/SDCARD/spruce/bin/python/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/bin/python/bin/python3.10 /mnt/SDCARD/spruce/bin/python/bin/MainUI
+    MAINUI="$(get_mainui_path)" || return 1
+    PYTHON="$(get_python_path)" || return 1
+    touch "$MAINUI"
+    mount --bind "$PYTHON" "$MAINUI"
 }
 
 device_init() {
@@ -308,7 +310,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="/mnt/SDCARD/RetroArch/platform/retroarch-$PLATFORM.cfg"
+    RA_FILE="$RA_PLATFORM_CONFIG"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

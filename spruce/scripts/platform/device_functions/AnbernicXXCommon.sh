@@ -150,18 +150,19 @@ runtime_mounts_anbernic_34xxsp() {
     # Half of spruce finds the UI with `pgrep MainUI` / `killall MainUI`, so the
     # interpreter has to carry that name. BaseOS ships no system python, so
     # alias the bundled one the same way Flip.sh does.
-    MAINUI="/mnt/SDCARD/spruce/flip/bin/MainUI"
+    MAINUI="$(get_mainui_path)" || return 1
+    PYTHON="$(get_python_path)" || return 1
     touch "$MAINUI"
     # -o bind, not --bind: BaseOS is BusyBox and its mount does not take the
     # util-linux long option stock Ubuntu accepted. A failed bind here is
     # silent and leaves the empty mount point behind, so PyUI execs a 0-byte
     # file and principal.sh spins forever on a blank screen. Verify, and fall
     # back to a plain copy rather than trusting the mount.
-    mount -o bind /mnt/SDCARD/spruce/flip/bin/python3.10 "$MAINUI" 2>/dev/null
+    mount -o bind "$PYTHON" "$MAINUI" 2>/dev/null
     if [ ! -s "$MAINUI" ]; then
         log_message "MainUI bind mount failed, copying interpreter instead"
         umount "$MAINUI" 2>/dev/null
-        cp /mnt/SDCARD/spruce/flip/bin/python3.10 "$MAINUI"
+        cp "$PYTHON" "$MAINUI"
         chmod +x "$MAINUI"
     fi
 
@@ -299,7 +300,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="/mnt/SDCARD/RetroArch/platform/retroarch-$PLATFORM.cfg"
+    RA_FILE="$RA_PLATFORM_CONFIG"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 
@@ -460,7 +461,7 @@ setup_for_retroarch(){
     # 64-bit core directory and no 32-bit library path at all.
     case "$RA_BIN" in
         ra32.*)
-            export CORE_DIR="/mnt/SDCARD/RetroArch/.retroarch/cores"
+            export CORE_DIR="$RA_CORE_DIR_32"
             # BaseOS has no /usr/lib32 - its harvest carries only the armhf
             # loader and libc (enough for the vendor bluetooth binary). The rest
             # of the 32-bit closure ships with spruce; see the PROVENANCE note
@@ -468,7 +469,7 @@ setup_for_retroarch(){
             export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/h700/lib32:$LD_LIBRARY_PATH"
             ;;
         *)
-            export CORE_DIR="/mnt/SDCARD/RetroArch/.retroarch/cores64"
+            export CORE_DIR="$RA_CORE_DIR_64"
             ;;
     esac
 

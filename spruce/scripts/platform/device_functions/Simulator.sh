@@ -1,8 +1,5 @@
 #!/bin/sh
 
-get_python_path() {
-	echo /usr/bin/python3
-}
 
 get_config_path() {
 	echo /mnt/SDCARD/Saves/spruce/spruce-config.json

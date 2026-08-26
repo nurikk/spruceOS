@@ -7,7 +7,8 @@
 
 prepare_ra_config 2>/dev/null
 cd "$RA_DIR/"
-RA_PARAMS="-v --config ${PLATFORM_CFG}"
+RA_PARAMS="-v"
+[ -z "${PLATFORM_CFG:-}" ] || RA_PARAMS="$RA_PARAMS --config $PLATFORM_CFG"
 
 # Same BaseOS overlay and joypad autoconfig a game launch gets. This build got
 # away without it - the universal cfg already names the sdl2 joypad driver and a

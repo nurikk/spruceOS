@@ -165,8 +165,8 @@ resolve_key_event_node() {
 }
 
 setup_mainui_alias() {
-    MAINUI="/mnt/SDCARD/spruce/flip/bin/MainUI"
-    PY="/mnt/SDCARD/spruce/flip/bin/python3.10"
+    MAINUI="$(get_mainui_path)" || return 1
+    PY="$(get_python_path)" || return 1
 
     if [ ! -f "$PY" ]; then
         log_message "RGB30: $PY missing - PyUI cannot start"

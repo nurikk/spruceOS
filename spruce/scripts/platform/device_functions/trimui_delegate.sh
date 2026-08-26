@@ -158,7 +158,7 @@ enable_or_disable_rgb_trimui() {
 
 setup_for_retroarch() {
 
-	export CORE_DIR="$RA_DIR/.retroarch/cores64"
+	export CORE_DIR="$RA_CORE_DIR_64"
 
 	if [ "$CORE" = "uae4arm" ]; then
 		export LD_LIBRARY_PATH=$EMU_DIR:$LD_LIBRARY_PATH
