@@ -26,6 +26,10 @@
 * Game Nursery for downloading free ports, demakes, and homebrew for a variety of systems, directly to your device.
 * Theme Garden for browsing and downloading an ever-growing (currently over 80!) selection of community-made themes
 
+## Development
+
+A source checkout is about 250MB. Install uv 0.12.6 and run `./tools/hydrate-runtime.sh` before simulator or full firmware work; quality-only work does not need runtime payloads.
+
 ## Download the latest version
 
   - [CLICK HERE FOR THE LATEST RELEASE](https://github.com/spruceUI/spruceOS/releases)

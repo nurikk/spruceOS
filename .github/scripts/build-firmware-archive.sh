@@ -11,6 +11,7 @@ case "$version" in
 	;;
 esac
 
+./tools/hydrate-runtime.sh
 printf '%s\n' "$version" >spruce/spruce
 
 miyoo_parts=(spruce/flip/miyoo355_rootfs_32.img_part*)
@@ -61,6 +62,10 @@ exclude_args=(
 	-x!.python-version
 	-x!pyproject.toml
 	-x!uv.lock
+	-x!runtime
+	-x!runtime/*
+	-x!tools
+	-x!tools/*
 	-x!OTA
 	-x!OTA/*
 	-x!simulator

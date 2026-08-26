@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "uv_version": "0.12.6",
+  "payload": {
+    "url": "https://github.com/nurikk/spruceOS/releases/download/runtime-v3/spruce-runtime-v3.tar.zst",
+    "sha256": "43412fae64f4ed0f56daa935d35817317804a96c3c2cadba25bcf17e57355171",
+    "manifest_url": "https://github.com/nurikk/spruceOS/releases/download/runtime-v3/spruce-runtime-v3.files.json",
+    "manifest_sha256": "f612fac615fa2de2b2797a9cac12c1d45f206cf35db7e7b042113e2f467bfc1c"
+  },
+  "python": {
+    "version": "3.10.21",
+    "targets": {
+      "aarch64": {
+        "request": "cpython-3.10.21-linux-aarch64-gnu",
+        "platform": "aarch64-manylinux_2_17",
+        "package_group": "aarch64",
+        "prefix": "/mnt/SDCARD/spruce/runtime/python/aarch64",
+        "required_paths": [
+          "bin/python3.10",
+          "bin/python3",
+          "bin/python",
+          "lib/libpython3.10.so",
+          "lib/libpython3.so",
+          "lib/python3.10/site-packages/PySDL2-0.9.17.dist-info/METADATA",
+          "lib/python3.10/site-packages/pyserial-3.5.dist-info/METADATA",
+          "lib/python3.10/site-packages/psutil-7.2.2.dist-info/METADATA",
+          "lib/python3.10/site-packages/psutil/_psutil_linux.abi3.so"
+        ]
+      },
+      "armhf": {
+        "request": "cpython-3.10.21-linux-armv7-gnueabihf",
+        "platform": "linux",
+        "package_group": "armhf",
+        "prefix": "/mnt/SDCARD/spruce/runtime/python/armhf",
+        "required_paths": [
+          "bin/python3.10",
+          "bin/python3",
+          "bin/python",
+          "lib/libpython3.10.so",
+          "lib/libpython3.so",
+          "lib/python3.10/site-packages/PySDL2-0.9.17.dist-info/METADATA"
+        ]
+      }
+    }
+  }
+}

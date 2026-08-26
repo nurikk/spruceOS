@@ -9,6 +9,9 @@ on:
       - "App/RandomGame/**"
       - "App/ThemeGarden/**"
       - "OTA/**"
+      - "runtime/**"
+      - "tools/hydrate-runtime.sh"
+      - "tools/runtime_manifest.py"
       - "simulator/**"
       - "spruce/scripts/**"
       - ".github/scripts/**"
@@ -23,6 +26,9 @@ on:
       - "App/RandomGame/**"
       - "App/ThemeGarden/**"
       - "OTA/**"
+      - "runtime/**"
+      - "tools/hydrate-runtime.sh"
+      - "tools/runtime_manifest.py"
       - "simulator/**"
       - "spruce/scripts/**"
       - ".github/scripts/**"
@@ -46,10 +52,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.12.6"
+          enable-cache: true
+
       - name: Install test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends p7zip-full shellcheck
+          sudo apt-get install -y --no-install-recommends p7zip-full shellcheck zstd
+
+      - name: Hydrate firmware runtime
+        run: |
+          uv --directory runtime/python lock --check
+          ./tools/hydrate-runtime.sh
 
       - name: Unit tests
         run: python3 -m unittest discover simulator/tests
@@ -68,6 +85,7 @@ jobs:
       - name: POSIX shell syntax
         run: |
           sh -n \
+            tools/hydrate-runtime.sh \
             App/-OTA/downloader.sh \
             App/PortMaster/launch.sh \
             App/PyUI/launch.sh \
@@ -86,6 +104,7 @@ jobs:
         run: |
           shellcheck --severity=error -e SC1091,SC2016,SC2086,SC2164,SC3020 \
             .github/scripts/build-firmware-archive.sh \
+            tools/hydrate-runtime.sh \
             App/-OTA/downloader.sh \
             App/PortMaster/launch.sh \
             App/PyUI/launch.sh \
