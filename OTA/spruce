@@ -1,5 +1,5 @@
-RELEASE_VERSION=4.3.6-nurikk.10
-RELEASE_CHECKSUM=97b3d7d6aa646c6b9578d1617293012f
+RELEASE_VERSION=4.3.6-nurikk.11
+RELEASE_CHECKSUM=391bf54825e8ddabf465885be925309e
 RELEASE_SIZE_IN_MB=1571
-RELEASE_LINK=https://github.com/nurikk/spruceOS/releases/download/v4.3.6-nurikk.10/spruceV4.3.6-nurikk.10.7z
-RELEASE_INFO=https://github.com/nurikk/spruceOS/releases/tag/v4.3.6-nurikk.10
+RELEASE_LINK=https://github.com/nurikk/spruceOS/releases/download/v4.3.6-nurikk.11/spruceV4.3.6-nurikk.11.7z
+RELEASE_INFO=https://github.com/nurikk/spruceOS/releases/tag/v4.3.6-nurikk.11
