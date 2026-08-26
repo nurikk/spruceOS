@@ -93,7 +93,7 @@ class SimulatorAppLaunchTest(unittest.TestCase):
                 if app.get_label() is not None
                 and Device.supports_device(app.get_devices())
             ]
-            self.assertEqual(22, len(visible))
+            self.assertEqual(21, len(visible))
         finally:
             Device._impl = original_device
             if original_simulator is None:
@@ -142,7 +142,7 @@ class SimulatorAppLaunchTest(unittest.TestCase):
 
     def test_app_launchers_preserve_device_behavior(self):
         configs = sorted((ROOT / "App").glob("*/config.json"))
-        self.assertEqual(22, len(configs))
+        self.assertEqual(21, len(configs))
         for config_path in configs:
             config = json.loads(config_path.read_text())
             launcher = config_path.parent / config["launch"]

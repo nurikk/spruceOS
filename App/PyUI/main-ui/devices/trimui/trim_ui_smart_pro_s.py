@@ -167,7 +167,7 @@ class TrimUISmartProS(TrimUIDevice):
                 self.get_wifi_status.force_refresh()
                 self.get_ip_addr_text.force_refresh()
 
-        except (OSError, json.JSONDecodeError, AttributeError) as e:
+        except (OSError, json.JSONDecodeError, AttributeError, RuntimeError) as e:
             PyUiLogger.get_logger().warning(f"Error reading {path}: {e}")
             return
 
