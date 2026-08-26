@@ -22,9 +22,12 @@ POWER_OFF_SCRIPT="/mnt/SDCARD/spruce/scripts/save_poweroff.sh"
 export SSL_CERT_FILE=/mnt/SDCARD/spruce/etc/ca-certificates.crt
 
 # Detect device and export to any script sourcing helperFunctions
-INFO=$(cat /proc/cpuinfo 2> /dev/null)
+if [ "${PYUI_SIMULATOR:-0}" = "1" ]; then
+    export PLATFORM="Simulator"
+else
+    INFO=$(cat /proc/cpuinfo 2> /dev/null)
 
-case $INFO in
+    case $INFO in
     *sun8i*) export PLATFORM="A30" ;;
     *TG5040*) export PLATFORM="SmartPro" ;;
     *TG3040*) export PLATFORM="Brick" ;;
@@ -63,17 +66,22 @@ case $INFO in
             *)               export PLATFORM="AnbernicXX640480" ;;
         esac
         ;;
-    *) 
-        if [ -e /usr/magicx ]; then
-            export PLATFORM="Zero28"
-        else
-            export PLATFORM="MiyooMini" 
-        fi
-        ;;
-esac
+        *)
+            if [ -e /usr/magicx ]; then
+                export PLATFORM="Zero28"
+            else
+                export PLATFORM="MiyooMini"
+            fi
+            ;;
+    esac
+fi
 
-. /mnt/SDCARD/spruce/scripts/platform/$PLATFORM.cfg
+PLATFORM_PROFILE="$PLATFORM"
+. "/mnt/SDCARD/spruce/scripts/platform/$PLATFORM_PROFILE.cfg"
 . /mnt/SDCARD/spruce/scripts/device_functions.sh
+if [ -n "${SIMULATOR_DEVICE_PLATFORM:-}" ]; then
+    export PLATFORM="$SIMULATOR_DEVICE_PLATFORM"
+fi
 
 # Call this just by having "acknowledge" in your script
 # This will pause until the user presses the A, B, or Start button
@@ -724,8 +732,10 @@ start_pyui_message_writer() {
     # $1 = 0 to not wait, anything else to wait
     wait_for_listener="$1"
 
-    ifconfig lo up
-    ifconfig lo 127.0.0.1
+    if command -v ifconfig >/dev/null 2>&1; then
+        ifconfig lo up
+        ifconfig lo 127.0.0.1
+    fi
 
     # Check if PyUI is already running with the realtime port argument
     if pgrep -f "sgDisplayRealtimePort" >/dev/null; then
@@ -735,7 +745,7 @@ start_pyui_message_writer() {
     
     rm -f /mnt/SDCARD/App/PyUI/realtime_message_network_listener.txt
     log_message "Starting Real Time message listener on port 50980"
-    /mnt/SDCARD/App/PyUI/launch.sh -msgDisplayRealtimePort 50980 &
+    /bin/sh /mnt/SDCARD/App/PyUI/launch.sh -msgDisplayRealtimePort 50980 &
 
     if [ "$wait_for_listener" != "0" ]; then
         log_message "Waiting for realtime_message_network_listener to appear..."
@@ -775,7 +785,9 @@ kill_pyui_message_writer() {
 
 stop_pyui_message_writer() {
     kill_pyui_message_writer
-    freemma &>/dev/null # I don't think we have this bin on any spruce devices
+    if command -v freemma >/dev/null 2>&1; then
+        freemma >/dev/null 2>&1
+    fi
 }
 
 display_message() {

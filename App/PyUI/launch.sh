@@ -21,6 +21,16 @@ for arg in "$@"; do
 done
 
 # Launch (and subsequently close) MainUI with various quirks depending on PLATFORM
+if [ "${PYUI_SIMULATOR:-0}" = "1" ]; then
+    cd /mnt/SDCARD/App/PyUI/main-ui || exit 1
+    log_message "Starting PyUI on Simulator"
+    exec /usr/bin/python3 /mnt/SDCARD/App/PyUI/main-ui/mainui.py \
+        -device TG4040_SIMULATOR \
+        -logDir /mnt/SDCARD/Saves/spruce \
+        -pyUiConfig /mnt/SDCARD/Saves/py-ui-config.json \
+        -cfwConfig /mnt/SDCARD/Saves/spruce/spruce-config.json "$@"
+fi
+
 case "$PLATFORM" in
 
 ############################################################

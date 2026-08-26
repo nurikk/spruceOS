@@ -27,4 +27,7 @@ class Device:
         """
         if not devices:
             return True
-        return any(name in devices for name in Device.get_device().get_device_names())
+        device = Device.get_device()
+        if device.get_device_name().endswith("_SIMULATOR"):
+            return True
+        return any(name in devices for name in device.get_device_names())

@@ -93,7 +93,7 @@ while [ 1 ]; do
         finish_unpacking "pre_menu_unpacking"
         prepare_for_pyui_launch
         log_activity_event "PyUI" "START"
-        /mnt/SDCARD/App/PyUI/launch.sh
+        /bin/sh /mnt/SDCARD/App/PyUI/launch.sh
         log_activity_event "PyUI" "STOP"
         post_pyui_exit
         finish_unpacking "pre_cmd_unpacking"
@@ -101,8 +101,7 @@ while [ 1 ]; do
     fi
 
     [ -f "$REQUEST" ] || continue
-    touch /tmp/fbdisplay_exit
-    cat /dev/zero > /dev/fb0 2>/dev/null
+    device_clear_display_before_launch
 
     if ! mv "$REQUEST" "$ACTIVE"; then
         log_message "principal.sh: failed to claim staged launch request"
@@ -175,8 +174,5 @@ while [ 1 ]; do
         flag_remove "tmp_update_repair_attempted"
         log_message ".tmp_update folder repair appears to have been successful. Removing tmp_update_repair_attempted flag."
     fi
-    /mnt/SDCARD/spruce/scripts/applySetting/idlemon_mm.sh &
-    if [ "$(jq -r '.wifi // 0' "$SYSTEM_JSON")" -eq 1 ]; then
-        /mnt/SDCARD/spruce/scripts/networkservices.sh &
-    fi
+    device_restart_background_services
 done

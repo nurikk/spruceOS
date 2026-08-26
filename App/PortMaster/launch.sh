@@ -2,6 +2,20 @@
 
 . /mnt/SDCARD/spruce/scripts/helperFunctions.sh
 
+if [ -z "${PLATFORM:-}" ]; then
+    INFO=$(cat /proc/cpuinfo 2> /dev/null)
+    case $INFO in
+        *"sun8i"*) export PLATFORM="A30" ;;
+        *"TG5040"*) export PLATFORM="SmartPro" ;;
+        *"TG3040"*) export PLATFORM="Brick" ;;
+        *"TG4040"*) export PLATFORM="BrickPro" ;;
+        *"TG5050"*) export PLATFORM="SmartProS" ;;
+        *"0xd05"*) export PLATFORM="Flip" ;;
+        *"0xd04"*) export PLATFORM="Pixel2" ;;
+        *) export PLATFORM="MiyooMini" ;;
+    esac
+fi
+
 #ENV Variables
 
 export HOME="/mnt/SDCARD/Saves/flip/home"
@@ -45,8 +59,8 @@ case "$PLATFORM" in
         export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/flip/lib:$LD_LIBRARY_PATH"
         ;;
     Pixel2)
-        /usr/bin/start_portmaster.sh &> /mnt/SDCARD/Saves/spruce/portmaster.log
-        /mnt/SDCARD/App/PortMaster/update_images.sh &> /mnt/SDCARD/Saves/spruce/updated_images.log
+        /usr/bin/start_portmaster.sh > /mnt/SDCARD/Saves/spruce/portmaster.log 2>&1
+        /mnt/SDCARD/App/PortMaster/update_images.sh > /mnt/SDCARD/Saves/spruce/updated_images.log 2>&1
         rm /mnt/SDCARD/Roms/PORTS/gamelist.*
         exit 0
         ;;
@@ -70,6 +84,8 @@ cp /mnt/SDCARD/App/PortMaster/PortMaster.txt /mnt/SDCARD/Persistent/portmaster/P
 chmod +x /mnt/SDCARD/Persistent/portmaster/PortMaster/miyoo/spruce_portmaster.sh
 cp /mnt/SDCARD/App/PortMaster/control.txt /mnt/SDCARD/Persistent/portmaster/PortMaster/miyoo/control.txt
 cp /mnt/SDCARD/App/PortMaster/config.py /mnt/SDCARD/Persistent/portmaster/PortMaster/pylibs/harbourmaster/config.py
+chmod +x /mnt/SDCARD/Persistent/portmaster/PortMaster/miyoo/PortMaster.txt
+chmod +x /mnt/SDCARD/App/PortMaster/update_images.sh
 
 rm /mnt/SDCARD/Saves/flip/home/.local/share/PortMaster/control.txt
 cp /mnt/SDCARD/App/PortMaster/control.txt /mnt/SDCARD/Saves/flip/home/.local/share/PortMaster/control.txt
@@ -94,7 +110,7 @@ cd /mnt/SDCARD/Persistent/portmaster/PortMaster/miyoo/
 
 cp "/mnt/SDCARD/App/PortMaster/.portmaster/device_info_Miyoo_Miyoo Flip.txt" "/mnt/SDCARD/Saves/flip/home/device_info_Miyoo_Miyoo Flip.txt"
 
-./spruce_portmaster.sh &> /mnt/SDCARD/Saves/spruce/portmaster.log
+./spruce_portmaster.sh > /mnt/SDCARD/Saves/spruce/portmaster.log 2>&1
 
 # pugwash asks for a restart after updating itself by dropping this flag. We
 # deliberately do not restart in place - that would skip the staging above and
@@ -108,7 +124,7 @@ if [ -f "$PM_REBOOT_FLAG" ]; then
 fi
 
 # Fix images to be spruce compatible
-/mnt/SDCARD/App/PortMaster/update_images.sh &> /mnt/SDCARD/Saves/spruce/updated_images.log
+/mnt/SDCARD/App/PortMaster/update_images.sh > /mnt/SDCARD/Saves/spruce/updated_images.log 2>&1
 
 # Hide pm_message for miyoo as it creates some issues for us (jpg and broken ports)
 FILE="/mnt/SDCARD/Persistent/portmaster/PortMaster/mod_Miyoo.txt"

@@ -1,20 +1,16 @@
-import os
-import subprocess
-import sys
-import time
-from glob import glob
 from pathlib import Path
-from typing import ClassVar
 
 from audio.audio_player_none import AudioPlayerNone
 from controller.simulator_controller_interface import SimulatorControllerInterface
 from devices.charge.charge_status import ChargeStatus
 from devices.miyoo.miyoo_games_file_parser import MiyooGamesFileParser
+from devices.simulator.app_launch import AppLaunchError, resolve_configured_app_launch
 from devices.trimui.trim_ui_brick_pro import TrimUIBrickPro
 from devices.trimui.trim_ui_device import TrimUIDevice
 from devices.wifi.wifi_connection_quality_info import WiFiConnectionQualityInfo
 from devices.wifi.wifi_scanner import WiFiNetwork, WiFiScanner
 from display.display import Display
+from utils.launch_request import LaunchRequestError, stage_app, stage_game
 from utils.logger import PyUiLogger
 
 
@@ -40,23 +36,6 @@ class SimulatorWiFiScanner(WiFiScanner):
 
 class TG4040Simulator(TrimUIBrickPro):
     SYSTEM_CONFIG_PATH = "/mnt/SDCARD/Saves/tg4040-simulator-system.json"
-    CORE_NAMES: ClassVar[dict] = {
-        "GB": ("gambatte",),
-        "GBC": ("gambatte",),
-        "GBA": ("mgba",),
-        "SFC": ("snes9x",),
-        "MD": ("genesis_plus_gx",),
-        "MS": ("genesis_plus_gx",),
-        "GG": ("genesis_plus_gx",),
-        "PS": ("mednafen_psx", "beetle_psx"),
-        "PCE": ("mednafen_pce_fast", "beetle_pce_fast"),
-        "PCECD": ("mednafen_pce_fast", "beetle_pce_fast"),
-        "VB": ("mednafen_vb", "beetle_vb"),
-        "WS": ("mednafen_wswan", "beetle_wswan"),
-        "WSC": ("mednafen_wswan", "beetle_wswan"),
-        "NDS": ("desmume",),
-        "N64": ("mupen64plus_next", "mupen64plus"),
-    }
 
     def __init__(self, device_name, main_ui_mode):
         self.device_name = device_name
@@ -166,150 +145,28 @@ class TG4040Simulator(TrimUIBrickPro):
         self._show_message("Simulator would run: " + " ".join(map(str, args)))
 
     def run_app(self, folder, launch):
-        app_name = Path(folder).name
-        expected_folder = Path("/mnt/SDCARD/App") / app_name
-        if app_name not in {"FileManagement", "GameNursery"}:
-            self._log(f"Simulator would launch: {launch}")
-            return
-        if Path(folder) != expected_folder:
-            self._log(f"Simulator refused unexpected app folder: {folder}")
-            return
-
-        launch_path = Path(launch)
-        if not launch_path.is_absolute():
-            launch_path = expected_folder / launch_path
-
         try:
-            resolved_folder = expected_folder.resolve(strict=True)
-            resolved_launch = launch_path.resolve(strict=True)
-            resolved_launch.relative_to(resolved_folder)
-        except (OSError, RuntimeError, ValueError) as error:
-            self._log(f"Simulator refused app launch {launch_path}: {error}")
-            return
-
-        environment = os.environ.copy()
-        environment.update(
-            {
-                "PLATFORM": "BrickPro",
-                "PYUI_SIMULATOR": "1",
-                "SDL_AUDIODRIVER": "dummy",
-            }
-        )
-
-        listener = None
-        try:
-            if app_name == "GameNursery":
-                listener = self._start_message_listener(environment)
-            self._log(f"Simulator launching app: {launch_path}")
-            result = subprocess.run(
-                ["/bin/sh", str(resolved_launch)],
-                cwd=resolved_folder,
-                env=environment,
-                check=False,
+            resolved_folder, resolved_launch, _ = resolve_configured_app_launch(
+                folder, launch
             )
-            self._log(f"Simulator app exited with code {result.returncode}: {app_name}")
-        except (OSError, RuntimeError) as error:
-            self._log(f"Simulator could not launch {app_name}: {error}")
-        finally:
-            if listener is not None:
-                listener.terminate()
-                try:
-                    listener.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    listener.kill()
-                    listener.wait()
-
-    def _start_message_listener(self, environment):
-        listener_file = Path(
-            "/mnt/SDCARD/App/PyUI/realtime_message_network_listener.txt"
-        )
-        listener_file.unlink(missing_ok=True)
-        command = [
-            sys.executable,
-            "/mnt/SDCARD/App/PyUI/main-ui/mainui.py",
-            "-device",
-            "TG4040_SIMULATOR",
-            "-logDir",
-            "/mnt/SDCARD/Saves/spruce",
-            "-pyUiConfig",
-            "/mnt/SDCARD/Saves/py-ui-config.json",
-            "-cfwConfig",
-            "/mnt/SDCARD/Saves/spruce/spruce-config.json",
-            "-msgDisplayRealtimePort",
-            "50980",
-        ]
-        listener = subprocess.Popen(command, env=environment)
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            if listener_file.exists():
-                return listener
-            return_code = listener.poll()
-            if return_code is not None:
-                listener.wait()
-                raise RuntimeError(f"message listener exited with code {return_code}")
-            time.sleep(0.1)
-
-        listener.terminate()
-        try:
-            listener.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            listener.kill()
-            listener.wait()
-        raise RuntimeError("message listener did not become ready")
+            stage_app(str(resolved_folder), str(resolved_launch))
+        except (AppLaunchError, LaunchRequestError) as error:
+            self._log(f"Simulator refused app launch: {error}")
+            return
+        self.exit_pyui()
 
     def run_game(self, rom_info):  # type: ignore[override]
-        core = self._find_core(rom_info.game_system.system_name)
-        if core is None:
-            self._show_message(
-                f"No installed simulator core for {rom_info.game_system.system_name}"
-            )
-            return None
-        command = [
-            "/usr/bin/retroarch",
-            "--fullscreen",
-            "-L",
-            core,
-            rom_info.rom_file_path,
-        ]
-        self._log("Simulator launching: " + " ".join(command))
-        subprocess.run(
-            [
-                "xdotool",
-                "search",
-                "--all",
-                "--pid",
-                str(os.getpid()),
-                "--class",
-                "^python",
-                "windowminimize",
-            ],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        game_process = subprocess.Popen(command)
         try:
-            subprocess.run(
-                [
-                    "xdotool",
-                    "search",
-                    "--all",
-                    "--sync",
-                    "--pid",
-                    str(game_process.pid),
-                    "--class",
-                    "^retroarch$",
-                    "windowactivate",
-                    "--sync",
-                ],
-                check=True,
-                timeout=5,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            stage_game(
+                "/mnt/SDCARD/App/PyUI/simulator-game-launch.sh",
+                rom_info.rom_file_path,
+                rom_info.game_system.system_name,
+                launcher_args=(rom_info.game_system.system_name,),
             )
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            self._log("Simulator could not focus the RetroArch window")
-        return game_process
+        except LaunchRequestError as error:
+            self._show_message(f"Simulator refused game launch: {error}")
+            return
+        self.exit_pyui()
 
     def set_theme(self, theme_path):
         self._log(f"Simulator theme selected: {theme_path}")
@@ -336,13 +193,6 @@ class TG4040Simulator(TrimUIBrickPro):
     def volume_down(self):
         self.system_config.set_volume(max(0, self.system_config.get_volume() - 1))
         self.system_config.save_config()
-
-    def _find_core(self, system_name):
-        for core_name in self.CORE_NAMES.get(system_name, ()):
-            matches = glob(f"/usr/lib/*/libretro/{core_name}_libretro.so")
-            if matches:
-                return matches[0]
-        return None
 
     def _show_message(self, message):
         self._log(message)
