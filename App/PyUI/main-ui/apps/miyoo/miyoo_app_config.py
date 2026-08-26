@@ -13,6 +13,8 @@ class MiyooAppConfig(AppConfig):
             data = json.load(f)
         
         self.label = data.get("label")
+        if self.label is None and os.environ.get("PYUI_SIMULATOR") == "1":
+            self.label = data.get("#label")
         self.icontop = data.get("icontop")
         self.icon = data.get("icon")
         self.launch = data.get("launch")

@@ -13,16 +13,18 @@ if [ -d "/mnt/SDCARD/spruce" ]; then
   directory="/mnt/SDCARD/Roms/PORTS/"
 
 
-  INFO=$(cat /proc/cpuinfo 2> /dev/null)
-  case $INFO in
-      *"sun8i"*) export PLATFORM="A30" ;;
-      *"TG5040"*)	export PLATFORM="SmartPro" ;;
-      *"TG3040"*)	export PLATFORM="Brick"	;;
-      *"TG4040"*)	export PLATFORM="BrickPro"	;;
-      *"TG5050"*)	export PLATFORM="SmartProS"	;;
-      *"0xd05"*) export PLATFORM="Flip" ;;
-      *) export PLATFORM="MiyooMini" ;;
-  esac
+  if [ -z "${PLATFORM:-}" ]; then
+    INFO=$(cat /proc/cpuinfo 2> /dev/null)
+    case $INFO in
+        *"sun8i"*) export PLATFORM="A30" ;;
+        *"TG5040"*) export PLATFORM="SmartPro" ;;
+        *"TG3040"*) export PLATFORM="Brick" ;;
+        *"TG4040"*) export PLATFORM="BrickPro" ;;
+        *"TG5050"*) export PLATFORM="SmartProS" ;;
+        *"0xd05"*) export PLATFORM="Flip" ;;
+        *) export PLATFORM="MiyooMini" ;;
+    esac
+  fi
 
   #ENV Variables
   case "$PLATFORM" in

@@ -40,7 +40,8 @@ get_rand_file() {
     sys_name=$(basename "$folder")
     extensions="$(jq -r '.extlist' "/mnt/SDCARD/Emu/$sys_name/config.json" | awk '{gsub(/\|/, " "); print $0}')"
     OIFS="$IFS"
-    IFS=$'\n'
+    IFS='
+'
     ALL_FILES=$(ls -d -1 "$folder"* | grep -E "\.($(echo "$extensions" | sed -e "s/ /\|/g"))$" | grep -Fxvf "$PREV5_FILE")
     SIZE=$(echo "$ALL_FILES" | wc -l)
     if [ $SIZE -gt 0 ]; then

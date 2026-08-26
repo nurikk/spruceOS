@@ -164,6 +164,18 @@ post_pyui_exit(){
     log_message "Missing post_pyui_exit function"
 }
 
+device_clear_display_before_launch() {
+    touch /tmp/fbdisplay_exit
+    cat /dev/zero > /dev/fb0 2>/dev/null
+}
+
+device_restart_background_services() {
+    /mnt/SDCARD/spruce/scripts/applySetting/idlemon_mm.sh &
+    if [ "$(jq -r '.wifi // 0' "$SYSTEM_JSON")" -eq 1 ]; then
+        /mnt/SDCARD/spruce/scripts/networkservices.sh &
+    fi
+}
+
 launch_startup_watchdogs(){
     log_message "No device-specific launch_startup_watchdogs function. Launching non-lid common watchdogs."
     launch_common_startup_watchdogs_v2

@@ -5,7 +5,7 @@
 [ "$#" -eq 1 ] || exit 1
 theme_name="$1"
 case "$theme_name" in
-    *"/"*|*".."*|"") exit 1 ;;
+*"/"* | *".."* | "") exit 1 ;;
 esac
 
 # Normalize for release asset filename (spaces->underscores, remove apostrophes/exclamation marks)
@@ -27,14 +27,14 @@ TARGET_SIZE_KILO=$((TARGET_SIZE_BYTES / 1024))
 TARGET_SIZE_MEGA=$((TARGET_SIZE_KILO / 1024))
 REQUIRED_SPACE=$((TARGET_SIZE_MEGA * 3))
 if [ "$REQUIRED_SPACE" -lt 3 ]; then
-    REQUIRED_SPACE=3
+	REQUIRED_SPACE=3
 fi
 AVAILABLE_SPACE="$(df -m "/mnt/SDCARD" | awk 'NR==2{print $4}')"
 
 log_message "Theme Garden: $AVAILABLE_SPACE MiB available; $REQUIRED_SPACE MiB required to install $theme_name"
 if [ "$AVAILABLE_SPACE" -lt "$REQUIRED_SPACE" ]; then
 	log_and_display_message "You need at least $REQUIRED_SPACE MiB free to install $theme_name. Please free up some space and try again later."
-    sleep 4
+	sleep 4
 	exit 1
 else
 	log_message "Theme Garden: Available space is sufficient. Proceeding to download $theme_name"
@@ -43,8 +43,8 @@ fi
 # initialize temporary theme directory
 umask 077
 if [ -L "$TMP_DIR" ] || [ -L "$ARCHIVE_DIR" ] || [ -L "$ARCHIVE_DIR/preMenu" ] || ! mkdir -p "$TMP_DIR" "$ARCHIVE_DIR/preMenu" || ! cd "$TMP_DIR"; then
-    log_and_display_message "Unable to prepare theme download directory."
-    exit 1
+	log_and_display_message "Unable to prepare theme download directory."
+	exit 1
 fi
 rm -rf -- ./*
 

@@ -11,67 +11,125 @@ safe_link() {
 	ln -sfn "$target" "$link"
 }
 
+seed_spruce() {
+	spruce_dir=/mnt/SDCARD/spruce
+
+	if [ -L "$spruce_dir" ]; then
+		[ "$(readlink "$spruce_dir")" = /firmware/spruce ] || {
+			echo "Refusing unexpected spruce symlink $spruce_dir" >&2
+			exit 1
+		}
+		rm "$spruce_dir"
+	elif [ -e "$spruce_dir" ] && [ ! -d "$spruce_dir" ]; then
+		echo "Refusing unexpected spruce path $spruce_dir" >&2
+		exit 1
+	fi
+	mkdir -p "$spruce_dir"
+
+	for source in /firmware/spruce/* /firmware/spruce/.[!.]* /firmware/spruce/..?*; do
+		[ -e "$source" ] || [ -L "$source" ] || continue
+		name=${source##*/}
+		case "$name" in
+		archives | flags | tmp | FIRMWARE_UPDATE)
+			target="$spruce_dir/$name"
+			if [ -L "$target" ] || { [ -e "$target" ] && [ ! -d "$target" ]; }; then
+				echo "Refusing unexpected mutable spruce path $target" >&2
+				exit 1
+			fi
+			mkdir -p "$target"
+			cp -au "$source"/. "$target/"
+			;;
+		*)
+			safe_link "$source" "$spruce_dir/$name"
+			;;
+		esac
+	done
+}
+
+
 seed_apps() {
 	apps_dir=/mnt/SDCARD/App
-	simulator_apps_dir=/tmp/simulator-apps
+	marker="$apps_dir/.simulator-writable-tree"
 
 	if [ -L "$apps_dir" ]; then
-		if [ "$(readlink "$apps_dir")" != /firmware/App ]; then
-			echo "Refusing to replace unexpected symlink $apps_dir" >&2
+		[ "$(readlink "$apps_dir")" = /firmware/App ] || {
+			echo "Refusing unexpected app symlink $apps_dir" >&2
 			exit 1
-		fi
+		}
 		rm "$apps_dir"
 	elif [ -e "$apps_dir" ] && [ ! -d "$apps_dir" ]; then
-		echo "Refusing to replace non-directory $apps_dir" >&2
+		echo "Refusing unexpected app path $apps_dir" >&2
 		exit 1
 	fi
-
-	rm -rf "$simulator_apps_dir"
-	mkdir -p "$apps_dir" "$simulator_apps_dir"
-
-	for app_name in GameNursery FileManagement; do
-		cp -a "/firmware/App/$app_name" "$simulator_apps_dir/$app_name"
-		find "$simulator_apps_dir/$app_name" -type f -name '*.sh' | while IFS= read -r script; do
-			if grep -q '^\. /mnt/SDCARD/spruce/scripts/helperFunctions\.sh$' "$script"; then
-				if [ "$app_name" = GameNursery ]; then
-					sed -i '/^\. \/mnt\/SDCARD\/spruce\/scripts\/helperFunctions\.sh$/a export PLATFORM="BrickPro"\nexport FLAGS_DIR="/mnt/SDCARD/Saves/simulator-flags"\nget_python_path() { echo /usr/bin/python3; }' "$script"
-				else
-					sed -i '/^\. \/mnt\/SDCARD\/spruce\/scripts\/helperFunctions\.sh$/a export PLATFORM="BrickPro"' "$script"
-				fi
-			fi
-			chmod u+x "$script"
-		done
-		find "$simulator_apps_dir/$app_name" -type f -name 'vtree.*' -exec chmod u+x {} +
-		safe_link "$simulator_apps_dir/$app_name" "$apps_dir/$app_name"
-	done
-
-	pyui_dir="$apps_dir/PyUI"
-	if [ -L "$pyui_dir" ]; then
-		if [ "$(readlink "$pyui_dir")" != /firmware/App/PyUI ]; then
-			echo "Refusing to replace unexpected symlink $pyui_dir" >&2
+	if [ -L "$marker" ]; then
+		echo "Refusing unexpected app marker $marker" >&2
+		exit 1
+	fi
+	if [ ! -f "$marker" ]; then
+		legacy=/mnt/SDCARD/App.simulator-migration
+		if [ -L "$legacy" ] || [ -e "$legacy" ]; then
+			echo "Refusing existing app migration path $legacy" >&2
 			exit 1
 		fi
-		rm "$pyui_dir"
-	elif [ -e "$pyui_dir" ] && [ ! -d "$pyui_dir" ]; then
-		echo "Refusing to replace non-directory $pyui_dir" >&2
+		if [ -d "$apps_dir" ]; then
+			mv "$apps_dir" "$legacy"
+		fi
+		mkdir -p "$apps_dir"
+		cp -a /firmware/App/. "$apps_dir/"
+		if [ -d "$legacy" ]; then
+			cp -an "$legacy"/. "$apps_dir/"
+			rm -rf "$legacy"
+		fi
+		touch "$marker"
+	else
+		cp -au /firmware/App/. "$apps_dir/"
+	fi
+
+	find "$apps_dir" -type f -name '*.sh' -exec chmod u+x {} +
+	find "$apps_dir" -type f -name 'vtree.*' -exec chmod u+x {} +
+	chown -R simulator:simulator "$apps_dir"
+}
+
+seed_portmaster() {
+	persistent_dir=/mnt/SDCARD/Persistent
+	portmaster_dir="$persistent_dir/portmaster"
+	archive=/firmware/App/PortMaster/portmaster.7z
+	seed_dir=/tmp/simulator-portmaster-seed
+
+	if [ -L "$persistent_dir" ] || { [ -e "$persistent_dir" ] && [ ! -d "$persistent_dir" ]; }; then
+		echo "Refusing unexpected PortMaster parent $persistent_dir" >&2
 		exit 1
 	fi
-	mkdir -p "$pyui_dir"
-	for source in /firmware/App/PyUI/* /firmware/App/PyUI/.[!.]* /firmware/App/PyUI/..?*; do
-		[ -e "$source" ] || [ -L "$source" ] || continue
-		safe_link "$source" "$pyui_dir/${source##*/}"
-	done
+	if [ -L "$portmaster_dir" ] || { [ -e "$portmaster_dir" ] && [ ! -d "$portmaster_dir" ]; }; then
+		echo "Refusing unexpected PortMaster path $portmaster_dir" >&2
+		exit 1
+	fi
 
-	for source in /firmware/App/* /firmware/App/.[!.]* /firmware/App/..?*; do
-		[ -e "$source" ] || [ -L "$source" ] || continue
-		app_name=${source##*/}
-		case "$app_name" in
-		GameNursery | FileManagement | PyUI) continue ;;
-		esac
-		safe_link "$source" "$apps_dir/$app_name"
-	done
+	pugwash="$portmaster_dir/PortMaster/pugwash"
+	python="$portmaster_dir/bin/python3"
+	if [ ! -f "$pugwash" ] || [ ! -f "$python" ]; then
+		rm -rf "$portmaster_dir" "$seed_dir"
+		mkdir -p "$persistent_dir" "$seed_dir"
+		7zr x -y "$archive" -o"$seed_dir" >/dev/null
+		if [ -L "$seed_dir/portmaster" ] || [ -L "$seed_dir/portmaster/PortMaster" ] || [ -L "$seed_dir/portmaster/bin" ] ||
+			[ -L "$seed_dir/portmaster/PortMaster/pugwash" ] || [ -L "$seed_dir/portmaster/bin/python3" ] ||
+			[ ! -f "$seed_dir/portmaster/PortMaster/pugwash" ] || [ ! -f "$seed_dir/portmaster/bin/python3" ]; then
+			echo "Refusing invalid PortMaster archive layout" >&2
+			exit 1
+		fi
+		mv "$seed_dir/portmaster" "$portmaster_dir"
+		rm -rf "$seed_dir"
+	fi
 
-	chown -R simulator:simulator "$simulator_apps_dir"
+	if [ -L "$pugwash" ] || [ -L "$python" ] || [ ! -f "$pugwash" ] || [ ! -f "$python" ]; then
+		echo "Refusing invalid PortMaster runtime" >&2
+		exit 1
+	fi
+	chmod u+x "$python" "$portmaster_dir/bin/python3.10" "$pugwash"
+	mkdir -p \
+		/mnt/SDCARD/Saves/flip/home/.local/share/PortMaster \
+		/mnt/SDCARD/Saves/simulator-data/PortMaster/home \
+		/mnt/SDCARD/Saves/simulator-data/PortMaster/ports
 }
 
 seed_themes() {
@@ -142,21 +200,59 @@ seed_emulators() {
 	done
 }
 
+seed_roms() {
+	roms_dir=/mnt/SDCARD/Roms
+
+	if [ -L "$roms_dir" ]; then
+		[ "$(readlink "$roms_dir")" = /roms ] || {
+			echo "Refusing unexpected ROM symlink $roms_dir" >&2
+			exit 1
+		}
+		rm "$roms_dir"
+	elif [ -e "$roms_dir" ] && [ ! -d "$roms_dir" ]; then
+		echo "Refusing unexpected ROM path $roms_dir" >&2
+		exit 1
+	fi
+	mkdir -p "$roms_dir"
+
+	for source in /roms/* /roms/.[!.]* /roms/..?*; do
+		[ -e "$source" ] || [ -L "$source" ] || continue
+		name=${source##*/}
+		if [ "$name" = PORTS ]; then
+			ports_dir="$roms_dir/PORTS"
+			if [ -L "$ports_dir" ] || { [ -e "$ports_dir" ] && [ ! -d "$ports_dir" ]; }; then
+				echo "Refusing unexpected ports path $ports_dir" >&2
+				exit 1
+			fi
+			mkdir -p "$ports_dir"
+			cp -au "$source"/. "$ports_dir/"
+		else
+			safe_link "$source" "$roms_dir/$name"
+		fi
+	done
+}
+
+
 mkdir -p /tmp/.X11-unix /mnt/SDCARD/Saves/spruce /mnt/SDCARD/Saves/simulator-config /mnt/SDCARD/Saves/simulator-data /mnt/SDCARD/Saves/simulator-flags /mnt/SDCARD/Collections /mnt/SDCARD/pyui/logs
 chmod 1777 /tmp/.X11-unix
-for name in BIOS spruce trimui RetroArch RetroArch32; do
+for name in BIOS trimui RetroArch RetroArch32; do
 	safe_link "/firmware/$name" "/mnt/SDCARD/$name"
 done
+seed_spruce
 seed_apps
+seed_portmaster
 seed_themes
 seed_emulators
-safe_link /roms /mnt/SDCARD/Roms
+seed_roms
 
 if [ ! -f /mnt/SDCARD/Saves/spruce/spruce-config.json ]; then
 	cp /firmware/Saves/spruce/spruce-config.json /mnt/SDCARD/Saves/spruce/spruce-config.json
 fi
 if [ ! -f /mnt/SDCARD/Saves/py-ui-config.json ]; then
 	cp /firmware/App/PyUI/py-ui-config.json /mnt/SDCARD/Saves/py-ui-config.json
+fi
+if [ ! -f /mnt/SDCARD/Saves/tg4040-simulator-system.json ]; then
+	cp /firmware/App/PyUI/main-ui/devices/trimui/brick-system.json /mnt/SDCARD/Saves/tg4040-simulator-system.json
 fi
 
 find /mnt/SDCARD -xdev -exec chown -h simulator:simulator {} +

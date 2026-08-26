@@ -28,6 +28,8 @@ ALLOWED_ENV = {"LD_PRELOAD", "HOME", "OPEN_SCUMMVM_MENU", "RUN_SCUMMVM_SCAN", "O
 LAUNCH_ROOTS = (Path("/mnt/SDCARD/App"), Path("/mnt/SDCARD/Emu"), Path("/mnt/SDCARD/spruce"))
 CWD_ROOTS = LAUNCH_ROOTS + (Path("/mnt/SDCARD/Roms"), Path("/mnt/SDCARD/Saves"), Path("/mnt/SDCARD/BIOS"))
 ROM_ROOTS = (Path("/mnt/SDCARD/Roms"), Path("/media/sdcard0/Roms"), Path("/media/sdcard1/Roms"))
+if os.environ.get("PYUI_SIMULATOR") == "1":
+    ROM_ROOTS += (Path("/roms"),)
 PRELOAD_ROOTS = (Path("/customer"), Path("/usr/lib"), Path("/lib"), Path("/mnt/SDCARD/miyoo"), Path("/mnt/SDCARD/spruce"))
 DANGEROUS_ENV = {"BASH_ENV", "ENV", "PYTHONHOME", "PYTHONPATH", "LD_AUDIT", "LD_DEBUG", "GCONV_PATH", "LD_PRELOAD"}
 
@@ -380,13 +382,38 @@ def stage_app(folder: str, launch: str, source: str = "pyui", env: dict[str, str
     return request
 
 
-def stage_game(launcher: str, rom_path: str, system: str, env: dict[str, str] | None = None, source: str = "pyui", label: str | None = None, resume_once: bool | None = None) -> LaunchRequest:
+def stage_game(
+    launcher: str,
+    rom_path: str,
+    system: str,
+    env: dict[str, str] | None = None,
+    source: str = "pyui",
+    label: str | None = None,
+    resume_once: bool | None = None,
+    launcher_args: tuple[str, ...] = (),
+) -> LaunchRequest:
     launcher = _require_string(launcher, "launcher")
     rom_path = _require_string(rom_path, "rom path")
     system = _require_string(system, "system")
     _resolved(launcher, LAUNCH_ROOTS, "launcher", True)
     rom_path = str(_resolved(rom_path, ROM_ROOTS, "rom path", True))
-    request = _request("game", source, str(Path(launcher).parent), [launcher, rom_path], env, Target("game", label or _label_from_path(rom_path), system=system, content_path=rom_path), True, system == "NDS" if resume_once is None else resume_once)
+    argv = [launcher, rom_path]
+    argv.extend(_require_string(argument, "launcher argument") for argument in launcher_args)
+    request = _request(
+        "game",
+        source,
+        str(Path(launcher).parent),
+        argv,
+        env,
+        Target(
+            "game",
+            label or _label_from_path(rom_path),
+            system=system,
+            content_path=rom_path,
+        ),
+        True,
+        system == "NDS" if resume_once is None else resume_once,
+    )
     write_request(request)
     return request
 

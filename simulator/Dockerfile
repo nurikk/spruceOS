@@ -36,9 +36,10 @@ RUN mkdir -p /opt/simulator-themes /tmp/simulator-theme-archives /tmp/simulator-
 RUN useradd --create-home --shell /bin/bash simulator && mkdir -p /mnt/SDCARD /roms
 
 COPY simulator/entrypoint.sh /usr/local/bin/entrypoint.sh
-COPY simulator/start-pyui.sh /usr/local/bin/start-pyui.sh
+COPY simulator/healthcheck.sh /usr/local/bin/healthcheck.sh
+COPY simulator/start-principal.sh /usr/local/bin/start-principal.sh
 COPY simulator/supervisord.conf /etc/supervisor/conf.d/simulator.conf
-RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/start-pyui.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/healthcheck.sh /usr/local/bin/start-principal.sh
 
 EXPOSE 5900 6080
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
