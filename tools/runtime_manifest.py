@@ -104,6 +104,7 @@ def verify(root, manifest_path):
 def config(lock_path):
     lock = load_json(lock_path)
     payload = lock["payload"]
+    print("uv-version\t" + lock["uv_version"])
     print("payload-url\t" + payload["url"])
     print("payload-sha256\t" + payload["sha256"])
     print("manifest-url\t" + payload["manifest_url"])

@@ -54,11 +54,24 @@ trim_python() {
 		"$trim_target/bin"/pydoc* "$trim_target/bin"/python*-config
 }
 
+normalize_python_modes() {
+	normalize_target=$1
+	find "$normalize_target" -type d -exec chmod 755 {} +
+	find "$normalize_target" -type f -exec chmod 644 {} +
+	find "$normalize_target/bin" -type f -exec chmod 755 {} +
+	find "$normalize_target/lib" -type f \( -name '*.so' -o -name '*.so.*' \) -exec chmod 755 {} +
+}
+
 payload_url=$(config payload-url)
 payload_sha256=$(config payload-sha256)
 manifest_url=$(config manifest-url)
 manifest_sha256=$(config manifest-sha256)
 python_version=$(config python-version)
+uv_version=$(config uv-version)
+[ "$(uv --version | awk '{print $2}')" = "$uv_version" ] || {
+	echo "uv $uv_version is required" >&2
+	exit 1
+}
 payload=$cache_dir/spruce-runtime-v3.tar.zst
 manifest=$cache_dir/spruce-runtime-v3.files.json
 
@@ -90,6 +103,7 @@ python3 "$helper" config "$lock" | while IFS="$(printf '\t')" read -r record tar
 		--python-version "$python_version" --python-platform "$platform" \
 		--target "$runtime_python/$target/lib/python3.10/site-packages" "$requirements"
 	trim_python "$runtime_python/$target"
+	normalize_python_modes "$runtime_python/$target"
 	python3 "$helper" verify-tree "$runtime_python/$target" "$tree_sha256"
 done
 

@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "uv_version": "0.12.6",
   "payload": {
     "url": "https://github.com/nurikk/spruceOS/releases/download/runtime-v3/spruce-runtime-v3.tar.zst",
     "sha256": "43412fae64f4ed0f56daa935d35817317804a96c3c2cadba25bcf17e57355171",
@@ -13,13 +14,13 @@
         "request": "cpython-3.10.21-linux-aarch64-gnu",
         "platform": "aarch64-manylinux_2_17",
         "package_group": "aarch64",
-        "tree_sha256": "35af89c77f156507297f480d7a1d45740b36977fa2500e3dd77f192764c54748"
+        "tree_sha256": "2febf8fe60dd40859e9e935d931e37159d2b02446989ece470179b6a8999ac8c"
       },
       "armhf": {
         "request": "cpython-3.10.21-linux-armv7-gnueabihf",
         "platform": "linux",
         "package_group": "armhf",
-        "tree_sha256": "ba08c149ecd11f4c9a242900511e088d1a8c6ca4d32b2a60e0b531e9b27f7e52"
+        "tree_sha256": "ac6c3b6ba2d622272a289104b24a915f055e765a455c22be956410563d67e3ea"
       }
     }
   }

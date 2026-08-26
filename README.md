@@ -28,7 +28,7 @@
 
 ## Development
 
-A source checkout is about 250MB. Run `./tools/hydrate-runtime.sh` before simulator or full firmware work; quality-only work does not need runtime payloads.
+A source checkout is about 250MB. Install uv 0.12.6 and run `./tools/hydrate-runtime.sh` before simulator or full firmware work; quality-only work does not need runtime payloads.
 
 ## Download the latest version
 
