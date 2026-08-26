@@ -6,11 +6,16 @@
 #  we can try to make the file import chain cleaner)
 
 get_python_path() {
-    echo "$DEVICE_PYTHON3_PATH"
+    [ -n "$DEVICE_PYTHON3_PATH" ] || {
+        printf 'DEVICE_PYTHON3_PATH is unset\n' >&2
+        return 1
+    }
+    printf '%s\n' "$DEVICE_PYTHON3_PATH"
 }
 
 get_mainui_path() {
-    echo "${DEVICE_PYTHON3_PATH%/*}/MainUI"
+    PYTHON_PATH=$(get_python_path) || return 1
+    printf '%s/MainUI\n' "${PYTHON_PATH%/*}"
 }
 
 get_platform_path() {
