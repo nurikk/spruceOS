@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
       - name: Capture source commit
@@ -63,10 +63,16 @@ jobs:
           version=${TAG#v}
           printf 'tag=%s\nversion=%s\n' "$TAG" "$version" >> "$GITHUB_OUTPUT"
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.12.6"
+          enable-cache: true
+
       - name: Install release tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends p7zip-full
+          sudo apt-get install -y --no-install-recommends p7zip-full zstd
 
       - name: Build and verify firmware archive
         id: build

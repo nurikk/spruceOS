@@ -7,6 +7,7 @@ This runs the real spruce `principal.sh` lifecycle and PyUI against the firmware
 ```sh
 git clone --branch simulator/tg4040 https://github.com/nurikk/spruceOS.git
 cd spruceOS
+./tools/hydrate-runtime.sh
 docker compose -f simulator/compose.yaml up --build
 open 'http://localhost:6080/vnc.html?autoconnect=1&resize=scale'
 ```
