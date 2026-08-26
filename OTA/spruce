@@ -1,0 +1,5 @@
+RELEASE_VERSION=4.3.6-nurikk.8
+RELEASE_CHECKSUM=d93586eb688f1fd44a3dba6a27e04d97
+RELEASE_SIZE_IN_MB=1555
+RELEASE_LINK=https://github.com/nurikk/spruceOS/releases/download/v4.3.6-nurikk.8/spruceV4.3.6.7z
+RELEASE_INFO=https://github.com/nurikk/spruceOS/releases/tag/v4.3.6-nurikk.8

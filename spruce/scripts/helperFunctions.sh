@@ -433,15 +433,40 @@ get_version() {
         return 1
     fi
 
-    # Updated regex to handle both beta and nightly versions
-    # e.g., 3.3.2-Beta or 3.3.1-20250123
-    if echo "$version" | grep -qE '^[0-9]+\.[0-9]+(\.[0-9]+)*(-([A-Za-z]+|[0-9]{8}))?$'; then
+    # Accept stable, fork, beta, and nightly release versions.
+    # e.g., 4.3.6, 4.3.6-nurikk.9, 4.3.6-Beta.20260826153045,
+    # 4.3.6-Nightly.20260826153045, and legacy 4.3.6-20260826.
+    if echo "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-(nurikk\.[0-9]+|Beta(\.[0-9]{14})?|Nightly\.[0-9]{14}|[0-9]{8}))?$'; then
         echo "$version"
         return 0
     else
         echo "0"
         return 1
     fi
+}
+
+version_is_newer() {
+    target_version="$1"
+    current_version="$2"
+    target_base=${target_version%%-*}
+    current_base=${current_version%%-*}
+
+    comparison=$(awk -v target="$target_base" -v current="$current_base" 'BEGIN {
+        split(target, a, "."); split(current, b, ".")
+        for (i = 1; i <= 3; i++) {
+            if (a[i] > b[i]) { print 1; exit }
+            if (a[i] < b[i]) { print -1; exit }
+        }
+        print 0
+    }')
+    [ "$comparison" -gt 0 ] && return 0
+    [ "$comparison" -lt 0 ] && return 1
+
+    target_revision=$(printf '%s\n' "$target_version" | sed -n 's/.*-nurikk\.\([0-9][0-9]*\)$/\1/p')
+    current_revision=$(printf '%s\n' "$current_version" | sed -n 's/.*-nurikk\.\([0-9][0-9]*\)$/\1/p')
+    [ -n "$target_revision" ] || return 1
+    [ -n "$current_revision" ] || return 0
+    [ "$target_revision" -gt "$current_revision" ]
 }
 
 get_version_complex() {

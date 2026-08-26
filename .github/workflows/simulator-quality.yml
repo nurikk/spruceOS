@@ -1,0 +1,126 @@
+name: Simulator quality
+
+on:
+  pull_request:
+    paths:
+      - "App/-OTA/**"
+      - "App/PortMaster/**"
+      - "App/PyUI/**"
+      - "App/RandomGame/**"
+      - "App/ThemeGarden/**"
+      - "OTA/**"
+      - "simulator/**"
+      - "spruce/scripts/**"
+      - ".github/scripts/**"
+      - ".github/workflows/**"
+  push:
+    branches:
+      - main
+    paths:
+      - "App/-OTA/**"
+      - "App/PortMaster/**"
+      - "App/PyUI/**"
+      - "App/RandomGame/**"
+      - "App/ThemeGarden/**"
+      - "OTA/**"
+      - "simulator/**"
+      - "spruce/scripts/**"
+      - ".github/scripts/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends p7zip-full shellcheck
+
+      - name: Unit tests
+        run: python3 -m unittest discover simulator/tests
+
+      - name: Python compilation
+        run: |
+          python3 -m py_compile \
+            App/PyUI/main-ui/devices/simulator/app_launch.py \
+            App/PyUI/main-ui/devices/simulator/tg4040_simulator.py \
+            App/PyUI/main-ui/utils/launch_request.py \
+            App/-Updater/updater.py \
+            simulator/tests/test_app_launch.py \
+            simulator/tests/test_fork_automation.py \
+            simulator/tests/test_updater.py
+
+      - name: POSIX shell syntax
+        run: |
+          sh -n \
+            App/-OTA/downloader.sh \
+            App/PortMaster/launch.sh \
+            App/PyUI/launch.sh \
+            App/PyUI/simulator-game-launch.sh \
+            App/ThemeGarden/download_theme.sh \
+            simulator/entrypoint.sh \
+            simulator/healthcheck.sh \
+            simulator/start-principal.sh \
+            spruce/scripts/helperFunctions.sh \
+            spruce/scripts/principal.sh \
+            spruce/scripts/runtimeHelper.sh \
+            spruce/scripts/platform/Simulator.cfg \
+            spruce/scripts/platform/device_functions/Simulator.sh
+
+      - name: ShellCheck
+        run: |
+          shellcheck --severity=error -e SC1091,SC2016,SC2086,SC2164,SC3020 \
+            .github/scripts/build-firmware-archive.sh \
+            App/-OTA/downloader.sh \
+            App/PortMaster/launch.sh \
+            App/PyUI/launch.sh \
+            App/PyUI/simulator-game-launch.sh \
+            App/ThemeGarden/download_theme.sh \
+            simulator/entrypoint.sh \
+            simulator/healthcheck.sh \
+            simulator/start-principal.sh \
+            spruce/scripts/helperFunctions.sh \
+            spruce/scripts/principal.sh \
+            spruce/scripts/runtimeHelper.sh \
+            spruce/scripts/platform/Simulator.cfg \
+            spruce/scripts/platform/device_functions/Simulator.sh
+
+      - name: Validate Compose configuration
+        run: docker compose -f simulator/compose.yaml config --quiet
+
+      - name: Build and start simulator
+        run: docker compose -f simulator/compose.yaml up --build --detach --force-recreate
+
+      - name: Require healthy simulator
+        run: |
+          for _ in $(seq 1 120); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' spruce-tg4040-simulator 2>/dev/null || true)
+            [ "$status" = healthy ] && exit 0
+            [ "$status" = unhealthy ] && exit 1
+            sleep 2
+          done
+          echo "Simulator did not become healthy" >&2
+          exit 1
+
+      - name: Simulator logs on failure
+        if: failure()
+        run: docker compose -f simulator/compose.yaml logs --no-color --tail=300
+
+      - name: Tear down simulator
+        if: always()
+        run: docker compose -f simulator/compose.yaml down --volumes --remove-orphans
