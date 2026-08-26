@@ -1,12 +1,6 @@
 {
   "schema": 1,
   "uv_version": "0.12.6",
-  "payload": {
-    "url": "https://github.com/nurikk/spruceOS/releases/download/runtime-v3/spruce-runtime-v3.tar.zst",
-    "sha256": "43412fae64f4ed0f56daa935d35817317804a96c3c2cadba25bcf17e57355171",
-    "manifest_url": "https://github.com/nurikk/spruceOS/releases/download/runtime-v3/spruce-runtime-v3.files.json",
-    "manifest_sha256": "f612fac615fa2de2b2797a9cac12c1d45f206cf35db7e7b042113e2f467bfc1c"
-  },
   "python": {
     "version": "3.10.21",
     "targets": {

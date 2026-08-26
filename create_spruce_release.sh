@@ -2,7 +2,7 @@
 set -e
 
 cd "$(dirname "$0")" || exit 1
-./tools/hydrate-runtime.sh
+./tools/hydrate-python.sh
 
 ARCHIVE_NAME="spruce"
 VERSION_FILE="spruce/spruce"
