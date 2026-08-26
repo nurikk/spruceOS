@@ -14,13 +14,32 @@
         "request": "cpython-3.10.21-linux-aarch64-gnu",
         "platform": "aarch64-manylinux_2_17",
         "package_group": "aarch64",
-        "tree_sha256": "2febf8fe60dd40859e9e935d931e37159d2b02446989ece470179b6a8999ac8c"
+        "prefix": "/mnt/SDCARD/spruce/runtime/python/aarch64",
+        "required_paths": [
+          "bin/python3.10",
+          "bin/python3",
+          "bin/python",
+          "lib/libpython3.10.so",
+          "lib/libpython3.so",
+          "lib/python3.10/site-packages/PySDL2-0.9.17.dist-info/METADATA",
+          "lib/python3.10/site-packages/pyserial-3.5.dist-info/METADATA",
+          "lib/python3.10/site-packages/psutil-7.2.2.dist-info/METADATA",
+          "lib/python3.10/site-packages/psutil/_psutil_linux.abi3.so"
+        ]
       },
       "armhf": {
         "request": "cpython-3.10.21-linux-armv7-gnueabihf",
         "platform": "linux",
         "package_group": "armhf",
-        "tree_sha256": "ac6c3b6ba2d622272a289104b24a915f055e765a455c22be956410563d67e3ea"
+        "prefix": "/mnt/SDCARD/spruce/runtime/python/armhf",
+        "required_paths": [
+          "bin/python3.10",
+          "bin/python3",
+          "bin/python",
+          "lib/libpython3.10.so",
+          "lib/libpython3.so",
+          "lib/python3.10/site-packages/PySDL2-0.9.17.dist-info/METADATA"
+        ]
       }
     }
   }

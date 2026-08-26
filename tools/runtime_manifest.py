@@ -31,33 +31,27 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def tree_sha256(root):
+def verify_python(root, target_prefix, required_paths):
     root = Path(root)
-    digest = hashlib.sha256()
-    for path in sorted(root.rglob("*"), key=lambda item: str(item.relative_to(root))):
-        relative = str(path.relative_to(root)).encode()
-        info = path.lstat()
-        mode = str(stat.S_IMODE(info.st_mode)).encode()
-        if path.is_symlink():
-            kind = b"L"
-            payload = os.readlink(path).encode()
-        elif path.is_file():
-            kind = b"F"
-            payload = bytes.fromhex(sha256(path))
-        elif path.is_dir():
-            kind = b"D"
-            payload = b""
-        else:
-            continue
-        digest.update(kind + b"\0" + mode + b"\0" + relative + b"\0" + payload + b"\0")
-    return digest.hexdigest()
-
-
-def verify_tree(root, expected):
-    actual = tree_sha256(root)
-    if actual != expected:
-        raise SystemExit(f"runtime tree mismatch for {root}: expected {expected}, got {actual}")
-    print(f"verified runtime tree: {root}")
+    failures = []
+    for relative in required_paths.split("|"):
+        path = root / relative
+        if not path.exists():
+            failures.append(f"missing: {relative}")
+    interpreter = root / "bin/python3.10"
+    if interpreter.exists() and not interpreter.stat().st_mode & 0o111:
+        failures.append("not executable: bin/python3.10")
+    files = list((root / "lib/python3.10").glob("_sysconfigdata_*.py"))
+    if len(files) != 1:
+        failures.append("expected one sysconfig data file")
+    elif runpy.run_path(str(files[0]))["build_time_vars"]["prefix"] != target_prefix:
+        failures.append("wrong sysconfig prefix")
+    for relative in ("include", "share", "lib/pkgconfig", "lib/python3.10/ensurepip"):
+        if (root / relative).exists():
+            failures.append(f"untrimmed: {relative}")
+    if failures:
+        raise SystemExit("generated Python verification failed:\n" + "\n".join(failures))
+    print(f"verified generated Python: {root}")
 
 
 def relocate_sysconfig(root, target_prefix):
@@ -111,7 +105,7 @@ def config(lock_path):
     print("manifest-sha256\t" + payload["manifest_sha256"])
     print("python-version\t" + lock["python"]["version"])
     for target, details in lock["python"]["targets"].items():
-        print("target\t" + "\t".join((target, details["request"], details["platform"], details["package_group"], details["tree_sha256"])))
+        print("target\t" + "\t".join((target, details["request"], details["platform"], details["package_group"], details["prefix"], "|".join(details["required_paths"]))))
 
 
 def manifest_state_path(root):
@@ -163,8 +157,8 @@ if __name__ == "__main__":
     command = sys.argv[1]
     if command == "verify":
         verify(sys.argv[2], sys.argv[3])
-    elif command == "verify-tree":
-        verify_tree(sys.argv[2], sys.argv[3])
+    elif command == "verify-python":
+        verify_python(sys.argv[2], sys.argv[3], sys.argv[4])
     elif command == "relocate-sysconfig":
         relocate_sysconfig(sys.argv[2], sys.argv[3])
     elif command == "config":

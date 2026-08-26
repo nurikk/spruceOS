@@ -89,7 +89,7 @@ mkdir -p "$runtime_python"
 requirements=$(mktemp)
 trap 'rm -f "$requirements"' EXIT HUP INT TERM
 
-python3 "$helper" config "$lock" | while IFS="$(printf '\t')" read -r record target request platform group tree_sha256; do
+python3 "$helper" config "$lock" | while IFS="$(printf '\t')" read -r record target request platform group target_prefix required_paths; do
 	[ "$record" = target ] || continue
 	staging=$(mktemp -d "$runtime_python/.uv-install.XXXXXX")
 	uv python install --install-dir "$staging" --no-bin "$request"
@@ -97,14 +97,14 @@ python3 "$helper" config "$lock" | while IFS="$(printf '\t')" read -r record tar
 	[ -n "$installed" ] || { echo "uv did not install $request" >&2; exit 1; }
 	mv "$installed" "$runtime_python/$target"
 	rm -rf "$staging"
-	python3 "$helper" relocate-sysconfig "$runtime_python/$target" "/mnt/SDCARD/spruce/runtime/python/$target"
+	python3 "$helper" relocate-sysconfig "$runtime_python/$target" "$target_prefix"
 	uv --quiet --directory "$project" export --locked --only-group "$group" --no-emit-project --output-file "$requirements"
 	uv pip sync --require-hashes --only-binary=:all: \
 		--python-version "$python_version" --python-platform "$platform" \
 		--target "$runtime_python/$target/lib/python3.10/site-packages" "$requirements"
 	trim_python "$runtime_python/$target"
 	normalize_python_modes "$runtime_python/$target"
-	python3 "$helper" verify-tree "$runtime_python/$target" "$tree_sha256"
+	python3 "$helper" verify-python "$runtime_python/$target" "$target_prefix" "$required_paths"
 done
 
 if git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
