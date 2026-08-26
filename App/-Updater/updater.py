@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import socket
+import stat
 import subprocess
 import sys
 import time
@@ -128,18 +129,80 @@ def set_led_trigger(trigger):
         try: Path(f"{LED_PATH}/trigger").write_text(trigger)
         except OSError: pass
 
-def parse_version(v):
-    try: return tuple(int(x) for x in v.split("."))
-    except (ValueError, AttributeError): return (0,)
+VERSION_PATTERN = re.compile(
+    r"^(?P<base>[0-9]+\.[0-9]+\.[0-9]+)"
+    r"(?:-(?P<suffix>nurikk\.[0-9]+|Beta(?:\.[0-9]{14})?|"
+    r"Nightly\.[0-9]{14}|[0-9]{8}))?$"
+)
+ARCHIVE_PATTERN = re.compile(r"^spruceV(?P<version>.+)\.7z$")
+BOOTSTRAP_ARCHIVE = "spruceV4.3.6.9.7z"
+BOOTSTRAP_VERSION = "4.3.6-nurikk.9"
+VersionKey = tuple[int, int, int, int, int]
 
-def find_update_file():
-    matches = glob.glob(f"{SD_ROOT}/spruceV*.7z")
-    if not matches:
+
+def parse_version(version: object) -> VersionKey | None:
+    match = VERSION_PATTERN.fullmatch(version) if isinstance(version, str) else None
+    if not match:
         return None
-    def key(p):
-        m = re.search(r"spruceV([\d.]+)", p)
-        return parse_version(m.group(1)) if m else (0,)
-    return sorted(matches, key=key)[-1]
+    major, minor, patch = (int(part) for part in match.group("base").split("."))
+    suffix = match.group("suffix")
+    if suffix is None:
+        suffix_order, revision = 2, 0
+    elif suffix.startswith("nurikk."):
+        suffix_order, revision = 3, int(suffix.removeprefix("nurikk."))
+    elif suffix == "Beta":
+        suffix_order, revision = 1, 0
+    elif suffix.startswith("Beta."):
+        suffix_order, revision = 1, int(suffix.removeprefix("Beta."))
+    elif suffix.startswith("Nightly."):
+        suffix_order, revision = 0, int(suffix.removeprefix("Nightly."))
+    else:
+        suffix_order, revision = 0, int(suffix)
+    return (major, minor, patch, suffix_order, revision)
+
+
+def parse_archive_version(path: str | Path) -> tuple[str, VersionKey] | None:
+    name = Path(path).name
+    if name == BOOTSTRAP_ARCHIVE:
+        version = BOOTSTRAP_VERSION
+    else:
+        match = ARCHIVE_PATTERN.fullmatch(name)
+        if not match:
+            return None
+        version = match.group("version")
+    key = parse_version(version)
+    return (version, key) if key is not None else None
+
+
+def _valid_update_path(path: str | Path) -> bool:
+    root = Path(SD_ROOT)
+    candidate = Path(path)
+    if not candidate.is_absolute() or candidate.parent != root or parse_archive_version(candidate) is None:
+        return False
+    try:
+        info = candidate.lstat()
+        return stat.S_ISREG(info.st_mode) and candidate.resolve(strict=True).parent == root.resolve(strict=True)
+    except OSError:
+        return False
+
+
+def _archive_sort_key(path: Path) -> VersionKey:
+    parsed = parse_archive_version(path)
+    assert parsed is not None
+    return parsed[1]
+
+
+def find_update_file(requested_path: str | None = None) -> str | None:
+    if requested_path is not None:
+        return requested_path if _valid_update_path(requested_path) else None
+    root = Path(SD_ROOT)
+    try:
+        candidates = [path for path in root.iterdir() if _valid_update_path(path)]
+    except OSError:
+        return None
+    if not candidates:
+        return None
+    return str(max(candidates, key=_archive_sort_key))
 
 
 # --- PyUI lifecycle ---
@@ -230,7 +293,7 @@ def verify_7z_content(archive):
         return False
     allowed_roots = {
         ".system", ".tmp_update", "App", "BIOS", "Emu", "LICENSE", "Licenses",
-        "Persistent", "README.md", "RetroArch", "Roms", "Saves", "Themes", "To-Do.txt",
+        "Licenses.7z", "Persistent", "README.md", "RetroArch", "Roms", "Saves", "Themes", "To-Do.txt",
         "autorun.inf", "docs", "miyoo", "miyoo355", "spruce", "trimui",
     }
     required_roots = {".system", ".tmp_update", "App", "Emu", "RetroArch", "spruce", "trimui"}
@@ -302,7 +365,7 @@ def fail(msg, code=1):
     time.sleep(5)
     sys.exit(code)
 
-def main():
+def main(requested_update_file: str | None = None):
     killall("idlemon", "idlemon_mm.sh", signal="-TERM")
     subprocess.run(["sync"])
     start_pyui()
@@ -324,7 +387,7 @@ def main():
         sys.exit(1)
 
     # Find update file
-    update_file = find_update_file()
+    update_file = find_update_file(requested_update_file)
     if not update_file:
         # Hide updater app when no update file present
         try:
@@ -355,19 +418,18 @@ def main():
         fail("Battery too low for update.\nPlease charge to at least 20% or plug in your device, then try again.")
 
     # Version comparison
-    update_version_str = re.search(r"spruceV([\d.]+)", update_file)
-    update_version = update_version_str.group(1) if update_version_str else ""
+    parsed_update = parse_archive_version(update_file)
+    assert parsed_update is not None
+    update_version, update_ver = parsed_update
     current_version = read_sysfs(VERSION_FILE, "2.3.0")
+    current_ver = parse_version(current_version) or (0, 0, 0, 0, 0)
     log.info(f"Version: {update_version} vs {current_version}")
 
     developer_mode = flag_check("developer_mode")
     tester_mode = flag_check("tester_mode")
     skip_check = (developer_mode or tester_mode or
         get_config_value('.menuOptions."Network Settings".otaSkipVersionCheck.selected', "True") == "True")
-    beta = "-beta" in update_file
-
-    update_ver = parse_version(update_version)
-    current_ver = parse_version(current_version)
+    beta = "-Beta" in update_version
 
     if not skip_check:
         if beta and update_ver < current_ver:
@@ -505,7 +567,9 @@ def kill_network_services():
 
 if __name__ == "__main__":
     try:
-        main()
+        if len(sys.argv) > 2:
+            raise ValueError("Expected at most one update archive path")
+        main(sys.argv[1] if len(sys.argv) == 2 else None)
     except Exception:
         log.exception("Updater crashed")
         ui.image_and_text(BAD_IMG, 35, 25, "Updater error! Check updater.log")

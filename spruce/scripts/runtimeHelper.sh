@@ -44,7 +44,7 @@ check_and_handle_firmware_app() {
 check_for_update() {
 
     SD_CARD="/mnt/SDCARD"
-    OTA_URL="https://spruceui.github.io/OTA/spruce"
+    OTA_URL="https://raw.githubusercontent.com/nurikk/spruceOS/refs/heads/main/OTA/spruce"
     TMP_DIR="$SD_CARD/App/-OTA/tmp"
     CONFIG_FILE="$SD_CARD/App/-OTA/config.json"
 
@@ -141,17 +141,24 @@ check_for_update() {
     current_base_version=$(echo "$CURRENT_VERSION" | cut -d'-' -f1)
     current_suffix=$(echo "$CURRENT_VERSION" | cut -d'-' -f2 -s)
     current_is_beta=$(echo "$current_suffix" | grep -q "Beta" && echo "1" || echo "0")
-    current_date=$(echo "$current_suffix" | grep -qE "^[0-9]{8}$" && echo "$current_suffix" || echo "")
+    current_nightly_revision=$(printf '%s\n' "$current_suffix" | sed -n \
+        -e 's/^Nightly\.\([0-9]\{14\}\)$/\1/p' \
+        -e 's/^\([0-9]\{8\}\)$/\1/p')
 
     target_base_version=$(echo "$TARGET_VERSION" | cut -d'-' -f1)
     target_suffix=$(echo "$TARGET_VERSION" | cut -d'-' -f2 -s)
     target_is_beta=$(echo "$target_suffix" | grep -q "Beta" && echo "1" || echo "0")
-    target_date=$(echo "$target_suffix" | grep -qE "^[0-9]{8}$" && echo "$target_suffix" || echo "")
+    target_nightly_revision=$(printf '%s\n' "$target_suffix" | sed -n \
+        -e 's/^Nightly\.\([0-9]\{14\}\)$/\1/p' \
+        -e 's/^\([0-9]\{8\}\)$/\1/p')
 
     update_available=0
     
-    # Compare base versions first
-    version_higher=$(echo "$target_base_version $current_base_version" | awk '{split($1,a,"."); split($2,b,"."); for (i=1; i<=3; i++) {if (a[i]<b[i]) {print "0"; exit} else if (a[i]>b[i]) {print "1"; exit}} print "0"}')
+    # Compare base and fork revision versions first
+    version_higher=0
+    if version_is_newer "$TARGET_VERSION" "$CURRENT_VERSION"; then
+        version_higher=1
+    fi
     
     if [ "$version_higher" = "1" ]; then
         # Target version is higher, always consider it an update
@@ -159,8 +166,9 @@ check_for_update() {
     elif [ "$version_higher" = "0" ] && [ "$target_base_version" = "$current_base_version" ]; then
         # Same base version, check suffixes
         if flag_check "developer_mode" || flag_check "tester_mode"; then
-            # For testers/developers, nightlies are updates
-            if [ -n "$target_date" ] && [ -n "$current_date" ] && [ "$target_date" -gt "$current_date" ]; then
+            # For testers/developers, a first or newer nightly is an update.
+            if [ -n "$target_nightly_revision" ] && \
+                { [ -z "$current_nightly_revision" ] || [ "$target_nightly_revision" -gt "$current_nightly_revision" ]; }; then
                 update_available=1
             fi
         elif flag_check "beta"; then
@@ -198,12 +206,16 @@ check_for_update() {
             
             # Compare versions (using same logic as above)
             prompted_base_version=$(echo "$prompted_version" | cut -d'-' -f1)
-            prompted_date=$(echo "$prompted_version" | cut -d'-' -f2 -s)
+            prompted_suffix=$(echo "$prompted_version" | cut -d'-' -f2 -s)
+            prompted_nightly_revision=$(printf '%s\n' "$prompted_suffix" | sed -n \
+                -e 's/^Nightly\.\([0-9]\{14\}\)$/\1/p' \
+                -e 's/^\([0-9]\{8\}\)$/\1/p')
             
             newer_than_prompted=0
             if [ "$(echo "$target_base_version $prompted_base_version" | awk '{split($1,a,"."); split($2,b,"."); for (i=1; i<=3; i++) {if (a[i]<b[i]) {print $2; exit} else if (a[i]>b[i]) {print $1; exit}} print $2}')" != "$prompted_base_version" ]; then
                 newer_than_prompted=1
-            elif [ -n "$prompted_date" ] && [ -n "$target_date" ] && [ "$target_date" -gt "$prompted_date" ]; then
+            elif [ -n "$target_nightly_revision" ] && \
+                { [ -z "$prompted_nightly_revision" ] || [ "$target_nightly_revision" -gt "$prompted_nightly_revision" ]; }; then
                 newer_than_prompted=1
             fi
 

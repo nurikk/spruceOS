@@ -1,98 +1,243 @@
-name: Update OTA on Release Publish
+name: Update OTA metadata
 
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Release version to update OTA file for (without v prefix)'
-        required: true
+      tag:
+        description: Release tag; required when setting metadata
+        required: false
         type: string
+      channel:
+        description: OTA channel to update
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - beta
+          - nightly
+      operation:
+        description: Set metadata from a release or clear a non-stable channel
+        required: true
+        default: set
+        type: choice
+        options:
+          - set
+          - clear
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ota-metadata-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   update-ota:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - name: Debug event
-        run: |
-          echo "Event name: ${{ github.event_name }}"
-          echo "Ref: ${{ github.ref }}"
-          echo "Repository: ${{ github.repository }}"
-
-      - name: Checkout main repository
-        uses: actions/checkout@v4
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: spruceUI/spruceOS
-          token: ${{ secrets.PAT_TOKEN }}
+          ref: main
           fetch-depth: 0
+          token: ${{ github.token }}
 
-      - name: Set version
-        run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            echo "VERSION=${{ github.event.inputs.version }}" >> $GITHUB_ENV
-          else
-            # For release events, get the tag from the release
-            VERSION=${{ github.event.release.tag_name }}
-            VERSION=${VERSION#v}  # Remove 'v' prefix if present
-            echo "VERSION=$VERSION" >> $GITHUB_ENV
-          fi
-          echo "Using version: $VERSION"
-
-      - name: Download release asset
+      - name: Resolve and validate request
+        id: request
         env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_OPERATION: ${{ inputs.operation }}
         run: |
-          echo "Downloading release v${VERSION}"
-          gh release download "v${VERSION}" -p "*.7z"
-
-      - name: Update OTA files
-        env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
-          VERSION: ${{ env.VERSION }}
-        run: |
-          # Clone both repositories
-          git clone https://github.com/spruceUI/spruceui.github.io.git ota_repo
-          git clone https://github.com/spruceUI/spruceSource.git mirror_repo
-          
-          # Calculate file info
-          CHECKSUM=$(md5sum "spruceV${VERSION}.7z" | cut -d' ' -f1)
-          SIZE_MB=$(ls -l --block-size=1M "spruceV${VERSION}.7z" | awk '{print $5}')
-          
-          # Function to update OTA file
-          update_ota_file() {
-            local file="$1"
-            local content
-            content=$(cat "$file")
-            
-            echo "$content" | grep -v "^RELEASE_" > "$file"
-            echo "RELEASE_VERSION=${VERSION}" >> "$file"
-            echo "RELEASE_CHECKSUM=$CHECKSUM" >> "$file"
-            echo "RELEASE_SIZE_IN_MB=$SIZE_MB" >> "$file"
-            echo "RELEASE_LINK=https://github.com/spruceUI/spruceOS/releases/download/v${VERSION}/spruceV${VERSION}.7z" >> "$file"
-            echo "RELEASE_INFO=https://github.com/spruceUI/spruceOS/releases/tag/v${VERSION}" >> "$file"
+          classify_tag() {
+            value=$1
+            if [[ "$value" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nurikk\.[0-9]+$ ]]; then
+              echo release
+            elif [[ "$value" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-Beta(\.[0-9]{14})?$ ]]; then
+              echo beta
+            elif [[ "$value" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(Nightly\.[0-9]{14}|[0-9]{8})$ ]]; then
+              echo nightly
+            else
+              return 1
+            fi
           }
-          
-          # Update main OTA file
-          update_ota_file "ota_repo/OTA/spruce"
-          
-          # Update mirror OTA file
-          update_ota_file "mirror_repo/OTA/spruce"
-          
-          # Push changes to main repo
-          cd ota_repo
-          git config user.name "GitHub Actions Bot"
-          git config user.email "actions@github.com"
+
+          if [ "$EVENT_NAME" = release ]; then
+            tag=$EVENT_TAG
+            channel=$(classify_tag "$tag") || {
+              echo "Published tag is not an OTA release: $tag" >&2
+              exit 1
+            }
+            operation="set"
+          else
+            tag=$INPUT_TAG
+            channel=$INPUT_CHANNEL
+            operation=$INPUT_OPERATION
+          fi
+
+          case "$channel" in
+            release) prefix="RELEASE" ;;
+            beta) prefix="BETA" ;;
+            nightly) prefix="NIGHTLY" ;;
+            *) echo "Unsupported channel: $channel" >&2; exit 1 ;;
+          esac
+          case "$operation" in
+            set)
+              [ -n "$tag" ] || { echo "A release tag is required for set" >&2; exit 1; }
+              detected_channel=$(classify_tag "$tag") || {
+                echo "Invalid $channel release tag: $tag" >&2
+                exit 1
+              }
+              [ "$detected_channel" = "$channel" ] || {
+                echo "Tag $tag belongs to $detected_channel, not $channel" >&2
+                exit 1
+              }
+              ;;
+            clear)
+              [ "$channel" != release ] || {
+                echo "Stable release metadata cannot be cleared" >&2
+                exit 1
+              }
+              [ -z "$tag" ] || { echo "Clear does not accept a tag" >&2; exit 1; }
+              ;;
+            *) echo "Unsupported operation: $operation" >&2; exit 1 ;;
+          esac
+          printf 'tag=%s\nchannel=%s\nprefix=%s\noperation=%s\n' \
+            "$tag" "$channel" "$prefix" "$operation" >> "$GITHUB_OUTPUT"
+
+      - name: Download exact release archive
+        if: steps.request.outputs.operation == 'set'
+        id: asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.request.outputs.tag }}
+        run: |
+          expected="spruceV${TAG#v}.7z"
+          case "$TAG" in
+            v4.3.6-nurikk.8) expected=spruceV4.3.6.7z ;;
+            v4.3.6-nurikk.9) expected=spruceV4.3.6.9.7z ;;
+          esac
+          mapfile -t assets < <(
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name | select(startswith("spruceV") and endswith(".7z"))'
+          )
+          if [ "${#assets[@]}" -ne 1 ] || [ "${assets[0]:-}" != "$expected" ]; then
+            echo "Expected only native archive $expected on $TAG" >&2
+            printf 'asset: %s\n' "${assets[@]:-none}" >&2
+            exit 1
+          fi
+          mkdir release-asset
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$expected" --dir release-asset
+          path="release-asset/$expected"
+          bytes=$(stat --format=%s "$path")
+          checksum=$(md5sum "$path" | cut -d' ' -f1)
+          size_mb=$(((bytes + 1048575) / 1048576))
+          version=${TAG#v}
+          printf 'asset=%s\nchecksum=%s\nsize_mb=%s\nversion=%s\n' \
+            "$expected" "$checksum" "$size_mb" "$version" >> "$GITHUB_OUTPUT"
+
+      - name: Update tracked metadata
+        env:
+          ASSET: ${{ steps.asset.outputs.asset }}
+          CHECKSUM: ${{ steps.asset.outputs.checksum }}
+          OPERATION: ${{ steps.request.outputs.operation }}
+          PREFIX: ${{ steps.request.outputs.prefix }}
+          SIZE_MB: ${{ steps.asset.outputs.size_mb }}
+          TAG: ${{ steps.request.outputs.tag }}
+          VERSION: ${{ steps.asset.outputs.version }}
+        run: |
+          mkdir -p OTA
+          touch OTA/spruce
+          if [ "$PREFIX" = RELEASE ] && [ "$OPERATION" = set ]; then
+            current_version=$(sed -n 's/^RELEASE_VERSION=//p' OTA/spruce | tail -n 1)
+            if [ -n "$current_version" ] && [ "$VERSION" != "$current_version" ]; then
+              lowest=$(printf '%s\n%s\n' "$current_version" "$VERSION" | sort -V | head -n 1)
+              [ "$lowest" = "$current_version" ] || {
+                echo "Refusing stable OTA downgrade from $current_version to $VERSION" >&2
+                exit 1
+              }
+            fi
+          fi
+          temporary=$(mktemp)
+          grep -v "^${PREFIX}_" OTA/spruce > "$temporary" || true
+          if [ "$OPERATION" = set ]; then
+            cat >> "$temporary" <<EOF
+          ${PREFIX}_VERSION=${VERSION}
+          ${PREFIX}_CHECKSUM=${CHECKSUM}
+          ${PREFIX}_SIZE_IN_MB=${SIZE_MB}
+          ${PREFIX}_LINK=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}
+          ${PREFIX}_INFO=https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}
+          EOF
+          fi
+          sed '/^$/N;/^\n$/D' "$temporary" > OTA/spruce
+          rm -f "$temporary"
+
+      - name: Commit and push metadata
+        env:
+          CHANNEL: ${{ steps.request.outputs.channel }}
+          OPERATION: ${{ steps.request.outputs.operation }}
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add OTA/spruce
-          git commit -m "Update release to ${VERSION}"
-          git push https://x-access-token:${{ secrets.PAT_TOKEN }}@github.com/spruceUI/spruceui.github.io.git main
-          
-          # Push changes to mirror repo
-          cd ../mirror_repo
-          git config user.name "GitHub Actions Bot"
-          git config user.email "actions@github.com"
-          git add OTA/spruce
-          git commit -m "Update release to ${VERSION}"
-          git push https://x-access-token:${{ secrets.PAT_TOKEN }}@github.com/spruceUI/spruceSource.git main
+          if git diff --cached --quiet; then
+            echo "OTA metadata is already current"
+            exit 0
+          fi
+          git commit -m "Update ${CHANNEL} OTA metadata (${OPERATION})"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "Unable to push OTA metadata after 3 attempts" >&2
+          exit 1
+
+      - name: Prune superseded channel releases
+        if: steps.request.outputs.channel != 'release'
+        env:
+          CHANNEL: ${{ steps.request.outputs.channel }}
+          CURRENT_TAG: ${{ steps.request.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$CHANNEL" in
+            beta)
+              keep=1
+              pattern='^v[0-9]+\.[0-9]+\.[0-9]+-Beta(\.[0-9]{14})?$'
+              ;;
+            nightly)
+              keep=3
+              pattern='^v[0-9]+\.[0-9]+\.[0-9]+-(Nightly\.[0-9]{14}|[0-9]{8})$'
+              ;;
+          esac
+          mapfile -t tags < <(
+            gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
+              --json tagName --jq '.[].tagName' | grep -E "$pattern" || true
+          )
+          if [ -n "$CURRENT_TAG" ] && ! printf '%s\n' "${tags[@]}" | grep -Fxq "$CURRENT_TAG"; then
+            echo "Current metadata release is missing; refusing cleanup: $CURRENT_TAG" >&2
+            exit 1
+          fi
+          if [ -n "$CURRENT_TAG" ]; then
+            remaining=$((keep - 1))
+          else
+            remaining=0
+          fi
+          for tag in "${tags[@]}"; do
+            [ "$tag" = "$CURRENT_TAG" ] && continue
+            if [ "$remaining" -gt 0 ]; then
+              remaining=$((remaining - 1))
+              continue
+            fi
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          done

@@ -5,15 +5,10 @@
 IMAGE_PATH="/mnt/SDCARD/spruce/imgs/update.png"
 BAD_IMG="/mnt/SDCARD/spruce/imgs/notfound.png"
 
-OTA_URL="https://spruceui.github.io/OTA/spruce"
-OTA_URL_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceui.github.io/refs/heads/main/OTA/spruce"
-OTA_URL_BACKUP_BACKUP="https://raw.githubusercontent.com/spruceUI/spruceSource/refs/heads/main/OTA/spruce"
+OTA_URL="https://raw.githubusercontent.com/nurikk/spruceOS/refs/heads/main/OTA/spruce"
+OTA_URL_BACKUP="https://github.com/nurikk/spruceOS/raw/refs/heads/main/OTA/spruce"
+OTA_URL_BACKUP_BACKUP="https://raw.githubusercontent.com/nurikk/spruceOS/main/OTA/spruce"
 TMP_DIR="/mnt/SDCARD/App/-OTA/tmp"
-
-start_pyui_message_writer
-display_image_and_text "$BAD_IMG" 35 25 "OTA is disabled in this fork: release metadata is not signed." 75
-sleep 5
-exit 1
 
 ##### FUNCTIONS #####
 
@@ -33,7 +28,7 @@ download_release_info() {
     local tmp_dir="$3"
     
     # Try to download the file
-    if ! curl -S -s -f -o "$output_file" "$url" 2>"$tmp_dir/curl_error"; then
+    if ! curl -L -S -s -f -o "$output_file" "$url" 2>"$tmp_dir/curl_error"; then
         error_msg=$(cat "$tmp_dir/curl_error")
         log_message "OTA: Failed to download from $url - Error: $error_msg"
         return 1
@@ -198,7 +193,7 @@ fi
 
 # Fallback to default release URL if INFO is not available
 if [ -z "$TARGET_INFO" ]; then
-    TARGET_INFO="https://github.com/spruceUI/spruceOS/releases/latest"
+    TARGET_INFO="https://github.com/nurikk/spruceOS/releases/latest"
 fi
 
 if [ -z "$TARGET_VERSION" ] || [ -z "$TARGET_CHECKSUM" ] || [ -z "$TARGET_LINK" ] || [ -z "$TARGET_SIZE" ]; then
@@ -215,7 +210,7 @@ fi
 
 # Compare versions
 log_message "Comparing versions: $TARGET_VERSION vs $CURRENT_VERSION"
-if [ "$SKIP_VERSION_CHECK" = "True" ] || [ "$(echo "$TARGET_VERSION $CURRENT_VERSION" | awk '{split($1,a,"."); split($2,b,"."); for (i=1; i<=3; i++) {if (a[i]<b[i]) {print $2; exit} else if (a[i]>b[i]) {print $1; exit}} print $2}')" != "$CURRENT_VERSION" ]; then
+if [ "$SKIP_VERSION_CHECK" = "True" ] || version_is_newer "$TARGET_VERSION" "$CURRENT_VERSION"; then
     log_message "Proceeding with update"
 else
     display_image_and_text "$IMAGE_PATH" 35 25 "System is up to date. Installed version: $CURRENT_VERSION" 75
@@ -317,7 +312,7 @@ fi
 display_image_and_text "$IMAGE_PATH" 35 25 "Download successful! Press A to install now, or B to exit and install later." 75
 if confirm 30 0; then
     log_message "OTA: Update confirmed"
-    "$(get_python_path)" /mnt/SDCARD/App/-Updater/updater.py
+    "$(get_python_path)" /mnt/SDCARD/App/-Updater/updater.py "/mnt/SDCARD/$FILENAME"
 else
     log_message "OTA: Update declined"
     exit 0

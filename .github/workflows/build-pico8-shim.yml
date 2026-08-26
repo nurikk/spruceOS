@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install clang and lld
         run: |
@@ -57,7 +57,7 @@ jobs:
             || { echo "FATAL: dlsym is not an undefined symbol"; exit 1; }
           echo "all checks passed"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: libsdl_sensor_shim
           path: out/libsdl_sensor_shim.so

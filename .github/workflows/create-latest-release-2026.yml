@@ -1,220 +1,144 @@
-name: Create NEW Latest Release (2026rev.)
+name: Create stable release draft
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v4.3.6-nurikk.9
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stable-release-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
-  create-latest-release:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+  create-stable-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-      - name: Checkout main branch
-        uses: actions/checkout@v4
+      - name: Checkout trusted main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.PAT_TOKEN }}
+          persist-credentials: false
 
-      - name: Install 7zip
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y p7zip-full
+      - name: Capture source commit
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Read version from spruce/spruce
-        id: get_version
-        run: |
-          if [ ! -f "spruce/spruce" ]; then
-            echo "Error: spruce/spruce file not found"
-            exit 1
-          fi
-          VERSION="$(< spruce/spruce)"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Using version: ${VERSION}"
-
-      - name: Recombine split files
-        run: |
-          # Miyoo rootfs
-          if ls spruce/flip/miyoo355_rootfs_32.img_part* 1>/dev/null 2>&1; then
-            echo "Recombining miyoo355_rootfs_32.img..."
-            rm -f spruce/flip/miyoo355_rootfs_32.img
-            cat spruce/flip/miyoo355_rootfs_32.img_part* > spruce/flip/miyoo355_rootfs_32.img
-            rm -f spruce/flip/miyoo355_rootfs_32.img_part*
-            echo "✓ miyoo355_rootfs_32.img recombined"
-          fi
-
-          # muOS pixie
-          if ls spruce/flip/muOS-pixie-reduced.sqsh-part* 1>/dev/null 2>&1; then
-            echo "Recombining muOS-pixie-reduced.sqsh..."
-            rm -f spruce/flip/muOS-pixie-reduced.sqsh
-            cat spruce/flip/muOS-pixie-reduced.sqsh-part* > spruce/flip/muOS-pixie-reduced.sqsh
-            rm -f spruce/flip/muOS-pixie-reduced.sqsh-part*
-            echo "✓ muOS-pixie-reduced.sqsh recombined"
-          fi
-
-          # ScummVM libretro core
-          if ls RetroArch/.retroarch/cores64/scummvm_libretro.so.part* 1>/dev/null 2>&1; then
-            echo "Recombining scummvm_libretro.so..."
-            cat RetroArch/.retroarch/cores64/scummvm_libretro.so.part* > RetroArch/.retroarch/cores64/scummvm_libretro.so
-            rm -f RetroArch/.retroarch/cores64/scummvm_libretro.so.part*
-            echo "✓ scummvm_libretro.so recombined"
-          fi
-
-      - name: Pull PyUI Themes
+      - name: Validate next stable revision
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
         run: |
-          mkdir -p Themes
-          RELEASE_URL="https://github.com/spruceUI/PyUI-Themes/releases/download/1"
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-nurikk\.([0-9]+)$ ]]; then
+            echo "Tag must look like v4.3.6-nurikk.9" >&2
+            exit 1
+          fi
+          base=${BASH_REMATCH[1]}
+          requested_revision=${BASH_REMATCH[2]}
+          stable_pattern="^v${base//./\\.}-nurikk\\.([0-9]+)$"
+          latest_revision=0
+          while IFS= read -r published_tag; do
+            if [[ "$published_tag" =~ $stable_pattern ]] && [ "${BASH_REMATCH[1]}" -gt "$latest_revision" ]; then
+              latest_revision=${BASH_REMATCH[1]}
+            fi
+          done < <(
+            gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 \
+              --json tagName,isDraft,isPrerelease \
+              --jq '.[] | select(.isDraft == false and .isPrerelease == false) | .tagName'
+          )
+          expected_revision=$((latest_revision + 1))
+          [ "$expected_revision" -ge 9 ] || expected_revision=9
+          if [ "$requested_revision" -ne "$expected_revision" ]; then
+            echo "Expected next stable revision $base-nurikk.$expected_revision, got ${TAG#v}" >&2
+            exit 1
+          fi
+          version=${TAG#v}
+          printf 'tag=%s\nversion=%s\n' "$TAG" "$version" >> "$GITHUB_OUTPUT"
 
-          echo "Downloading selected themes from PyUI-Themes release..."
-          wget -q --no-check-certificate -O "Themes/ALEKFULL_NX_ES.7z" "${RELEASE_URL}/ALEKFULL_NX_ES.7z" || true
-          wget -q --no-check-certificate -O "Themes/ART_BOOK_OUTLINE.7z" "${RELEASE_URL}/ART_BOOK_OUTLINE.7z" || true
-          wget -q --no-check-certificate -O "Themes/ART_BOOK_NEXT.7z" "${RELEASE_URL}/ART_BOOK_NEXT.7z" || true
-          wget -q --no-check-certificate -O "Themes/Avocado.7z" "${RELEASE_URL}/Avocado.7z" || true
-          wget -q --no-check-certificate -O "Themes/Cosy by KyleBing.7z" "${RELEASE_URL}/Cosy_by_KyleBing.7z" || true
-          wget -q --no-check-certificate -O "Themes/Grape.7z" "${RELEASE_URL}/Grape.7z" || true
-          wget -q --no-check-certificate -O "Themes/GREEN.7z" "${RELEASE_URL}/GREEN.7z" || true
-          wget -q --no-check-certificate -O "Themes/HeyDW's Blue.7z" "${RELEASE_URL}/HeyDWs_Blue.7z" || true
-          wget -q --no-check-certificate -O "Themes/M.7z" "${RELEASE_URL}/M.7z" || true
-          wget -q --no-check-certificate -O "Themes/MINIMAL.7z" "${RELEASE_URL}/MINIMAL.7z" || true
-          wget -q --no-check-certificate -O "Themes/MinUInspired (logos).7z" "${RELEASE_URL}/MinUInspired_(logos).7z" || true
-          wget -q --no-check-certificate -O "Themes/OTB.7z" "${RELEASE_URL}/OTB.7z" || true
-          wget -q --no-check-certificate -O "Themes/Pico-8.7z" "${RELEASE_URL}/Pico-8.7z" || true
-          wget -q --no-check-certificate -O "Themes/SLABS.7z" "${RELEASE_URL}/SLABS.7z" || true
-          wget -q --no-check-certificate -O "Themes/SPRUCE (simple).7z" "${RELEASE_URL}/SPRUCE_(simple).7z" || true
-
-          # Remove any empty files from failed downloads
-          find Themes -name "*.7z" -empty -delete
-
-          echo "Themes downloaded:"
-          ls -lh Themes
-
-      - name: Archive Licenses folder
+      - name: Install release tools
         run: |
-          7z a -t7z -mx=9 Licenses.7z Licenses/
-          rm -rf Licenses/
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends p7zip-full
 
-      - name: Create 7z archive
-        run: |
-          # Dot-directories must be named explicitly - the shell's * does not
-          # match them. .system carries the BaseOS hand-off shim, and without it
-          # a fresh install leaves an Anbernic XX on "ADD FRONTEND TO SD CARD".
-          7z a -t7z -m0=lzma2:d=16m -mx=7 -ms=off -mf- "spruceV${{ steps.get_version.outputs.version }}.7z" * .tmp_update .system \
-            -xr!.git \
-            -xr!.github \
-            -x!.gitignore \
-            -x!.gitattributes \
-            -x!create_spruce_release.bat \
-            -x!create_spruce_release.sh \
-            -x!spruce/flags/developer_mode \
-            -xr!App/adbd \
-            -x!To-Do.txt
+      - name: Build and verify firmware archive
+        id: build
+        run: bash .github/scripts/build-firmware-archive.sh "${{ steps.release.outputs.version }}"
 
-          echo "Archive created: spruceV${{ steps.get_version.outputs.version }}.7z"
-          ls -lh "spruceV${{ steps.get_version.outputs.version }}.7z"
-
-      - name: Check if release already exists
-        id: check_release
+      - name: Select bootstrap-compatible asset name
+        id: asset
         env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          ARCHIVE: ${{ steps.build.outputs.archive }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
-          if gh release view "v${{ steps.get_version.outputs.version }}" --repo spruceUI/spruceOS >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release v${{ steps.get_version.outputs.version }} already exists, will update archive only"
+          output=$ARCHIVE
+          if [ "$TAG" = v4.3.6-nurikk.9 ]; then
+            output=spruceV4.3.6.9.7z
+            mv "$ARCHIVE" "$output"
+          fi
+          echo "archive=$output" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update draft release
+        env:
+          ARCHIVE: ${{ steps.asset.outputs.archive }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          remote_tag_sha() {
+            sha=$(git ls-remote origin "refs/tags/$TAG^{}" | awk 'NR == 1 {print $1}')
+            if [ -z "$sha" ]; then
+              sha=$(git ls-remote origin "refs/tags/$TAG" | awk 'NR == 1 {print $1}')
+            fi
+            printf '%s\n' "$sha"
+          }
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            is_draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+            [ "$is_draft" = true ] || {
+              echo "Refusing to replace an asset on published release $TAG" >&2
+              exit 1
+            }
+            tag_sha=$(remote_tag_sha)
+            [ "$tag_sha" = "$SOURCE_SHA" ] || {
+              echo "Draft tag $TAG resolves to $tag_sha, expected $SOURCE_SHA" >&2
+              exit 1
+            }
+            gh release upload "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "Release v${{ steps.get_version.outputs.version }} does not exist, will create new draft"
+            [ -z "$(remote_tag_sha)" ] || {
+              echo "Refusing existing tag without a matching draft release: $TAG" >&2
+              exit 1
+            }
+            cat > release-notes.md <<EOF
+          ## spruceOS $VERSION
+
+          Fork release built from \`$SOURCE_SHA\` in \`$GITHUB_REPOSITORY\`.
+
+          ### Installation
+          Download \`$ARCHIVE\`, extract it with 7-Zip, and copy its contents to a FAT32 SD card.
+
+          Upstream project documentation: https://github.com/spruceUI/spruceOS/wiki
+          EOF
+            gh release create "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" \
+              --target "$SOURCE_SHA" --draft --title "spruceOS $VERSION" \
+              --notes-file release-notes.md
           fi
 
-      - name: Update existing release archive
-        if: steps.check_release.outputs.exists == 'true'
-        uses: softprops/action-gh-release@v1
-        with:
-          files: spruceV${{ steps.get_version.outputs.version }}.7z
-          tag_name: v${{ steps.get_version.outputs.version }}
-          repository: spruceUI/spruceOS
-          token: ${{ secrets.PAT_TOKEN }}
-          draft: true
-          prerelease: false
-
-      - name: Create new draft release
-        if: steps.check_release.outputs.exists != 'true'
-        uses: softprops/action-gh-release@v1
-        with:
-          files: spruceV${{ steps.get_version.outputs.version }}.7z
-          tag_name: v${{ steps.get_version.outputs.version }}
-          name: spruceOS v${{ steps.get_version.outputs.version }}
-          body: |
-            | Device                | Support Status        |
-            |-----------------------|-----------------------|
-            | Miyoo Flip            | Stable |
-            | Miyoo A30             | Stable |
-            | Trimui Smart Pro      | Stable |
-            | Trimui Brick          | Stable |
-            | Trimui Smart Pro S    | Stable |
-            | Trimui Brick Pro      | Stable |
-            | Miyoo Mini Flip       | Stable |
-            | Miyoo Mini Plus       | Stable |
-            | Miyoo Mini v1-4       | Stable |
-            | Anbernic RGXX+ series | In Development, testers wanted! |
-
-            > **Anbernic RGXX+ series:** these devices need a modified TF1 image, which you can grab [here](https://github.com/spruceUI/RGXX-images/releases/tag/images). TF2 takes a standard spruceOS installation, so your spruceOS card stays freely swappable between supported devices.
-
-            # What's New
-
-            Check out the wiki for info on ROM folders and apps [Here](https://github.com/spruceUI/spruceOS/wiki)
-
-            Join our Discord [here!](https://discord.gg/sDeaS3TMuJ)
-
-            # Changelog
-
-            ## Bug Fixes
-            -
-
-            ## Improvements
-            -
-
-            ## Installation
-            ## New Installer App
-            - Try the all-in-one installer app for a super easy installation!
-            - No need to download a release or format your card manually!
-            - Compatible versions for Windows, Mac and Linux!
-            - Lets you install Stable, Nightlies, Sprig (mini flip only) and Twig (GKD Pixel 2 only) all in one click!
-
-            | Platform | Download |
-            |----------|----------|
-            | Windows (x64) | [spruceos-installer-windows.exe](https://github.com/spruceUI/spruceOS-Installer/releases/latest/download/spruceos-installer-windows.exe) |
-            | macOS (Apple Silicon + Intel) | [SpruceOS-Installer-macOS-Universal.zip](https://github.com/spruceUI/spruceOS-Installer/releases/latest/download/SpruceOS-Installer-macOS-Universal.zip) |
-            | Linux x64 | [spruceos-installer-linux-x64.tar.gz](https://github.com/spruceUI/spruceOS-Installer/releases/latest/download/spruceos-installer-linux-x64.tar.gz) |
-            | Linux ARM64 | [spruceos-installer-linux-arm64.tar.gz](https://github.com/spruceUI/spruceOS-Installer/releases/latest/download/spruceos-installer-linux-arm64.tar.gz) |
-            | Linux ARMv7 | [spruceos-installer-linux-armv7.tar.gz](https://github.com/spruceUI/spruceOS-Installer/releases/latest/download/spruceos-installer-linux-armv7.tar.gz) |
-            | Linux i686 (32-bit) | [spruceos-installer-linux-i686.tar.gz](https://github.com/spruceUI/spruceOS-Installer/releases/latest/download/spruceos-installer-linux-i686.tar.gz) |
-
-            These always grab the newest installer — [see all installer releases here](https://github.com/spruceUI/spruceOS-Installer/releases/latest)
-
-            ## Manual Installation
-            - Download spruceV${{ steps.get_version.outputs.version }}.7z
-            - Extract onto your PC using [7zip](https://www.7-zip.org/download.html)
-            - Copy the entire contents to a blank FAT32 formatted SD card.
-            - Seriously, use 7zip to extract onto your PC THEN copy the files. IDK why but Windows breaks stuff if you use its built in extraction tool.
-          repository: spruceUI/spruceOS
-          token: ${{ secrets.PAT_TOKEN }}
-          draft: true
-          prerelease: false
-
       - name: Summary
+        env:
+          ARCHIVE: ${{ steps.asset.outputs.archive }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
-          echo "=========================================="
-          echo "✓ Draft release created successfully!"
-          echo "=========================================="
-          echo "Version: ${{ steps.get_version.outputs.version }}"
-          echo "Tag: v${{ steps.get_version.outputs.version }}"
-          echo "File: spruceV${{ steps.get_version.outputs.version }}.7z"
-          echo ""
-          echo "Next steps:"
-          echo "1. Review the draft release in GitHub UI"
-          echo "2. Edit the release notes"
-          echo "3. Publish the release"
-          echo "4. OTA files will auto-update via update-ota-on-publish.yml"
-          echo "=========================================="
+          echo "Draft release: $TAG"
+          echo "Source: $SOURCE_SHA"
+          echo "Archive: $ARCHIVE"
+          echo "Publish the reviewed draft to update stable OTA metadata."
