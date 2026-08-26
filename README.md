@@ -28,7 +28,7 @@
 
 ## Development
 
-A source checkout is about 250MB. Install uv 0.12.6 and run `./tools/hydrate-runtime.sh` before simulator or full firmware work; quality-only work does not need runtime payloads.
+Firmware binaries are tracked in Git. Only CPython and Python packages are reproduced through uv 0.12.6; run `./tools/hydrate-python.sh` before simulator or full firmware work.
 
 ## Download the latest version
 
