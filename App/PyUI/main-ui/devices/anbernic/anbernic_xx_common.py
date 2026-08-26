@@ -196,18 +196,22 @@ class AnbernicXXCommon(DeviceCommon):
                 Display.display_message("No core found", 2_000)
                 return
 
-            selected_core = "/mnt/SDCARD/RetroArch/.retroarch/cores64/" + selected_core + "_libretro.so"
+            ra_dir = os.environ["RA_DIR"]
+            selected_core = os.path.join(
+                os.environ["RA_CORE_DIR_64"], selected_core + "_libretro.so"
+            )
 
-            shutil.copyfile("/mnt/SDCARD/RetroArch/platform/retroarch-AnbernicRG_XX-universal.cfg", "/mnt/SDCARD/RetroArch/retroarch.cfg")
+            active_cfg = os.path.join(ra_dir, "retroarch.cfg")
+            shutil.copyfile(os.environ["RA_PLATFORM_CONFIG"], active_cfg)
             cmds = [
-                    "/mnt/SDCARD/RetroArch/ra64.universal",
+                    os.path.join(ra_dir, os.environ["RA_BIN"]),
                     "-v",
-                    "--config", "/mnt/SDCARD/RetroArch/retroarch.cfg",
+                    "--config", active_cfg,
                     "--log-file","/mnt/SDCARD/Saves/spruce/retroarch.log",
                     "-L",selected_core,
                     rom_info.rom_file_path]
 
-            directory = "/mnt/SDCARD/RetroArch/"
+            directory = ra_dir
             PyUiLogger.get_logger().debug(f"About to launch {cmds} from dir {directory}")
             Display.deinit_display()
             subprocess.run(cmds, cwd = directory, check=False)

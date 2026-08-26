@@ -24,12 +24,9 @@ get_config_path() {
     echo "/mnt/SDCARD/Saves/gkd-pixel2-system.json"
 }
 
-get_python_path() {
-    echo "/usr/bin/MainUI"
-}
 
 setup_for_retroarch(){
-    export CORE_DIR="$RA_DIR/.retroarch/cores64"
+    export CORE_DIR="$RA_CORE_DIR_64"
 
 	if [ "$CORE" = "yabasanshiro" ]; then
 		export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$EMU_DIR/lib64
@@ -45,7 +42,7 @@ setup_for_retroarch(){
 }
 
 get_spruce_ra_cfg_location() {
-    echo "/mnt/SDCARD/RetroArch/platform/retroarch-Pixel2.cfg"
+    echo "$RA_PLATFORM_CONFIG"
 }
 
 set_loading_screen() {
@@ -412,7 +409,7 @@ disable_dpad_mod() {
 }
 
 set_default_ra_hotkeys() {
-    RA_FILE="/mnt/SDCARD/RetroArch/platform/retroarch-Pixel2.cfg"
+    RA_FILE="$RA_PLATFORM_CONFIG"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

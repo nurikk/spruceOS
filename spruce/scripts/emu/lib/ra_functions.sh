@@ -24,7 +24,6 @@
 #   load_n64_controller_profile
 #   save_custom_n64_controller_profile
 
-export RA_DIR="/mnt/SDCARD/RetroArch"
 
 # ── sysfs rumble env setup ─────────────────────────────────────────
 # Export the right env vars so RetroArch's sysfs rumble fallback patch
@@ -46,10 +45,10 @@ setup_rumble_env() {
 }
 
 prepare_ra_config() {
-	case "$PLATFORM" in
-    	"Anbernic"*) export PLATFORM_CFG="/mnt/SDCARD/RetroArch/platform/retroarch-AnbernicRG_XX-universal.cfg" ;;
-		*) 			 export PLATFORM_CFG="/mnt/SDCARD/RetroArch/platform/retroarch-$PLATFORM.cfg" ;;
-	esac
+	[ -n "${RA_PLATFORM_CONFIG:-}" ] || return 0
+
+	PLATFORM_CFG="$(get_platform_path RA_PLATFORM_CONFIG)" || return 1
+	export PLATFORM_CFG
 
 	# Set up RetroAchievements based on spruceUI config
 	rac_mode="$(get_config_value '.menuOptions."RetroAchievements Settings".modeToggle.selected' "Manual")"
@@ -398,7 +397,7 @@ run_retroarch() {
 	use_igm="$(get_config_value '.menuOptions."Emulator Settings".raInGameMenu.selected' "True")"
 
 	# Sync IGM flag file with config setting
-	IGM_FLAG="/mnt/SDCARD/RetroArch/IGM.txt"
+	IGM_FLAG="$RA_DIR/IGM.txt"
 	if [ "$use_igm" = "True" ] && [ "$CORE" != "dosbox_pure" ]; then
 		touch "$IGM_FLAG"
 	else
@@ -681,7 +680,7 @@ load_n64_controller_profile() {
 	esac
 
 	SRC="/mnt/SDCARD/Emu/N64/remaps"
-	DST="/mnt/SDCARD/RetroArch/.retroarch/config/remaps"
+	DST="$RA_DIR/.retroarch/config/remaps"
 
 	for dir in "$DST"/*; do
 		[ ! -d "$dir" ] && continue
@@ -703,7 +702,7 @@ save_custom_n64_controller_profile() {
 	esac
 
 	REMAP_BACKUP="/mnt/SDCARD/Emu/N64/remaps/Custom.rmp"
-	REMAP_DIR="/mnt/SDCARD/RetroArch/.retroarch/config/remaps"
+	REMAP_DIR="$RA_DIR/.retroarch/config/remaps"
 
 	case "$CORE" in
 		"km_ludicrousn64_2k22_xtreme_amped") 	core_name="LudicrousN64 2K22 Xtreme Amped" ;;

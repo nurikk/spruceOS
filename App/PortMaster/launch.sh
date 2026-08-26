@@ -22,13 +22,15 @@ export HOME="/mnt/SDCARD/Saves/flip/home"
 
 case "$PLATFORM" in
     Flip|SmartProS)
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/Persistent/portmaster/site-packages/sdl2dll/dll"
-        export PATH="/mnt/SDCARD/spruce/flip/bin:/mnt/SDCARD/Persistent/portmaster/bin:$PATH"
+        PORTMASTER_SDL_DIR="$(get_platform_path PORTMASTER_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PORTMASTER_SDL_DIR"
+        export PATH="/mnt/SDCARD/spruce/runtime/python/aarch64/bin:/mnt/SDCARD/spruce/flip/bin:/mnt/SDCARD/Persistent/portmaster/bin:$PATH"
         export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/flip/lib:$LD_LIBRARY_PATH"
         ;;
     Anbernic*)
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/App/PyUI/dll-mali"
-        export PATH="/mnt/SDCARD/spruce/flip/bin:/mnt/SDCARD/Persistent/portmaster/bin:$PATH"
+        PORTMASTER_SDL_DIR="$(get_platform_path PORTMASTER_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PORTMASTER_SDL_DIR"
+        export PATH="/mnt/SDCARD/spruce/runtime/python/aarch64/bin:/mnt/SDCARD/spruce/flip/bin:/mnt/SDCARD/Persistent/portmaster/bin:$PATH"
         # PortMaster's own splash is a love2d app - pmsplash.txt sources the
         # love_11.5 runtime and runs $LOVE_RUN on utils/pmsplash - so the GUI
         # needs the same libraries a love PORT does. BaseOS ships none of them,
@@ -54,8 +56,9 @@ case "$PLATFORM" in
         export_sdl_gamecontroller_map
         ;;
     Brick|SmartPro|BrickPro)
-        export PYSDL2_DLL_PATH="/mnt/SDCARD/spruce/brick/sdl2"
-        export PATH="/mnt/SDCARD/spruce/flip/bin:/mnt/SDCARD/Persistent/portmaster/bin:$PATH"
+        PORTMASTER_SDL_DIR="$(get_platform_path PORTMASTER_SDL_DIR)" || exit 1
+        export PYSDL2_DLL_PATH="$PORTMASTER_SDL_DIR"
+        export PATH="/mnt/SDCARD/spruce/runtime/python/aarch64/bin:/mnt/SDCARD/spruce/flip/bin:/mnt/SDCARD/Persistent/portmaster/bin:$PATH"
         export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/flip/lib:$LD_LIBRARY_PATH"
         ;;
     Pixel2)

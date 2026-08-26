@@ -16,8 +16,11 @@ export LD_LIBRARY_PATH="/mnt/SDCARD/spruce/miyoomini/lib/:/config/lib/:/customer
 audioserver &
 /customer/app/keymon &
 
-touch /mnt/SDCARD/spruce/bin/python/bin/MainUI
-mount -o bind /mnt/SDCARD/spruce/bin/python/bin/python3.10 /mnt/SDCARD/spruce/bin/python/bin/MainUI
+. /mnt/SDCARD/spruce/scripts/helperFunctions.sh
+MAINUI="$(get_mainui_path)" || exit 1
+PYTHON="$(get_python_path)" || exit 1
+touch "$MAINUI"
+mount -o bind "$PYTHON" "$MAINUI"
 mount -o bind /mnt/SDCARD/spruce/miyoomini/etc/profile /etc/profile
 mount -o bind /mnt/SDCARD/spruce/miyoomini/etc/passwd /etc/passwd
 mount -o bind /mnt/SDCARD/spruce/miyoomini/etc/group /etc/group

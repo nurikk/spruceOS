@@ -1,8 +1,5 @@
 #!/bin/sh
 
-get_python_path() {
-    echo "/mnt/SDCARD/spruce/bin/python/bin/python3.10" 
-}
 
 get_sftp_service_name() {
     echo "sftp-server"

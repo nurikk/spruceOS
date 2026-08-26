@@ -216,10 +216,10 @@ setup_for_retroarch(){
 		export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$EMU_DIR/lib64
 	fi
 	if [ "$RA_BIN" = "ra32.universal" ]; then
-		export CORE_DIR="$RA_DIR/.retroarch/cores"
+		export CORE_DIR="$RA_CORE_DIR_32"
 		export LD_LIBRARY_PATH="/usr/lib32:$LD_LIBRARY_PATH"
 	else
-		export CORE_DIR="$RA_DIR/.retroarch/cores64"
+		export CORE_DIR="$RA_CORE_DIR_64"
 	fi
 
 	if [ -f "$EMU_DIR/${CORE}_libretro.so" ]; then
@@ -320,8 +320,10 @@ runtime_mounts_Flip() {
     mount --bind /mnt/sdcard/Saves/userdata-flip/ /userdata
     mkdir -p /run/bluetooth_fix
     mount --bind /run/bluetooth_fix /userdata/bluetooth
-    touch /mnt/SDCARD/spruce/flip/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
+    MAINUI="$(get_mainui_path)" || return 1
+    PYTHON="$(get_python_path)" || return 1
+    touch "$MAINUI"
+    mount --bind "$PYTHON" "$MAINUI"
 
     /mnt/sdcard/spruce/flip/recombine_large_files.sh >> /mnt/sdcard/Saves/spruce/spruce.log 2>&1
     /mnt/sdcard/spruce/flip/setup_32bit_chroot.sh >> /mnt/sdcard/Saves/spruce/spruce.log 2>&1
@@ -397,7 +399,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="/mnt/SDCARD/RetroArch/platform/retroarch-$PLATFORM.cfg"
+    RA_FILE="$RA_PLATFORM_CONFIG"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

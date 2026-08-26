@@ -252,8 +252,10 @@ runtime_mounts_SmartProS() {
     mount -o bind "${SPRUCE_ETC_DIR}/passwd" /etc/passwd &
     /mnt/SDCARD/spruce/brick/sdl2/bind.sh &
     wait
-    touch /mnt/SDCARD/spruce/flip/bin/MainUI
-    mount --bind /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/flip/bin/MainUI
+    MAINUI="$(get_mainui_path)" || return 1
+    PYTHON="$(get_python_path)" || return 1
+    touch "$MAINUI"
+    mount --bind "$PYTHON" "$MAINUI"
 }
 
 device_init() {
@@ -334,7 +336,7 @@ set_event_arg_for_idlemon() {
 
 set_default_ra_hotkeys() {
         
-    RA_FILE="/mnt/SDCARD/RetroArch/platform/retroarch-$PLATFORM.cfg"
+    RA_FILE="$RA_PLATFORM_CONFIG"
 
     log_message "Resetting RetroArch hotkeys to Spruce defaults."
 

@@ -1,9 +1,6 @@
 #!/bin/sh
 
 
-get_python_path() {
-    echo "/mnt/SDCARD/spruce/flip/bin/python3.10"
-}
 
 device_wifi_is_available() {
     return 0 # True

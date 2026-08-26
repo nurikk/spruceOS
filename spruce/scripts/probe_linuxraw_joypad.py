@@ -15,7 +15,7 @@ SDL2 dlopens libudev, so it hits the same wall.
 Run it on the device, follow the prompts, and send back everything it prints.
 It only reads - it opens no display and changes no state.
 
-    /mnt/SDCARD/spruce/flip/bin/python3.10 /mnt/SDCARD/spruce/scripts/probe_linuxraw_joypad.py
+    /mnt/SDCARD/spruce/runtime/python/aarch64/bin/python3.10 /mnt/SDCARD/spruce/scripts/probe_linuxraw_joypad.py
 
 If js0 is not the right node, pass another: ... probe_linuxraw_joypad.py /dev/input/js1
 """

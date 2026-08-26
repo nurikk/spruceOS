@@ -187,13 +187,13 @@ class Rgb30(DeviceCommon):
         )
 
     def run_game(self, rom_info: RomInfo):
-        """Launch through ra64.universal rather than the RG DS binary.
+        """Launch through the configured RetroArch binary rather than RG DS.
 
         The generic run_game targets the RG DS binary (ra64.rgds) and
         retroarch-RGDS.cfg. Neither ships for this device, so every
         launch exec'd a missing file and dropped straight back to the menu.
-        Same shape as the Anbernic XX override, pointed at the binary and
-        config this platform actually has.
+        Same shape as the Anbernic XX override, pointed at the configured
+        binary and config this platform actually has.
         """
         menu_options = rom_info.game_system.game_system_config.get_menu_options()
         selected_core = self.get_selected_emulator(menu_options)
@@ -201,15 +201,18 @@ class Rgb30(DeviceCommon):
             Display.display_message("No core found", 2_000)
             return
 
-        core_path = "/mnt/SDCARD/RetroArch/.retroarch/cores64/" + selected_core + "_libretro.so"
+        ra_dir = os.environ["RA_DIR"]
+        core_path = os.path.join(
+            os.environ["RA_CORE_DIR_64"], selected_core + "_libretro.so"
+        )
         if not os.path.exists(core_path):
             PyUiLogger.get_logger().error(f"RGB30: core not found: {core_path}")
             Display.display_message("Core not installed", 2_000)
             return
 
-        ra_bin = "/mnt/SDCARD/RetroArch/ra64.universal"
-        platform_cfg = "/mnt/SDCARD/RetroArch/platform/retroarch-RGB30.cfg"
-        active_cfg = "/mnt/SDCARD/RetroArch/retroarch.cfg"
+        ra_bin = os.path.join(ra_dir, os.environ["RA_BIN"])
+        platform_cfg = os.environ["RA_PLATFORM_CONFIG"]
+        active_cfg = os.path.join(ra_dir, "retroarch.cfg")
         if not os.path.exists(ra_bin):
             PyUiLogger.get_logger().error(f"RGB30: {ra_bin} missing")
             Display.display_message("RetroArch not installed", 2_000)
@@ -231,7 +234,7 @@ class Rgb30(DeviceCommon):
         ]
         PyUiLogger.get_logger().debug(f"RGB30: launching {cmds}")
         Display.deinit_display()
-        subprocess.run(cmds, cwd="/mnt/SDCARD/RetroArch/", check=False)
+        subprocess.run(cmds, cwd=ra_dir, check=False)
         Display.init()
 
     #####################################################################

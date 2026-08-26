@@ -15,6 +15,51 @@ WIKI_ICON="/mnt/SDCARD/spruce/imgs/book.png"
 HAPPY_ICON="/mnt/SDCARD/spruce/imgs/smile.png"
 SPRUCE_ICON="/mnt/SDCARD/spruce/imgs/tree_sm_close_crop.png"
 
+cleanup_legacy_python_runtime() {
+    flag_check "legacy_python_runtime_cleanup" && return 0
+
+    armhf_python="/mnt/SDCARD/spruce/runtime/python/armhf/bin/python3.10"
+    aarch64_python="/mnt/SDCARD/spruce/runtime/python/aarch64/bin/python3.10"
+    if [ ! -f "$armhf_python" ] || [ ! -f "$aarch64_python" ]; then
+        log_message "Legacy Python cleanup deferred: new runtimes are incomplete"
+        return 0
+    fi
+
+    if rm -rf \
+        /mnt/SDCARD/spruce/bin/python \
+        /mnt/SDCARD/spruce/flip/bin/2to3 \
+        /mnt/SDCARD/spruce/flip/bin/2to3-3.10 \
+        /mnt/SDCARD/spruce/flip/bin/idle3 \
+        /mnt/SDCARD/spruce/flip/bin/idle3.10 \
+        /mnt/SDCARD/spruce/flip/bin/pip \
+        /mnt/SDCARD/spruce/flip/bin/pip3 \
+        /mnt/SDCARD/spruce/flip/bin/pip3.10 \
+        /mnt/SDCARD/spruce/flip/bin/pydoc3 \
+        /mnt/SDCARD/spruce/flip/bin/pydoc3.10 \
+        /mnt/SDCARD/spruce/flip/bin/python \
+        /mnt/SDCARD/spruce/flip/bin/python3 \
+        /mnt/SDCARD/spruce/flip/bin/python3-config \
+        /mnt/SDCARD/spruce/flip/bin/python3.10 \
+        /mnt/SDCARD/spruce/flip/bin/python3.10-config \
+        /mnt/SDCARD/spruce/flip/bin/MainUI \
+        /mnt/SDCARD/spruce/flip/lib/python3.10 \
+        /mnt/SDCARD/spruce/flip/lib/libpython3.10.a \
+        /mnt/SDCARD/spruce/flip/lib/libpython3.10.so \
+        /mnt/SDCARD/spruce/flip/lib/libpython3.10.so.1.0 \
+        /mnt/SDCARD/spruce/flip/lib/libpython3.so \
+        /mnt/SDCARD/spruce/flip/lib/pkg_resources \
+        /mnt/SDCARD/spruce/flip/lib/pkgconfig \
+        /mnt/SDCARD/spruce/flip/lib/sdl2dll \
+        /mnt/SDCARD/spruce/flip/lib/README.txt \
+        /mnt/SDCARD/spruce/flip/lib/_distutils_hack \
+        /mnt/SDCARD/spruce/flip/lib/distutils-precedence.pth \
+        && flag_add "legacy_python_runtime_cleanup"; then
+        log_message "Removed legacy Python runtimes after runtime-layout migration"
+    else
+        log_message "Legacy Python cleanup failed; retrying next boot"
+    fi
+}
+
 [ "$LED_PATH" != "not applicable" ] && echo mmc0 > "$LED_PATH"/trigger
 
 export HOME="/mnt/SDCARD"
@@ -30,6 +75,7 @@ fi
 rotate_logs
 log_file="/mnt/SDCARD/Saves/spruce/spruce.log" # Resetting log file location
 log_message "---------Starting up---------"
+cleanup_legacy_python_runtime
 
 run_sd_card_fix_if_triggered    # do this before anything else
 set_performance

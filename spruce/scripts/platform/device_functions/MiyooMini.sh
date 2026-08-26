@@ -130,7 +130,7 @@ new_execution_loop() {
 }
 
 setup_for_retroarch(){
-    export CORE_DIR="/mnt/SDCARD/RetroArch/.retroarch/cores"
+    export CORE_DIR="$RA_CORE_DIR_32"
 
 	if [ -f "$EMU_DIR/${CORE}_libretro.so" ]; then
 		export CORE_PATH="$EMU_DIR/${CORE}_libretro.so"

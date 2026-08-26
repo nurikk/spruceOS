@@ -10,20 +10,23 @@ setup_for_retroarch
 
 prepare_ra_config 2>/dev/null
 
-# Ensure 64-bit cores directory is restored on any exit (normal, SIGTERM, crash)
-trap '
-    TMP_CFG="$(mktemp)"
-    sed "s|^libretro_directory.*|libretro_directory = \"./.retroarch/cores64\"|" "$PLATFORM_CFG" > "$TMP_CFG"
-    mv "$TMP_CFG" "$PLATFORM_CFG"
-' EXIT
+if [ -n "${PLATFORM_CFG:-}" ]; then
+    # Ensure 64-bit cores directory is restored on any exit (normal, SIGTERM, crash)
+    trap '
+        TMP_CFG="$(mktemp)"
+        sed "s|^libretro_directory.*|libretro_directory = \"./.retroarch/cores64\"|" "$PLATFORM_CFG" > "$TMP_CFG"
+        mv "$TMP_CFG" "$PLATFORM_CFG"
+    ' EXIT
 
-# Point RA at 32-bit cores directory for in-menu core browsing
-TMP_CFG="$(mktemp)"
-sed 's|^libretro_directory.*|libretro_directory = "./.retroarch/cores"|' "$PLATFORM_CFG" > "$TMP_CFG"
-mv "$TMP_CFG" "$PLATFORM_CFG"
+    # Point RA at 32-bit cores directory for in-menu core browsing
+    TMP_CFG="$(mktemp)"
+    sed 's|^libretro_directory.*|libretro_directory = "./.retroarch/cores"|' "$PLATFORM_CFG" > "$TMP_CFG"
+    mv "$TMP_CFG" "$PLATFORM_CFG"
+fi
 
 cd "$RA_DIR/"
-RA_PARAMS="-v --config ${PLATFORM_CFG}"
+RA_PARAMS="-v"
+[ -z "${PLATFORM_CFG:-}" ] || RA_PARAMS="$RA_PARAMS --config $PLATFORM_CFG"
 
 # Same BaseOS overlay and joypad autoconfig a game launch gets. Without it this
 # app ran on the universal cfg's sdl2 joypad driver, which sees no pad on

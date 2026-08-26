@@ -6,7 +6,31 @@
 #  we can try to make the file import chain cleaner)
 
 get_python_path() {
-    log_message "Missing get_python_path function"
+    [ -n "$DEVICE_PYTHON3_PATH" ] || {
+        printf 'DEVICE_PYTHON3_PATH is unset\n' >&2
+        return 1
+    }
+    printf '%s\n' "$DEVICE_PYTHON3_PATH"
+}
+
+get_mainui_path() {
+    PYTHON_PATH=$(get_python_path) || return 1
+    printf '%s/MainUI\n' "${PYTHON_PATH%/*}"
+}
+
+get_platform_path() {
+    case "$1" in
+        RA_DIR) value=$RA_DIR ;;
+        RA_CORE_DIR_32) value=$RA_CORE_DIR_32 ;;
+        RA_CORE_DIR_64) value=$RA_CORE_DIR_64 ;;
+        RA_PLATFORM_CONFIG) value=$RA_PLATFORM_CONFIG ;;
+        PYUI_SDL_DIR) value=$PYUI_SDL_DIR ;;
+        PYUI_EXTRA_LD_LIBRARY_PATH) value=$PYUI_EXTRA_LD_LIBRARY_PATH ;;
+        PORTMASTER_SDL_DIR) value=$PORTMASTER_SDL_DIR ;;
+        *) printf 'Unknown platform path declaration: %s\n' "$1" >&2; return 2 ;;
+    esac
+    [ -n "$value" ] || { printf 'Missing required platform path declaration: %s\n' "$1" >&2; return 1; }
+    printf '%s\n' "$value"
 }
 
 get_config_path() {
