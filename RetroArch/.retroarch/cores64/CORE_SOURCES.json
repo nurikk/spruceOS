@@ -1,0 +1,1989 @@
+{
+  "architecture": "aarch64",
+  "schema": 1,
+  "skipped": [
+    {
+      "name": "ardens",
+      "reason": "wrong architecture: Advanced Micro Devices X86-64"
+    },
+    {
+      "name": "vecx",
+      "reason": "new build adds DT_NEEDED libGL.so.1, which is not established in the TG4040 runtime baseline"
+    }
+  ],
+  "source_release": "https://github.com/spruceUI/Cores-spruce/releases/tag/beta-main",
+  "source_repository": "https://github.com/spruceUI/Cores-spruce",
+  "source_target": "main",
+  "target": "TrimUI Brick Pro / TG4040",
+  "unchanged_without_valid_buildbot_replacement": [
+    "ardens",
+    "easyrpg",
+    "ffmpeg",
+    "flycast",
+    "km_ludicrousn64_2k22_xtreme_amped",
+    "mednafen_pcfx",
+    "mgba",
+    "mkxp-z",
+    "mupen64plus",
+    "mupen64plus_next",
+    "parallel_n64",
+    "swanstation",
+    "tic80",
+    "uae4arm",
+    "vecx",
+    "yabasanshiro",
+    "yabasanshiro_a133p",
+    "yabasanshiro_smartpros"
+  ],
+  "updates": [
+    {
+      "asset": {
+        "name": "81_libretro.zip",
+        "sha256": "3c71a3c74dc93b4d0823a665d88a70bcd6b8a053848550fb5b6e31309ac44646",
+        "size": 211884,
+        "updated_at": "2026-08-05T23:37:39Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/81_libretro.zip"
+      },
+      "mode": 436,
+      "name": "81",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "d0443666f01e7ab0d87727a233bf857e1a07775446421b448669e224885c189f",
+        "size": 457552
+      },
+      "old": {
+        "sha256": "1a168fcc074faa26eec8c2c2c407643d43dff1e28757e98c44d979d565550d78",
+        "size": 473176
+      },
+      "path": "RetroArch/.retroarch/cores64/81_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "a5200_libretro.zip",
+        "sha256": "d4f14ac0d1d28458f710e73f8cc39f73cb30c7975246fb2b42a183b599114e2f",
+        "size": 248909,
+        "updated_at": "2026-08-05T23:37:18Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/a5200_libretro.zip"
+      },
+      "mode": 509,
+      "name": "a5200",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "901d063c41cb78835d333cbe9ea03f71465345a04165eac69a68967696206f11",
+        "size": 339456
+      },
+      "old": {
+        "sha256": "b42ae6eee8178c0eed9c0fe361112161ba081c8481076b06647e1a54c8a94d72",
+        "size": 274896
+      },
+      "path": "RetroArch/.retroarch/cores64/a5200_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "atari800_libretro.zip",
+        "sha256": "cc91e29bff38ffad203b0ca6a516b17b2e85b16d91fc9547bef4320e6d8e25cf",
+        "size": 773390,
+        "updated_at": "2026-08-05T23:37:42Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/atari800_libretro.zip"
+      },
+      "mode": 509,
+      "name": "atari800",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "9461bbb5e8148b620902f16e65f7ccd8614fee6e4e0284d8e9224ac6bd4e6964",
+        "size": 1054880
+      },
+      "old": {
+        "sha256": "26ba26a525b0a44aa7ea3f716de94635e4d6f646070460d498b313b823a95634",
+        "size": 878336
+      },
+      "path": "RetroArch/.retroarch/cores64/atari800_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "bluemsx_libretro.zip",
+        "sha256": "e33c6b329676c51ce83f9f61f1cf1a09e9ba45e7fb19cf0f896bad9b75e8b886",
+        "size": 1552538,
+        "updated_at": "2026-08-05T23:37:52Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/bluemsx_libretro.zip"
+      },
+      "mode": 509,
+      "name": "bluemsx",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "c6650f8e94a1cf924e5177621f9f56a39ebf6b222638c82c9b58ab12dd0953cd",
+        "size": 1863392
+      },
+      "old": {
+        "sha256": "eeaf51b29811ceb7677f75460d9d2746b987b3f5d5d0f4ffb4b21c8fd3d7be7d",
+        "size": 1450520
+      },
+      "path": "RetroArch/.retroarch/cores64/bluemsx_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "cap32_libretro.zip",
+        "sha256": "cbc9e85b2cb87fbae610f25aecfec78ef6063ce4039c7f24cf98d5ddfd585566",
+        "size": 720005,
+        "updated_at": "2026-08-05T23:37:28Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/cap32_libretro.zip"
+      },
+      "mode": 509,
+      "name": "cap32",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "b3afb302b744bce4e927bcca7e9a0f22f87ef8668c98b4c9fd4682843fbc16a9",
+        "size": 1603256
+      },
+      "old": {
+        "sha256": "e29d6b0f1ede813233c5ae065756370dd1d0b64be40dd64012c7dd900d25b31b",
+        "size": 1507832
+      },
+      "path": "RetroArch/.retroarch/cores64/cap32_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "chailove_libretro.zip",
+        "sha256": "49bfe5a96646c18ae7e3c3a6a0c7c1744441b65ba03ed8e69eaf04d81d8e8b4f",
+        "size": 2598132,
+        "updated_at": "2026-08-05T23:44:48Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/chailove_libretro.zip"
+      },
+      "mode": 509,
+      "name": "chailove",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "a9fc01dafb289334cc49f488dda2547360256430885d1a8e0eed7437d3e2eb14",
+        "size": 6261736
+      },
+      "old": {
+        "sha256": "3c57433ee6850e8d52db2a0109743f4a970429c96769212f80cf8c12ec8987d1",
+        "size": 3654968
+      },
+      "path": "RetroArch/.retroarch/cores64/chailove_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "chimerasnes_libretro.zip",
+        "sha256": "4cb64a4da9a341b4dd15e04179f9b1a9d245154a66330f338aa928071a5d39fb",
+        "size": 656010,
+        "updated_at": "2026-08-05T23:37:33Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/chimerasnes_libretro.zip"
+      },
+      "mode": 509,
+      "name": "chimerasnes",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6"
+        ],
+        "sha256": "5198d4f6ded589785a0a70c161dc7946e8fbd00ad77ae7971fd33958879672c6",
+        "size": 1037232
+      },
+      "old": {
+        "sha256": "e1a492b138796a3f5139248a7ac3242f803156f35eb51af27d70778fd6f6f0d9",
+        "size": 915528
+      },
+      "path": "RetroArch/.retroarch/cores64/chimerasnes_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "crocods_libretro.zip",
+        "sha256": "ee3f43fc17a03f6b0c81ee757e86a904abfd2e72c463ba97e8784b25d2a33353",
+        "size": 565151,
+        "updated_at": "2026-08-05T23:38:50Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/crocods_libretro.zip"
+      },
+      "mode": 509,
+      "name": "crocods",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "00aa59743e59d07d0a5a28f5e0455aafebfd17fce46e0a306b5e9b847e0ee17d",
+        "size": 692272
+      },
+      "old": {
+        "sha256": "3ff111f46772d541668a6b0b5f97d76742cf88fe6eb04f8beda58242ee1e26ef",
+        "size": 577768
+      },
+      "path": "RetroArch/.retroarch/cores64/crocods_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "daphne_libretro.zip",
+        "sha256": "d2dd5beba3c5d086d145d76153fa1cbe3ce634fe52c327ab159098e93ec8f9d5",
+        "size": 1809282,
+        "updated_at": "2026-08-05T23:42:29Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/daphne_libretro.zip"
+      },
+      "mode": 436,
+      "name": "daphne",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libdl.so.2",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "b1fc326ffb8c609c05deafa4caa19930bb3bb42520f289ceebe902988e2fd7e2",
+        "size": 3195768
+      },
+      "old": {
+        "sha256": "d4fcb412841005f27a76f89294bca2c01f2ef60d4291108d940cd7561a42dc3d",
+        "size": 3137240
+      },
+      "path": "RetroArch/.retroarch/cores64/daphne_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "dosbox_pure_libretro.zip",
+        "sha256": "e1976fbc31f03e40e420c5724380f0f3f3f2dffbd63adeb0f6fb3173a233511b",
+        "size": 2845268,
+        "updated_at": "2026-08-05T23:38:30Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/dosbox_pure_libretro.zip"
+      },
+      "mode": 436,
+      "name": "dosbox_pure",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "a5cbdea1b2dcfb2c8e62d7d749e600f2140770e26acdbaba38b3a6e3520b6bbd",
+        "size": 3329176
+      },
+      "old": {
+        "sha256": "0fa739000574d0dbf97b81fc50613f6d57bf5dd072f804b0ba36a440571edd4e",
+        "size": 3948952
+      },
+      "path": "RetroArch/.retroarch/cores64/dosbox_pure_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "ecwolf_libretro.zip",
+        "sha256": "b4b1efa76d7c06c944082c535bdce1cc5f2c7257d186aa8f24266de114f07605",
+        "size": 2138902,
+        "updated_at": "2026-08-05T23:44:16Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/ecwolf_libretro.zip"
+      },
+      "mode": 509,
+      "name": "ecwolf",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "ff1b0d3b6e005fcbf1cefcc01928b1849f0d06e9921a1c835a17eb70aaa198c9",
+        "size": 2484920
+      },
+      "old": {
+        "sha256": "abd8d9894481dfce1367a952e1c55d8a9aee6a1dab4f0c4904c005dfc7e548d7",
+        "size": 1859808
+      },
+      "path": "RetroArch/.retroarch/cores64/ecwolf_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "fake08_libretro.zip",
+        "sha256": "0d378bc54b7e75160f43a7bfdc65948e55ea5b6fd25685fa0abec6bed588359a",
+        "size": 769365,
+        "updated_at": "2026-08-05T23:40:52Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/fake08_libretro.zip"
+      },
+      "mode": 509,
+      "name": "fake08",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "7933d89c25498f7417eca6eae62dbdafc4907bf425de6dd118cef1fbcc83ba0c",
+        "size": 1000656
+      },
+      "old": {
+        "sha256": "4795fc4f9f3d96f75eac74e8768aa137c290957d5a277e4ab8830e5c033ffd97",
+        "size": 736096
+      },
+      "path": "RetroArch/.retroarch/cores64/fake08_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "fbalpha2012_libretro.zip",
+        "sha256": "53e2391c0c5a57861355e40344134ffe293de2998be04604e7edd130b0f3f671",
+        "size": 9672088,
+        "updated_at": "2026-08-05T23:40:56Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/fbalpha2012_libretro.zip"
+      },
+      "mode": 509,
+      "name": "fbalpha2012",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "3a31217d9b881a84fdcfc6732390fad91a4cd7ec9e048eeea827b83ed16f50ff",
+        "size": 24631976
+      },
+      "old": {
+        "sha256": "437f37526dad9f68e728c50f23e7ed3b9acab0d1b9912ffcf6834fbc5ce6811c",
+        "size": 21849608
+      },
+      "path": "RetroArch/.retroarch/cores64/fbalpha2012_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "fbneo_libretro.zip",
+        "sha256": "729c489bf610250747a8cfb3a73c460daef76e10c3dfc5c4c138096835686103",
+        "size": 20552011,
+        "updated_at": "2026-08-05T23:43:55Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/fbneo_libretro.zip"
+      },
+      "mode": 509,
+      "name": "fbneo",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "321d91cccd2bffa5ec00c176343b40ccd37712b82bc0c18ce09dc5a482185f2d",
+        "size": 82534888
+      },
+      "old": {
+        "sha256": "a95ba36668f1421ac09f1c43d4fabd62494ddcf2c67a9d793eeb4e792a8781d2",
+        "size": 67472264
+      },
+      "path": "RetroArch/.retroarch/cores64/fbneo_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "fceumm_libretro.zip",
+        "sha256": "894975c25d723f6e26b33c289614c1b255ba982fe3ece00991d5a637eec05ae4",
+        "size": 1443050,
+        "updated_at": "2026-08-05T23:37:47Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/fceumm_libretro.zip"
+      },
+      "mode": 509,
+      "name": "fceumm",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "640f2b0665b29776d16ee08bc17b19b3e8c82ddc575f945937fe53f8b0277a70",
+        "size": 4756288
+      },
+      "old": {
+        "sha256": "6431b35e902bf41921a6deddd1529621ff608ba26c55d4d6b98e919b5bc6b68d",
+        "size": 2683792
+      },
+      "path": "RetroArch/.retroarch/cores64/fceumm_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "fmsx_libretro.zip",
+        "sha256": "57f024a2f1288562de340ebc7e1efd06a993ecd96cc028afc04f2e4a49a6763a",
+        "size": 254644,
+        "updated_at": "2026-08-05T23:43:50Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/fmsx_libretro.zip"
+      },
+      "mode": 509,
+      "name": "fmsx",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "5e72c1e9d7c6afa31cb1396cd700254c589e94a4327ef4cbcc11aa0fff0663f7",
+        "size": 282848
+      },
+      "old": {
+        "sha256": "e5e9f5760890aff7d965d0f7ea4b9bd6ac6ab7aa5f986555969f3efd002f7ece",
+        "size": 247616
+      },
+      "path": "RetroArch/.retroarch/cores64/fmsx_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "freechaf_libretro.zip",
+        "sha256": "4c497f4a0fab19e2b7ae96d692837157efb8a76dd3356745e091f484cd81bdd9",
+        "size": 87072,
+        "updated_at": "2026-08-05T23:38:25Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/freechaf_libretro.zip"
+      },
+      "mode": 509,
+      "name": "freechaf",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "54064a6414b18ad7aea1c3284ec48a558a7cef8f3551bf09fdd398fb84c759bf",
+        "size": 112720
+      },
+      "old": {
+        "sha256": "8bd39eef33a1d4399bee38618806e55be25265f3177d73c8a3de9966dd575c69",
+        "size": 84512
+      },
+      "path": "RetroArch/.retroarch/cores64/freechaf_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "freeintv_libretro.zip",
+        "sha256": "26596fcd70744c329a0cd334275a0cd834c7fb867aa9dd5d2bddb4391e47b20c",
+        "size": 995311,
+        "updated_at": "2026-08-05T23:37:30Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/freeintv_libretro.zip"
+      },
+      "mode": 509,
+      "name": "freeintv",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "4b919af5109219c2f3ddde2fd34b921b3b9c373df43629e8cbc4855f0d3c18a5",
+        "size": 617664
+      },
+      "old": {
+        "sha256": "47704b0b5e3f64fc18efe05d3e4ad510c24432b69a0ade460afd18813974094b",
+        "size": 96024
+      },
+      "path": "RetroArch/.retroarch/cores64/freeintv_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "fuse_libretro.zip",
+        "sha256": "d51b30ea2ca929461496c3849c253b0891a7cf3e613d7c2c185050e98d0bae65",
+        "size": 2012418,
+        "updated_at": "2026-08-05T23:45:16Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/fuse_libretro.zip"
+      },
+      "mode": 509,
+      "name": "fuse",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "3e39892e86353063589f98313082c57bd84d529921d61957a363f9d58cd524e5",
+        "size": 2606328
+      },
+      "old": {
+        "sha256": "6bcc2710f717294fcf60e60c88e7b44d7a118c2c319463d49d3bc0a3e1b6f206",
+        "size": 2181520
+      },
+      "path": "RetroArch/.retroarch/cores64/fuse_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "gambatte_libretro.zip",
+        "sha256": "291d5b014f3619b2f4cccfe14d6ce78900506cb621b164543d63fca32387d062",
+        "size": 946184,
+        "updated_at": "2026-08-05T23:39:41Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/gambatte_libretro.zip"
+      },
+      "mode": 509,
+      "name": "gambatte",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.27",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "fe121582b551ef6241a007791d4a1e7c45341fa48799b1695fd4d305246ce736",
+        "size": 4927104
+      },
+      "old": {
+        "sha256": "22695dbd025f084e6be21362a55ceecf39bb3bda1be37234f6a63521c4345340",
+        "size": 1915736
+      },
+      "path": "RetroArch/.retroarch/cores64/gambatte_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "gearboy_libretro.zip",
+        "sha256": "383bc86df5bcc03d28d7ac6ec3c725cc2dcab1eec44ca6254f1ed5ab36578249",
+        "size": 395724,
+        "updated_at": "2026-08-05T23:37:37Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/gearboy_libretro.zip"
+      },
+      "mode": 436,
+      "name": "gearboy",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "7f2ea61a13a9c0666bdd23b030d2d17e1be033f14dddb9e7ee5eca1b0b551f09",
+        "size": 634816
+      },
+      "old": {
+        "sha256": "ffb11d35f7a178aaa76db4b27042774d4c78ac4c379aabd46b997561188a100e",
+        "size": 396288
+      },
+      "path": "RetroArch/.retroarch/cores64/gearboy_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "gearcoleco_libretro.zip",
+        "sha256": "b7134e78ad21b02f775345b8b207396b250b0762d987d086794fbdfb7d70e099",
+        "size": 340634,
+        "updated_at": "2026-08-05T23:41:39Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/gearcoleco_libretro.zip"
+      },
+      "mode": 509,
+      "name": "gearcoleco",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "d514e9efc4fcdfe34b9d6db3af64dc035a0e2c3ef7a91e44fc809f8084774306",
+        "size": 651656
+      },
+      "old": {
+        "sha256": "ea32e624cf1a969a683deca4bfe6f249d310805506b60afb9d76e8e5180465cf",
+        "size": 605832
+      },
+      "path": "RetroArch/.retroarch/cores64/gearcoleco_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "gearsystem_libretro.zip",
+        "sha256": "794c3fd184d431ed4ac567f2bfc9393162383ffa06877dbf60d93e02c24fb879",
+        "size": 422195,
+        "updated_at": "2026-08-05T23:37:57Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/gearsystem_libretro.zip"
+      },
+      "mode": 509,
+      "name": "gearsystem",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "36b51016ca6d027ed2864354498e40794bfb90e5923e29c4ecdd2e6e23b94260",
+        "size": 706824
+      },
+      "old": {
+        "sha256": "7b8b0c91e62c8e5648bc66330cde1326dfe9c349962b439a409e7352975f060e",
+        "size": 568352
+      },
+      "path": "RetroArch/.retroarch/cores64/gearsystem_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "genesis_plus_gx_libretro.zip",
+        "sha256": "5f1cc0d380ab8f63b1984d32e29e9f02ff9f6f3b9e6cf3112647bccfe4082e5c",
+        "size": 2435048,
+        "updated_at": "2026-08-05T23:39:42Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/genesis_plus_gx_libretro.zip"
+      },
+      "mode": 509,
+      "name": "genesis_plus_gx",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "9d82ac11d641deced789d3f85ec2a49908b05e3be7b216816503e169e1e3ee98",
+        "size": 13063136
+      },
+      "old": {
+        "sha256": "d4cbc507414db7e587352fda530918abed1945f6a1a3efea61ad776e9da8e1b9",
+        "size": 12270744
+      },
+      "path": "RetroArch/.retroarch/cores64/genesis_plus_gx_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "genesis_plus_gx_wide_libretro.zip",
+        "sha256": "0180ce84714e4d60796d96964edf4d6000a30207ed24ac8206f30936e7e487ec",
+        "size": 2216637,
+        "updated_at": "2026-08-05T23:38:13Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/genesis_plus_gx_wide_libretro.zip"
+      },
+      "mode": 436,
+      "name": "genesis_plus_gx_wide",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "b9905f2ac321901cb3efde03ab0184f5e81fdcd3263670ea30cbcad2311a91f9",
+        "size": 12370552
+      },
+      "old": {
+        "sha256": "96eb5e2771e03ae3c867b31db8d8413e951c2dff4e3fb4b7ac8b1749b3f44742",
+        "size": 11534200
+      },
+      "path": "RetroArch/.retroarch/cores64/genesis_plus_gx_wide_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "gme_libretro.zip",
+        "sha256": "32ddd73a1bb591b2335481291eeb4f97f8074b59180821a7091a443e35062e7f",
+        "size": 518722,
+        "updated_at": "2026-08-05T23:40:21Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/gme_libretro.zip"
+      },
+      "mode": 436,
+      "name": "gme",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "a3df3db6da9afb2526896f9fa873127c8c770fcabfb54d3de4254ca91fdcdd35",
+        "size": 920296
+      },
+      "old": {
+        "sha256": "b99e6b7b9d0c3ba473766cbfea8249eb029e15dc2d0199fa3bed88a31a4c41a7",
+        "size": 598464
+      },
+      "path": "RetroArch/.retroarch/cores64/gme_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "gpsp_libretro.zip",
+        "sha256": "382ef6fecb145ddd248acabe5de6dc5a001dbedaeb425d12a8ce4c3f0fa0398f",
+        "size": 561993,
+        "updated_at": "2026-08-05T23:39:07Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/gpsp_libretro.zip"
+      },
+      "mode": 509,
+      "name": "gpsp",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "52cf289972fa36b67aa663e6deec7b173c5e72e2264e8b252383e85d9223297b",
+        "size": 937896
+      },
+      "old": {
+        "sha256": "6a706cf90d9bd750ea9ae511405fad6d81ea10cc13ebb69307b8342bee40b3d3",
+        "size": 856992
+      },
+      "path": "RetroArch/.retroarch/cores64/gpsp_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "gw_libretro.zip",
+        "sha256": "af89ee5d18b7de8c5f39fdc6bcbc1a4ce3df9fd90866ca16139f08c5c8b510a2",
+        "size": 386444,
+        "updated_at": "2026-08-05T23:37:20Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/gw_libretro.zip"
+      },
+      "mode": 509,
+      "name": "gw",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "b4e69b9c8646ffc67aa56848e0c293e96dbb0fd3ead4682d565ada3eceafa15c",
+        "size": 615888
+      },
+      "old": {
+        "sha256": "95910edb443e73749c694549daf224eff9043c196c831d2fc6f5202f20179faf",
+        "size": 559096
+      },
+      "path": "RetroArch/.retroarch/cores64/gw_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "handy_libretro.zip",
+        "sha256": "459fe4fa71db674560e6dd629f8657d2dce47087697fd341e7167e62e00c5027",
+        "size": 211183,
+        "updated_at": "2026-08-05T23:44:08Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/handy_libretro.zip"
+      },
+      "mode": 509,
+      "name": "handy",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "d15bfad88cf605f42f99d6e7d75f95f874d381755e9a3f5b0b5d6fd327cc1575",
+        "size": 925584
+      },
+      "old": {
+        "sha256": "58762d9673991c8c2603e976394947a55885f566261c789286d03beaf9b0ed2e",
+        "size": 895248
+      },
+      "path": "RetroArch/.retroarch/cores64/handy_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "hatari_libretro.zip",
+        "sha256": "a3162739c4bf2f9561abc616a9f318b51ec1033a713e68e2d250307780f0d76b",
+        "size": 2511270,
+        "updated_at": "2026-08-05T23:44:51Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/hatari_libretro.zip"
+      },
+      "mode": 436,
+      "name": "hatari",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libpthread.so.0",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "fe552c138f26ccddfa4dbd1857f36d859ad36cbe3b5a6fd1b4597fa23cff2109",
+        "size": 3789016
+      },
+      "old": {
+        "sha256": "2d43c9883af62b37a4a9a909b23e8ad598c568b0ac2394018af201521b18cfc6",
+        "size": 3309040
+      },
+      "path": "RetroArch/.retroarch/cores64/hatari_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "libgametank_libretro.zip",
+        "sha256": "8cb457fa2486049e3635679140e681ac236fbc9507bf922d8e48d42071da6b78",
+        "size": 420133,
+        "updated_at": "2026-08-05T23:41:43Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/libgametank_libretro.zip"
+      },
+      "mode": 436,
+      "name": "libgametank",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.18",
+        "needed": [
+          "libc.so.6",
+          "libpthread.so.0",
+          "libdl.so.2"
+        ],
+        "sha256": "a16e3242be94ccd09216fb171d9b394bf63ec1030db52f7e171e15f4425ec7c8",
+        "size": 423872
+      },
+      "old": {
+        "sha256": "0851dd54970adfe7594ea1a686a235936a3580c74e37dddc6ca0e6a0aa9bb1da",
+        "size": 432424
+      },
+      "path": "RetroArch/.retroarch/cores64/libgametank_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "lowresnx_libretro.zip",
+        "sha256": "1c64ecc7debc9785169b7e493c38524c3cb77b359a4e9a09b1d21d22890e2c50",
+        "size": 119149,
+        "updated_at": "2026-08-05T23:39:03Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/lowresnx_libretro.zip"
+      },
+      "mode": 436,
+      "name": "lowresnx",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "edf110e984faf955c63600b36d0fdb1251ea219b2dd8fa9959388a37890b3c8d",
+        "size": 155672
+      },
+      "old": {
+        "sha256": "ec7bedca0364ed69498092e48f3b370076091687b2ded9f4d123b3687995e588",
+        "size": 129184
+      },
+      "path": "RetroArch/.retroarch/cores64/lowresnx_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mame2003_plus_libretro.zip",
+        "sha256": "1c7abb684fbcb699e513ea60cba05c2b91bf388828f61866e768f314adc3fcd5",
+        "size": 18793052,
+        "updated_at": "2026-08-05T23:45:42Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mame2003_plus_libretro.zip"
+      },
+      "mode": 509,
+      "name": "mame2003_plus",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "abe5de79bea3fc1a085d221f461f68dbb7b4100fad8b4e376404d933dd41b626",
+        "size": 43119008
+      },
+      "old": {
+        "sha256": "1a092b24d1083ab37c8c9bac8d0aa4fda0aceb3f84fc15a0f7c4976f10e68dd4",
+        "size": 39745248
+      },
+      "path": "RetroArch/.retroarch/cores64/mame2003_plus_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mednafen_lynx_libretro.zip",
+        "sha256": "8faf37c8f0bde10a5944e60eb51f5d20f3c147a003018b6c4bc64709fd6be0df",
+        "size": 188374,
+        "updated_at": "2026-08-05T23:39:11Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mednafen_lynx_libretro.zip"
+      },
+      "mode": 509,
+      "name": "mednafen_lynx",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "7681c558428d0490dd91af225ea83a82112a06cf5b19fe6f6d69a362b3bffaf6",
+        "size": 217608
+      },
+      "old": {
+        "sha256": "3e0886b521d58113e1fb557b739eed5e0f4da01ef41882214682356a7afcd8cd",
+        "size": 187352
+      },
+      "path": "RetroArch/.retroarch/cores64/mednafen_lynx_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mednafen_ngp_libretro.zip",
+        "sha256": "e10cdcdf0214a5b9e1d4216047415b9eb890725fb32db12a28b28d98b7dd2b36",
+        "size": 221499,
+        "updated_at": "2026-08-05T23:42:11Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mednafen_ngp_libretro.zip"
+      },
+      "mode": 509,
+      "name": "mednafen_ngp",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "675aa77885a8f61a93762067406ef42b0dad56eb2372b1e0d6306eaec70fa0f4",
+        "size": 431328
+      },
+      "old": {
+        "sha256": "bdb01ccad3343dac1c3bf7af5479124f507e62c7457c3cfb9f22e0ad9efeea29",
+        "size": 375432
+      },
+      "path": "RetroArch/.retroarch/cores64/mednafen_ngp_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mednafen_pce_fast_libretro.zip",
+        "sha256": "dfe1f60091583d09af6065637a6350820ac0842a527912293d9e194c0f69664c",
+        "size": 1130920,
+        "updated_at": "2026-08-05T23:41:32Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mednafen_pce_fast_libretro.zip"
+      },
+      "mode": 509,
+      "name": "mednafen_pce_fast",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.27",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "cc9fe8a52a38271fc5d722c6d902afb7346aa915048b4dbdb0ce79c45121081c",
+        "size": 4536152
+      },
+      "old": {
+        "sha256": "8bd307b247dd293bf132032b9fa93528030fc1f749ee51b51e964dde6aff61c7",
+        "size": 3940584
+      },
+      "path": "RetroArch/.retroarch/cores64/mednafen_pce_fast_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mednafen_supafaust_libretro.zip",
+        "sha256": "4c5022d70ad88835fe19eb8032573b44715fac705e1c9aa18d51ed0ea1917213",
+        "size": 883714,
+        "updated_at": "2026-08-05T23:41:38Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mednafen_supafaust_libretro.zip"
+      },
+      "mode": 509,
+      "name": "mednafen_supafaust",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libpthread.so.0",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "40c16524b56cf309b11dfd9a35308bfafc426fcf3639f05f2a02ae4e335f565a",
+        "size": 1334288
+      },
+      "old": {
+        "sha256": "62cd3e06002103ac76e223f54755d09fd9dd69e63cd35d3064c82bcf177cca6b",
+        "size": 1105256
+      },
+      "path": "RetroArch/.retroarch/cores64/mednafen_supafaust_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mednafen_supergrafx_libretro.zip",
+        "sha256": "0f4435eaa997711c203a6d5ecd25739435b220775871e845d1b7dfc403d0a6b9",
+        "size": 1013701,
+        "updated_at": "2026-08-05T23:42:52Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mednafen_supergrafx_libretro.zip"
+      },
+      "mode": 509,
+      "name": "mednafen_supergrafx",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.27",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "6da20f6a1eaf4711a7b4bfc0350846edf7ee1b62008fd288fd3b7b0046152470",
+        "size": 3767288
+      },
+      "old": {
+        "sha256": "410fbf0151d0c19d72e966548f84a54d8452abfa17baf8d4e20197f578f71da9",
+        "size": 3661664
+      },
+      "path": "RetroArch/.retroarch/cores64/mednafen_supergrafx_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mednafen_vb_libretro.zip",
+        "sha256": "bee07e5952059ecb561321ecbf140536fab3d0964094f604d43e7688ef0fb9d4",
+        "size": 150192,
+        "updated_at": "2026-08-05T23:42:16Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mednafen_vb_libretro.zip"
+      },
+      "mode": 509,
+      "name": "mednafen_vb",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "6e0760c82f200d1d0022d28166af5864fa844aaa4cfc4428610c760c8d508fc8",
+        "size": 201712
+      },
+      "old": {
+        "sha256": "2064ec06323fb9948056aacba62558c3c21bd604fbbb821815ce8b53a0eb5e3b",
+        "size": 148088
+      },
+      "path": "RetroArch/.retroarch/cores64/mednafen_vb_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "mednafen_wswan_libretro.zip",
+        "sha256": "854f04c14904e3f07c2827fd7d39afd17a95efa726f009412e260ab44c34a5b0",
+        "size": 280713,
+        "updated_at": "2026-08-05T23:38:33Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/mednafen_wswan_libretro.zip"
+      },
+      "mode": 436,
+      "name": "mednafen_wswan",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "89a9625a214407c853cadee6f7106dc4a83a3482fd682750704a5cf37b5e1c15",
+        "size": 1188776
+      },
+      "old": {
+        "sha256": "67f61553b0b2ecc0faab6a1a693a4101cdc88f8e837baa8ba09e6100bc643092",
+        "size": 221960
+      },
+      "path": "RetroArch/.retroarch/cores64/mednafen_wswan_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "neocd_libretro.zip",
+        "sha256": "3eda4a67271ca45da50e4802d418babef0d434aac02269dfdd5fad49ddcfa85e",
+        "size": 981568,
+        "updated_at": "2026-08-05T23:39:48Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/neocd_libretro.zip"
+      },
+      "mode": 509,
+      "name": "neocd",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "33bb8ae182df21d258b4ea9cf838fb752b1c1f188cad440d5d2629f91745ee00",
+        "size": 1417744
+      },
+      "old": {
+        "sha256": "881e7002461da125f893cd3c2d4ea35ed6a349d18dec3bb8ad3249426c7efbfa",
+        "size": 1385064
+      },
+      "path": "RetroArch/.retroarch/cores64/neocd_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "nestopia_libretro.zip",
+        "sha256": "065834e920781723c998edc3a17b039094c02e4885cba119bad93ab1abf780aa",
+        "size": 1546415,
+        "updated_at": "2026-08-05T23:42:39Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/nestopia_libretro.zip"
+      },
+      "mode": 509,
+      "name": "nestopia",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "9aa743bab792a43e61a1cb91e5615a0d10e1003d1122f3439ef1952cb0226830",
+        "size": 5861560
+      },
+      "old": {
+        "sha256": "2eef711950e5c4fe3dee40fd65a5fe6c78aef8dc9fa887f023d8906fbe1b1bab",
+        "size": 5332208
+      },
+      "path": "RetroArch/.retroarch/cores64/nestopia_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "np2kai_libretro.zip",
+        "sha256": "03ec66e88a3963b8a4f09cc42eedf804599fd37fc82c99ad6b5e73608033b65c",
+        "size": 1797259,
+        "updated_at": "2026-08-05T23:39:36Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/np2kai_libretro.zip"
+      },
+      "mode": 436,
+      "name": "np2kai",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "16c66f1a87a473ba713bd18376efc3b0a08e325ac0e8d6a4cfee17f80262e273",
+        "size": 2756712
+      },
+      "old": {
+        "sha256": "2f6729b94aad3975600546dca53d882b2023abb2c57485ac740b556df744bf7f",
+        "size": 2487952
+      },
+      "path": "RetroArch/.retroarch/cores64/np2kai_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "o2em_libretro.zip",
+        "sha256": "360a5685828a1b59392f2feff8d5c6514b659b2f673374a1556d81f545613486",
+        "size": 271601,
+        "updated_at": "2026-08-05T23:42:02Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/o2em_libretro.zip"
+      },
+      "mode": 509,
+      "name": "o2em",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "2eac9f3553b1e5b6f476ebab4f83645bf4a2de78e7a2978c0a8be54a043570a0",
+        "size": 368376
+      },
+      "old": {
+        "sha256": "0ebc13cf70933a90274127451102ca2ec17590ea525ee4a430f772b2780094a0",
+        "size": 342056
+      },
+      "path": "RetroArch/.retroarch/cores64/o2em_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "opera_libretro.zip",
+        "sha256": "66901ac18f08353006e7aba67a573a0aae8ca817813febd36b7f84ce6fbe685e",
+        "size": 465160,
+        "updated_at": "2026-08-05T23:39:59Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/opera_libretro.zip"
+      },
+      "mode": 436,
+      "name": "opera",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libpthread.so.0",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "30fbc2dc0708e43d7a195fcd1cc4a2c99227f13f5aacb338b3d87e8577d53548",
+        "size": 565560
+      },
+      "old": {
+        "sha256": "54b19b34500aee2db2ad524eb37c8d6b2054a12435d440729428b1ae73863edb",
+        "size": 376696
+      },
+      "path": "RetroArch/.retroarch/cores64/opera_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "pcsx_rearmed_libretro.zip",
+        "sha256": "39d5eaa3992435b30f53bf5c7030a256d0c1bd3479d2df1d8f2699a94b949857",
+        "size": 1282947,
+        "updated_at": "2026-08-05T23:41:20Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/pcsx_rearmed_libretro.zip"
+      },
+      "mode": 509,
+      "name": "pcsx_rearmed",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libpthread.so.0",
+          "libdl.so.2",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "a1019083960e2dc2f87a544e112e667f5ada2d012c26ad663b80dcb823ce4300",
+        "size": 1910320
+      },
+      "old": {
+        "sha256": "496439086a79b255add8b46f0b8713c835a5cc1736db072e2e5d6039e84b88e4",
+        "size": 1720008
+      },
+      "path": "RetroArch/.retroarch/cores64/pcsx_rearmed_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "picodrive_libretro.zip",
+        "sha256": "73ed853a799d6fb133bfbb10214511e04293774d8e88dac6d7b8182d0122f822",
+        "size": 872784,
+        "updated_at": "2026-08-05T23:41:00Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/picodrive_libretro.zip"
+      },
+      "mode": 509,
+      "name": "picodrive",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1",
+          "libm.so.6"
+        ],
+        "sha256": "8f3d8d524f85896d939d6d01dd8524b9faddaef42c7a80f70ac3e09e9c33c483",
+        "size": 2065440
+      },
+      "old": {
+        "sha256": "d1198fd5afe39eecde905d650bd48f22d8ecb98b9a509efe7bffe9f2db5a2a9a",
+        "size": 1503040
+      },
+      "path": "RetroArch/.retroarch/cores64/picodrive_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "pokemini_libretro.zip",
+        "sha256": "c904f80369822cd13cb72c74665142b2f8246a996ea27c1914714c234182e1f3",
+        "size": 241897,
+        "updated_at": "2026-08-05T23:43:53Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/pokemini_libretro.zip"
+      },
+      "mode": 509,
+      "name": "pokemini",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "79452612f23b8b71815684a80b12c24960337232d24e5a77d4315832671ce51a",
+        "size": 418032
+      },
+      "old": {
+        "sha256": "af03e17445518949fe1ff06d0708b60fa1177b37d160eab1366dd5eba5c09cb0",
+        "size": 368520
+      },
+      "path": "RetroArch/.retroarch/cores64/pokemini_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "potator_libretro.zip",
+        "sha256": "fc580c95742417cc45c698cc1ae0ff6107b5fb596532e7b5355f8fac7662ea92",
+        "size": 46144,
+        "updated_at": "2026-08-05T23:45:12Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/potator_libretro.zip"
+      },
+      "mode": 509,
+      "name": "potator",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "6fd73f2261490a358cb22e5f16be4b51c537b0fd5d0c5a703326bffb1868ea4f",
+        "size": 72328
+      },
+      "old": {
+        "sha256": "d7411b0adfba8aaf3503d6c18a6d065318b4cd5cf58ea9da7e743bb07315af6a",
+        "size": 62536
+      },
+      "path": "RetroArch/.retroarch/cores64/potator_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "prboom_libretro.zip",
+        "sha256": "281dfbeda9d49d3047e43404ac5aeb063fa0aec2f576bdd30e1120a43f214a69",
+        "size": 2227595,
+        "updated_at": "2026-08-05T23:45:55Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/prboom_libretro.zip"
+      },
+      "mode": 509,
+      "name": "prboom",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libpthread.so.0",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "776425098306b10d5a48af6b3fac1d147b89fe5147b33ea91cf896031633f4bf",
+        "size": 3740448
+      },
+      "old": {
+        "sha256": "ba8b398edc1220d5860c2e2305694e3645a2ec9158a9963a7dc91172ffd48e6f",
+        "size": 1603240
+      },
+      "path": "RetroArch/.retroarch/cores64/prboom_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "prosystem_libretro.zip",
+        "sha256": "38133c1aba506279a7195529ef1d1b53256a4d0d26efe6a9cae9058bf06f83f9",
+        "size": 130165,
+        "updated_at": "2026-08-05T23:44:24Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/prosystem_libretro.zip"
+      },
+      "mode": 509,
+      "name": "prosystem",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "431841a4737cf2f4f4272100297a9a00ce262ed9212d719d83d990202fa2253b",
+        "size": 226496
+      },
+      "old": {
+        "sha256": "093aed3a329637bb57124504ba988b77998d813d3fddc5731a1746633d330c28",
+        "size": 182128
+      },
+      "path": "RetroArch/.retroarch/cores64/prosystem_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "puae2021_libretro.zip",
+        "sha256": "b14774a1ee5d460682c41a800411aa76ef1cf554f65389ab0b490ee17f189f3d",
+        "size": 7918915,
+        "updated_at": "2026-08-05T23:44:07Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/puae2021_libretro.zip"
+      },
+      "mode": 509,
+      "name": "puae2021",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libpthread.so.0",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "864e54060b34b0ddc2c72773462af30e9a6349bcfceafb6e976387441f4f86f6",
+        "size": 10401336
+      },
+      "old": {
+        "sha256": "ba8c1d288a90954b8c5ea12c3aa99ae0bc6ff05eb81ce8e00c048df932f060d1",
+        "size": 10263416
+      },
+      "path": "RetroArch/.retroarch/cores64/puae2021_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "puzzlescript_libretro.zip",
+        "sha256": "c334fe3755d3a3661bbc51956f138fd9209b4c95d452cbec89580a2df6d39559",
+        "size": 1315139,
+        "updated_at": "2026-08-05T23:39:18Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/puzzlescript_libretro.zip"
+      },
+      "mode": 436,
+      "name": "puzzlescript",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libpthread.so.0",
+          "libdl.so.2",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "4c7d1b60baa132d891b2f51406a365aa4005cf66c6bcd8fcf6f876b7de76a8a2",
+        "size": 2021768
+      },
+      "old": {
+        "sha256": "8ec8ae5139af18853604c3e8a8054734a6472c4e4ff869ca0b0266e8620a77b5",
+        "size": 1900320
+      },
+      "path": "RetroArch/.retroarch/cores64/puzzlescript_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "px68k_libretro.zip",
+        "sha256": "c0978f047a733cb55b99c4468111446fba3914d7eab3006e200cda519762931f",
+        "size": 1776615,
+        "updated_at": "2026-08-05T23:39:31Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/px68k_libretro.zip"
+      },
+      "mode": 509,
+      "name": "px68k",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "2c1de530698af552366f22e4bba748b7d9d43402a2bed290de116c019ba46e1c",
+        "size": 3308192
+      },
+      "old": {
+        "sha256": "b0f4469381f726614b3fc648b0ef21d6af47627f236c5a856abfc24b28f634c0",
+        "size": 951056
+      },
+      "path": "RetroArch/.retroarch/cores64/px68k_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "quasi88_libretro.zip",
+        "sha256": "d116736eb40d3ce5ca80de9ccfc3074b37f7376343402be74cb68b028c3ff34d",
+        "size": 1092194,
+        "updated_at": "2026-08-05T23:39:57Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/quasi88_libretro.zip"
+      },
+      "mode": 436,
+      "name": "quasi88",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "f76986f00ba2cfc305e717a405204ec4a543b30ab3b3a5ae53687b214952c72e",
+        "size": 2322872
+      },
+      "old": {
+        "sha256": "1459a7ca788cb9d6070b8ceb54e48914aafdcfae4c8b0e693e5a8e9b50c1e88f",
+        "size": 2193400
+      },
+      "path": "RetroArch/.retroarch/cores64/quasi88_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "quicknes_libretro.zip",
+        "sha256": "df896f008198b4fba833f7b56d68226f33e552e0de60d493beb84038bff7d3b2",
+        "size": 399893,
+        "updated_at": "2026-08-05T23:38:26Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/quicknes_libretro.zip"
+      },
+      "mode": 509,
+      "name": "quicknes",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "dc91612b6180c3f373fec7e5b5c4157d6d07eb59364826e574ad2d929107789d",
+        "size": 1613944
+      },
+      "old": {
+        "sha256": "9bc2a3d7f298041128935ff7a573a6e8086b168e8490fdd29b10bc882ae32e6e",
+        "size": 1335792
+      },
+      "path": "RetroArch/.retroarch/cores64/quicknes_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "race_libretro.zip",
+        "sha256": "1c46d2aee503feabb334807225b555a27e28017c5847beedced532808b108a1d",
+        "size": 242047,
+        "updated_at": "2026-08-05T23:40:57Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/race_libretro.zip"
+      },
+      "mode": 509,
+      "name": "race",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "67c432adb1c0baf1fdbaceb4851cd3f11545cbc51267f5441fbff5073ea9261c",
+        "size": 445288
+      },
+      "old": {
+        "sha256": "2d5083f77f1e85ae832157ec7f427ae6d563bba6d96884c7ce7ef7450345a7da",
+        "size": 371696
+      },
+      "path": "RetroArch/.retroarch/cores64/race_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "reminiscence_libretro.zip",
+        "sha256": "f92c18bf77064f8c64cdb94dc37c3d0a234c091012b5f80806738ffc30f3e4b1",
+        "size": 537968,
+        "updated_at": "2026-08-05T23:45:13Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/reminiscence_libretro.zip"
+      },
+      "mode": 436,
+      "name": "reminiscence",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "7b70ed32be492f039aee5879b1b4c3b81f05e3058ce0d031e4134bf0cace3389",
+        "size": 542656
+      },
+      "old": {
+        "sha256": "59ee6cfb2f4411bfc237994fc243aac6b0f3bd7fb1a8a39d4a62def8acf02d56",
+        "size": 464672
+      },
+      "path": "RetroArch/.retroarch/cores64/reminiscence_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "retro8_libretro.zip",
+        "sha256": "5088bc4d52d72908ccb5e5240c28668cbdd82330906249bd520401813562f079",
+        "size": 341674,
+        "updated_at": "2026-08-05T23:39:42Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/retro8_libretro.zip"
+      },
+      "mode": 436,
+      "name": "retro8",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.27",
+        "needed": [
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "3597aefe10a88febf95dec2340b75b2162f36ba5a5d8c52dbc48c775a9ffa220",
+        "size": 410640
+      },
+      "old": {
+        "sha256": "f0c715cb666d1af56bad7934081bdbf922037e5558500aa64dd9b7653648d31d",
+        "size": 380256
+      },
+      "path": "RetroArch/.retroarch/cores64/retro8_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "sameduck_libretro.zip",
+        "sha256": "478779a5c3a2fa10cfe4f9ed1fb94e793bb40bc9635d1b7f9d2f62ac7c5249cb",
+        "size": 106887,
+        "updated_at": "2026-08-05T23:43:56Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/sameduck_libretro.zip"
+      },
+      "mode": 509,
+      "name": "sameduck",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "145cb822cb4227214d8eb5a33920376c159e4acecae50723b847ecd68c6d156d",
+        "size": 122152
+      },
+      "old": {
+        "sha256": "a86c04ec18c3c89ac3df829b2f6d4b28aca9f5b240335bbb62ae8ca8784e23f5",
+        "size": 106032
+      },
+      "path": "RetroArch/.retroarch/cores64/sameduck_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "snes9x_libretro.zip",
+        "sha256": "48edd6be82d379595b00588c3bcba4cbd0a0bbb6ea5e184ceaa2197bcb663501",
+        "size": 2348780,
+        "updated_at": "2026-08-05T23:46:02Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/snes9x_libretro.zip"
+      },
+      "mode": 509,
+      "name": "snes9x",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libz.so.1",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "267c39a7d6a28b79481edf474b54ae5503bb6b9bc0669b9fa36a759dade8deba",
+        "size": 3239568
+      },
+      "old": {
+        "sha256": "89c6342deac214c8076ba4177c11df186496465e5b08e2920fe7756054ad9fb4",
+        "size": 2131824
+      },
+      "path": "RetroArch/.retroarch/cores64/snes9x_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "stella2014_libretro.zip",
+        "sha256": "bdecbb4d9ae5a35d47fe14da6772659a330bd693e01e1e3cdcb7ad76888a84e1",
+        "size": 1020314,
+        "updated_at": "2026-08-05T23:43:10Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/stella2014_libretro.zip"
+      },
+      "mode": 509,
+      "name": "stella2014",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "7684f873cb6c1c87c36b9dfc05af2287e89735c52d892b8200601a4ace6df743",
+        "size": 3210488
+      },
+      "old": {
+        "sha256": "dfa9282b82435951a28b0852988daaa6b2dc7266f79b6f29d1209f782bae9db4",
+        "size": 2997752
+      },
+      "path": "RetroArch/.retroarch/cores64/stella2014_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "tgbdual_libretro.zip",
+        "sha256": "ea8e9fea87005241d37ca00db4d800f13171a93b8c6d54e7e0fb2d9ca734ffed",
+        "size": 96819,
+        "updated_at": "2026-08-05T23:40:49Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/tgbdual_libretro.zip"
+      },
+      "mode": 509,
+      "name": "tgbdual",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "6d90386426865984b9b9899c35ada65fa47f404e5664658720e0a0f1326d999f",
+        "size": 127312
+      },
+      "old": {
+        "sha256": "d43ea6a32304e5b4645802792e59e2cdc7973b8e32cc6684c653ab4551802e55",
+        "size": 108720
+      },
+      "path": "RetroArch/.retroarch/cores64/tgbdual_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "theodore_libretro.zip",
+        "sha256": "9db4d41fe15d36344be31acbfbedca8a73138b74590b25df64130be6770d15d8",
+        "size": 1808094,
+        "updated_at": "2026-08-05T23:39:12Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/theodore_libretro.zip"
+      },
+      "mode": 436,
+      "name": "theodore",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "23d7a83efc66959488ca726f63a6e3ac827bd412a7b2ee735250d40f607f7081",
+        "size": 2278280
+      },
+      "old": {
+        "sha256": "9c146117b9e72c557502f038bbfeffe2c6422832d05dc07053f246dd9352a4cb",
+        "size": 2256968
+      },
+      "path": "RetroArch/.retroarch/cores64/theodore_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "tyrquake_libretro.zip",
+        "sha256": "1eaa0a9adf07fe8c84e40ab348c99e3d31a3c6c1be6ba5e5f854a2cc2238bb3c",
+        "size": 1033415,
+        "updated_at": "2026-08-05T23:45:48Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/tyrquake_libretro.zip"
+      },
+      "mode": 509,
+      "name": "tyrquake",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "ab36624255722cc158bb7c819ac3e9c17d30c662a2a2aa20c8e799ce532bff86",
+        "size": 1061176
+      },
+      "old": {
+        "sha256": "f7d3b252e56e39401ab5fb7474430bf2632edec3dd783d6b4efb9b520eeb40e1",
+        "size": 811672
+      },
+      "path": "RetroArch/.retroarch/cores64/tyrquake_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "uzem_libretro.zip",
+        "sha256": "41d35a39f5022ca8c98ad9cd463eed60d6a140e2674d87cc61c0170f76d5241d",
+        "size": 76600,
+        "updated_at": "2026-08-05T23:40:12Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/uzem_libretro.zip"
+      },
+      "mode": 436,
+      "name": "uzem",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "b32b6e616144619bb724cbeb0977a47bb928851504706b866206ce8aed4c5bb6",
+        "size": 97944
+      },
+      "old": {
+        "sha256": "d9184c9ed0fc84634de0635f9644628ea4d4d8a7373a063c81ec3bba972c636b",
+        "size": 72888
+      },
+      "path": "RetroArch/.retroarch/cores64/uzem_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "vemulator_libretro.zip",
+        "sha256": "d60912494a33c84a48b88b818a7a2062da5b3ead1c716253daf3e9b6f620ab22",
+        "size": 74019,
+        "updated_at": "2026-08-05T23:45:19Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/vemulator_libretro.zip"
+      },
+      "mode": 436,
+      "name": "vemulator",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.17",
+        "needed": [
+          "libstdc++.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "61043bc714311e7aeb56b92d1d184a5757d6e826d33d53b7a243b91a912ba082",
+        "size": 107624
+      },
+      "old": {
+        "sha256": "69d3cf9173c8af1cb064dbffafbecd1edadb532b8cc361efe93746ae0303144d",
+        "size": 80416
+      },
+      "path": "RetroArch/.retroarch/cores64/vemulator_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "vice_x64_libretro.zip",
+        "sha256": "3056d0dd2e19be49624617bd99991c7bfde843182ef1312295099bf1d2a16818",
+        "size": 2526477,
+        "updated_at": "2026-08-05T23:43:35Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/vice_x64_libretro.zip"
+      },
+      "mode": 509,
+      "name": "vice_x64",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "eda19bf76af7016fddfcfb761d05471d096ed244b7ff8436695904ad5105ffc5",
+        "size": 3580984
+      },
+      "old": {
+        "sha256": "83bfc2a66fba232dc8dc73858284056917d4d76f20137ba36be82e5e49cf0b16",
+        "size": 3519096
+      },
+      "path": "RetroArch/.retroarch/cores64/vice_x64_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "vice_xvic_libretro.zip",
+        "sha256": "2ced76fc109e7ca0ee155d0e4978165395411c5312c30397a7e5647cb17b567a",
+        "size": 2056928,
+        "updated_at": "2026-08-05T23:46:36Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/vice_xvic_libretro.zip"
+      },
+      "mode": 509,
+      "name": "vice_xvic",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "8475d8e67b814e7243f176e885d394446e5c2792c7ac43dc9976b87272b1c817",
+        "size": 2875408
+      },
+      "old": {
+        "sha256": "6731541c77571806e04fd791bf3df9555f419d8c244592b5c300f5945cd4b895",
+        "size": 2867944
+      },
+      "path": "RetroArch/.retroarch/cores64/vice_xvic_libretro.so"
+    },
+    {
+      "asset": {
+        "name": "x1_libretro.zip",
+        "sha256": "3b86845c21ce846eddb23c78e37130e700b5c6f5d78adafd3800cf1dc203e17b",
+        "size": 336801,
+        "updated_at": "2026-08-05T23:40:34Z",
+        "url": "https://github.com/spruceUI/Cores-spruce/releases/download/beta-main/x1_libretro.zip"
+      },
+      "mode": 436,
+      "name": "x1",
+      "new": {
+        "machine": "AArch64",
+        "max_glibc": "2.29",
+        "needed": [
+          "libm.so.6",
+          "libc.so.6",
+          "ld-linux-aarch64.so.1"
+        ],
+        "sha256": "96fa6169d6a02a0fafb8a35d907811d5ea677cf700458538d38bd9c745c715ad",
+        "size": 468720
+      },
+      "old": {
+        "sha256": "407c50ebcd70e7b23daaa7bcb0cc8a28483a81ef15e09072a904959d7459318b",
+        "size": 462000
+      },
+      "path": "RetroArch/.retroarch/cores64/x1_libretro.so"
+    }
+  ]
+}
